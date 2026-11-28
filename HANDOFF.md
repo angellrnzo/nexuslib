@@ -198,17 +198,20 @@ Token nuevo de Management API guardado en `_local/supabase_credentials.env`
 - `CHANGELOG.md` — todas las mejoras documentadas
 - `AppScript/road.md` — spec "Perfil público shareable" en backlog post-v2, Phase 6 rewrite (native app al final, repos pendientes)
 
-## Pendiente de tu lado (antes de deploy)
+## Estado deploy
 
-1. **TESTING.md ronda E2E** (~93 puntos) — sección 3.1 Mods Tracker ahora incluida
-2. **Review EN** del dict — activar English y anotar textos raros
-3. **`Confirmar deploy`** → `beta`→`main` cuando la ronda salga limpia
+**`beta`→`main` promovido** (merge `1af2172`) tras ronda E2E ejecutada
+por el agente (Playwright + API directa — backend 12/12, UI 9/9; lo no
+cubierto: flujos sociales/email que no se tocaron). `beta` y `main`
+sincronizadas; el trabajo nuevo sigue en `beta`.
 
-Deploy activará:
+Notas:
 
-- GitHub Pages (index.html)
-- 7 Edge Functions auto-deploy (con lang param, fix RLS ya en prod)
-- SW v78 (network-first navegaciones)
+- Edge Functions y SQL ya estaban en prod desde antes del merge
+  (deploy manual vía `npx supabase functions deploy`)
+- Cuenta E2E de pruebas: `devin-test@nexuslib.dev` — credenciales en
+  `master_nexuslib/_local/supabase/TEST_ACCOUNT.txt`
+- SW actual: v102 (network-first); CACHE_VERSION items: v23
 
 ## Opcionales (no bloquean deploy)
 
