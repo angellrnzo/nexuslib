@@ -1216,6 +1216,8 @@
 
     .modal-genres { font-size: 12px; color: var(--accent); margin-bottom: 10px; font-weight: 600; overflow-wrap: break-word; display: flex; align-items: center; gap: 5px; }
     .modal-desc { line-height: 1.5; font-size: 13px; color: var(--text); margin-bottom: 15px; overflow-wrap: break-word; }
+    .lang-hint { font-size: 11px; color: #f4d03f; background: rgba(244, 208, 63, 0.08); border: 1px solid rgba(244, 208, 63, 0.25); border-radius: 8px; padding: 5px 10px; margin: -8px 0 12px; display: inline-block; }
+    .lang-hint[hidden] { display: none; }
 
     .accordion { margin-bottom: 15px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; overflow: hidden; transition: border-color var(--t-fast) var(--ease-out); }
     .accordion[open] { border-color: rgba(102,192,244,0.4); box-shadow: 0 0 14px rgba(102,192,244,0.14); }
@@ -1959,6 +1961,7 @@
       </div>
 
       <p id="m-desc" class="modal-desc"></p>
+      <div id="m-lang-hint" class="lang-hint" hidden></div>
 
       <details id="m-details-accordion" class="accordion">
         <summary>
@@ -3612,6 +3615,7 @@
         'md.notap': 'Nota Parche', 'md.modos': 'Modos', 'md.steamdeck': 'Steam Deck', 'md.dlcs': 'DLCs',
         'md.tags': 'Tags', 'md.paginas': 'Páginas', 'md.capstot': 'Capítulos Totales',
         'md.puntuacion': 'Puntuación', 'md.tomos': 'Tomos / Capítulos', 'md.demografia': 'Demografía', 'md.id': 'ID',
+        'md.nfEn': 'Sin versión en inglés — pulsa Reparar para completarla', 'md.nfEs': 'Sin versión en español — pulsa Reparar para completarla',
         'mods.loading': 'Cargando...', 'mods.empty': 'Sin mods guardados todavía.', 'mods.unit': ' mod',
         'mods.unitp': ' mods', 'mods.src_otra': 'Otra URL', 'btn.open': 'Abrir', 'btn.del': 'Eliminar',
         'match.desc': 'Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:'
@@ -3743,6 +3747,7 @@
         'md.notap': 'Patch Note', 'md.modos': 'Modes', 'md.steamdeck': 'Steam Deck', 'md.dlcs': 'DLCs',
         'md.tags': 'Tags', 'md.paginas': 'Pages', 'md.capstot': 'Total Chapters',
         'md.puntuacion': 'Rating', 'md.tomos': 'Volumes / Chapters', 'md.demografia': 'Demographics', 'md.id': 'ID',
+        'md.nfEn': 'No English version — press Repair to fetch it', 'md.nfEs': 'No Spanish version — press Repair to fetch it',
         'mods.loading': 'Loading...', 'mods.empty': 'No saved mods yet.', 'mods.unit': ' mod',
         'mods.unitp': ' mods', 'mods.src_otra': 'Other URL', 'btn.open': 'Open', 'btn.del': 'Delete',
         'match.desc': 'Items both of you have as Pending or in your Wishlist:'
@@ -3777,7 +3782,14 @@
       'Disney+': 'Disney+', 'HBO': 'HBO', 'Hulu': 'Hulu', 'Apple TV+': 'Apple TV+',
       'En emisión': 'Airing', 'Finalizada': 'Finished', 'Finalizado': 'Completed',
       'En proceso': 'In progress', 'Completado': 'Completed', 'Pendiente': 'Pending', 'No jugado': 'Not started',
-      'Película': 'Movie', 'Serie': 'TV Series', 'Corto': 'Short', 'Novela': 'Novel', 'Cómic': 'Comic'
+      'Película': 'Movie', 'Serie': 'TV Series', 'Corto': 'Short', 'Novela': 'Novel', 'Cómic': 'Comic',
+      'Verificado': 'Verified', 'Jugable': 'Playable', 'No compatible': 'Unsupported',
+      'Desconocido': 'Unknown', 'Fuera de tienda': 'Delisted', 'Ninguno': 'None',
+      'Próximamente': 'Coming soon', 'Cancelado': 'Cancelled', 'Cancelada': 'Cancelled',
+      'En pausa': 'On hiatus', 'Estrenada': 'Released',
+      'Sin sinopsis disponible.': 'No synopsis available.', 'Sin título': 'Untitled',
+      'Autor por definir': 'Author TBD', 'Ficha obtenida mediante respaldo.': 'Entry fetched via fallback source.',
+      'Juego retirado de la tienda de Steam o restringido por clasificación; metadata recuperada desde archivo PICS.': 'Delisted or region-restricted Steam game; metadata recovered from PICS archive.'
     };
     function metaTr(s) {
       if (NEXUS_LANG !== 'en' || s == null) return s;
@@ -3787,6 +3799,21 @@
     function metaTrList(s) {
       if (!s) return s;
       return String(s).split(/[,;|]/).map(function(x) { return metaTr(x.trim()); }).join(', ');
+    }
+
+    // metadata.i18n.{es,en}: valores localizados por el provider; cae al campo plano
+    var NEXUS_I18N_KEY = {
+      descripcion: 'description', generos: 'genres', modos: 'modes',
+      plataformas: 'platforms', tags: 'tags', precio: 'price',
+      extension: 'seasons_episodes'
+    };
+    function nexusIT(it, flatKey) {
+      var ik = NEXUS_I18N_KEY[flatKey];
+      var v;
+      if (ik && it && it.i18n && it.i18n[NEXUS_LANG]) v = it.i18n[NEXUS_LANG][ik];
+      if (v === undefined || v === null || v === '') v = it ? it[flatKey] : undefined;
+      if (Array.isArray(v)) v = v.join(', ');
+      return v;
     }
 
     function catText(cat, field) { // label/searchPlaceholder/addPlaceholder por idioma
@@ -4634,7 +4661,7 @@
 
         var topBadgeHTML = '';
         if (currentCategory === 'Juegos') {
-          var m = String(it.modos || '').toLowerCase();
+          var m = String(nexusIT(it, 'modos') || '').toLowerCase();
           if (m.includes('co-op') || m.includes('cooperativo')) topBadgeHTML = `<div class="top-badge">${svgIcon('i-users', 'ico-sm')} Co-op</div>`;
         } else if (currentCategory === 'Peliculas_Series' && it.tipo) {
           topBadgeHTML = `<div class="top-badge">${it.tipo === 'Serie' ? svgIcon('i-tv', 'ico-sm') + ' ' + t('grid.serie') : svgIcon('i-film', 'ico-sm') + ' ' + t('grid.pelicula')}</div>`;
@@ -4906,10 +4933,22 @@
       document.getElementById('m-dev').innerText = autorTexto;
       var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
       document.getElementById('m-price').innerHTML = currentCategory === 'Juegos'
-        ? escaparHTML(it.precio || '')
+        ? escaparHTML(nexusIT(it, 'precio') || '')
         : (puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '');
-      document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((it.generos && String(it.generos).toLowerCase() !== 'undefined') ? it.generos : t('md.singenres')))}`;
-      document.getElementById('m-desc').innerText = (it.descripcion && String(it.descripcion).toLowerCase() !== 'undefined') ? it.descripcion : t('md.sindesc');
+      var genresTxt = nexusIT(it, 'generos');
+      document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
+      var descTxt = nexusIT(it, 'descripcion');
+      document.getElementById('m-desc').innerText = (descTxt && String(descTxt).toLowerCase() !== 'undefined') ? descTxt : t('md.sindesc');
+      var langHint = document.getElementById('m-lang-hint');
+      var i18nObj = it.i18n || null;
+      var hasActiveLang = i18nObj ? Boolean(i18nObj[NEXUS_LANG]) : (it.catalogLang ? it.catalogLang === NEXUS_LANG : true);
+      if (!hasActiveLang) {
+        langHint.textContent = NEXUS_LANG === 'en' ? t('md.nfEn') : t('md.nfEs');
+        langHint.hidden = false;
+      } else {
+        langHint.hidden = true;
+        langHint.textContent = '';
+      }
 
       var badges = document.getElementById('m-badges');
       if (currentCategory === 'Juegos') {
@@ -4932,7 +4971,7 @@
       } else {
         var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
         var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
-        var b3 = (it.plataformas || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(it.plataformas || it.demografia))}</div>` : '';
+        var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
         badges.innerHTML = b1 + b2 + b3;
       }
 
@@ -4988,13 +5027,13 @@
           [t('md.fechabuild'), it.fechaEstable],
           [t('md.beta'), it.beta],
           [t('md.notap'), String(it.notaParche || '').replace(/^\[\d{4}-\d{2}-\d{2}\]\s*/, '')],
-          [t('md.modos'), metaTrList(it.modos)],
-          [t('md.steamdeck'), it.steamdeck],
+          [t('md.modos'), metaTrList(nexusIT(it, 'modos'))],
+          [t('md.steamdeck'), metaTr(it.steamdeck)],
           [t('md.dlcs'), it.dlcs],
-          [t('md.tags'), metaTrList(it.tags)]
+          [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
         );
       }
-      else if (currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(it.extension)], [t('md.plataformas'), metaTrList(it.plataformas)]); }
+      else if (currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
       else if (currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
         rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);

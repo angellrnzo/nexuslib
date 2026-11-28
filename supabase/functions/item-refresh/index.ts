@@ -1,4 +1,4 @@
-import { obtenerMetadataDetallada, flatMetaToRow, Category } from '../_shared/providers.ts';
+import { obtenerMetadataDetallada, obtenerMetadataParIdiomas, flatMetaToRow, Category } from '../_shared/providers.ts';
 import { json, options, requireUser } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
@@ -36,10 +36,12 @@ Deno.serve(async (req: Request) => {
 
     const apiId = toApiId(category, item.external_id);
     const lang = body.lang === 'en' ? 'en' : 'es';
-    const meta = await obtenerMetadataDetallada(category, apiId, lang);
+    const pair = await obtenerMetadataParIdiomas(category, apiId);
+    const meta = pair ? (pair[lang] || pair.es || pair.en) : await obtenerMetadataDetallada(category, apiId, lang);
     if (!meta) return json({ success: false, msg: 'No se pudo obtener metadata desde la API externa.' });
 
-    const row = flatMetaToRow(category, meta);
+    const row = flatMetaToRow(category, meta, pair);
+    row.metadata.catalog_lang = lang;
     // conserva external_id almacenado (el flat puede normalizar distinto, ej. OL->sin prefijo ya aplicado)
     const update = {
       title: row.title || item.title,

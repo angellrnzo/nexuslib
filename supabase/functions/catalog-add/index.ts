@@ -1,6 +1,6 @@
 import {
   buscarCatalogoExterno, extraerIdDirecto, obtenerMetadataDetallada,
-  flatMetaToRow, Category,
+  obtenerMetadataParIdiomas, flatMetaToRow, Category,
 } from '../_shared/providers.ts';
 import { json, options, requireUser } from '../_shared/http.ts';
 
@@ -59,10 +59,26 @@ async function ensureLibraryItem(admin: any, libraryId: string, mediaItemId: str
 
 async function findMediaItem(admin: any, category: Category, provider: string, externalId: string) {
   const { data } = await admin
-    .from('media_items').select('id, title')
+    .from('media_items').select('id, title, metadata')
     .eq('category', category).eq('provider', provider).eq('external_id', externalId)
     .maybeSingle();
   return data;
+}
+
+// metadata "vieja" = sin catalog_lang, o sin i18n en categorías que sí localizan.
+// En ese caso el add refresca la ficha compartida (auto-reparación del catálogo).
+function metadataStale(category: Category, item: any): boolean {
+  const m = item && item.metadata;
+  if (!m || !m.catalog_lang) return true;
+  if ((category === 'Juegos' || category === 'Peliculas_Series') && !m.i18n) return true;
+  return false;
+}
+
+async function refreshExisting(admin: any, item: any, row: any) {
+  await admin.from('media_items').update({
+    title: row.title, cover_url: row.cover_url, trailer_url: row.trailer_url,
+    metadata: row.metadata, metadata_updated_at: new Date().toISOString(),
+  }).eq('id', item.id);
 }
 
 async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: string, category: Category): Promise<boolean> {
@@ -105,9 +121,11 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
       }
 
-      const meta = await obtenerMetadataDetallada(category, idDirecto, lang);
+      const pair = await obtenerMetadataParIdiomas(category, idDirecto);
+      const meta = pair ? (pair[lang] || pair.es || pair.en) : await obtenerMetadataDetallada(category, idDirecto, lang);
       if (!meta) return json({ success: false, msg: 'No se encontraron datos para el ID indicado.' });
-      const row = flatMetaToRow(category, meta);
+      const row = flatMetaToRow(category, meta, pair);
+      row.metadata.catalog_lang = lang;
       // check autoritativo: el probe anterior usa el ID crudo (isbn:/mal- no
       // coinciden con el external_id almacenado); aqui ya es canonico
       if (await alreadyInLibrary(admin, libIds, row.external_id, category)) {
@@ -128,6 +146,8 @@ Deno.serve(async (req: Request) => {
         } else {
           item = ins.data;
         }
+      } else if (metadataStale(category, item)) {
+        await refreshExisting(admin, item, row);
       }
       for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
       return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
@@ -144,9 +164,11 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.titulo });
       }
 
-      const meta = await obtenerMetadataDetallada(category, primero.id, lang);
+      const pair = await obtenerMetadataParIdiomas(category, primero.id);
+      const meta = pair ? (pair[lang] || pair.es || pair.en) : await obtenerMetadataDetallada(category, primero.id, lang);
       if (meta) {
-        const row = flatMetaToRow(category, meta);
+        const row = flatMetaToRow(category, meta, pair);
+        row.metadata.catalog_lang = lang;
         if (await alreadyInLibrary(admin, libIds, row.external_id, category)) {
           return json({ success: false, msg: 'Ya existe en tu lista: ' + (meta.titulo || primero.titulo) });
         }
@@ -163,6 +185,8 @@ Deno.serve(async (req: Request) => {
           } else {
             item = ins.data;
           }
+        } else if (metadataStale(category, item)) {
+          await refreshExisting(admin, item, row);
         }
         for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
         return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });

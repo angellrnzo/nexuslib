@@ -38,8 +38,34 @@ const UI: Record<string, Record<Lang, string>> = {
   catalogo: { es: 'Catálogo general', en: 'General catalog' },
   gratis: { es: 'Gratis', en: 'Free' },
   ninguno: { es: 'Ninguno', en: 'None' },
+  temp: { es: 'temp.', en: 'seasons' },
+  eps: { es: 'eps.', en: 'eps' },
+  min: { es: 'min', en: 'min' },
 };
 const ui = (k: string, l: Lang) => (UI[k] && (UI[k][l] || UI[k].es)) || k;
+
+// Campos de metadata que los providers localizan por idioma.
+// Se duplican en metadata.i18n.{es,en} para que cada cliente elija el suyo.
+const I18N_KEYS: Record<Category, string[]> = {
+  Juegos: ['description', 'genres', 'modes', 'tags', 'price'],
+  Peliculas_Series: ['description', 'genres', 'platforms', 'seasons_episodes'],
+  Libros: [],   // OpenLibrary no localiza
+  Mangas: [],   // AniList no localiza description por idioma
+};
+
+// Fetch en ambos idiomas (Steam/TMDB). null para providers sin localización
+// o si ambas llamadas fallan. El caller usa pair[lang] como meta primaria.
+export async function obtenerMetadataParIdiomas(
+  category: Category, id: string,
+): Promise<{ es?: FlatMeta; en?: FlatMeta } | null> {
+  if (category === 'Libros' || category === 'Mangas') return null;
+  const [es, en] = await Promise.all([
+    obtenerMetadataDetallada(category, id, 'es'),
+    obtenerMetadataDetallada(category, id, 'en'),
+  ]);
+  if (!es && !en) return null;
+  return { es: es || undefined, en: en || undefined };
+}
 
 async function getJson(url: string, init?: RequestInit): Promise<any> {
   const res = await fetch(url, { ...init, headers: { ...(init?.headers || {}) } });
@@ -477,11 +503,11 @@ export async function obtenerMetadataTmdb(compositeId: string, lang: Lang = 'es'
 
   let extension = 'N/A';
   if (esSerie) {
-    const temps = d.number_of_seasons ? (d.number_of_seasons + ' temp.') : '';
-    const eps = d.number_of_episodes ? (d.number_of_episodes + ' eps.') : '';
+    const temps = d.number_of_seasons ? (d.number_of_seasons + ' ' + ui('temp', lang)) : '';
+    const eps = d.number_of_episodes ? (d.number_of_episodes + ' ' + ui('eps', lang)) : '';
     extension = [temps, eps].filter(Boolean).join(' • ') || 'N/A';
   } else if (d.runtime) {
-    extension = d.runtime + ' min';
+    extension = d.runtime + ' ' + ui('min', lang);
   }
 
   let plataformas: string[] = [];
@@ -764,7 +790,9 @@ function parseIsoOrRaw(v: unknown): { iso?: string; raw?: string } {
   return { raw: s };
 }
 
-export function flatMetaToRow(category: Category, meta: FlatMeta): {
+export function flatMetaToRow(category: Category, meta: FlatMeta,
+  i18nPair?: { es?: FlatMeta; en?: FlatMeta } | null,
+): {
   provider: string; external_id: string; title: string;
   cover_url: string | null; trailer_url: string | null; metadata: Record<string, unknown>;
 } {
@@ -835,6 +863,25 @@ export function flatMetaToRow(category: Category, meta: FlatMeta): {
     set('description', strOrUndef(meta.descripcion));
     const rel = parseIsoOrRaw(meta.fecha);
     set('release_date', rel.iso); set('release_date_raw', rel.raw);
+  }
+
+  // metadata.i18n: subconjunto localizado por idioma (sin recursión: sin i18nPair)
+  if (i18nPair) {
+    const keys = I18N_KEYS[category] || [];
+    const pick = (mm?: FlatMeta) => {
+      if (!mm) return undefined;
+      const row = flatMetaToRow(category, mm);
+      const out: Record<string, unknown> = {};
+      for (const k of keys) {
+        const v = row.metadata[k];
+        if (v !== undefined && v !== null && v !== '') out[k] = v;
+      }
+      return Object.keys(out).length ? out : undefined;
+    };
+    const i18nObj: Record<string, unknown> = {};
+    const esPick = pick(i18nPair.es); if (esPick) i18nObj.es = esPick;
+    const enPick = pick(i18nPair.en); if (enPick) i18nObj.en = enPick;
+    if (Object.keys(i18nObj).length) m.i18n = i18nObj;
   }
 
   return {
