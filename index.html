@@ -1373,7 +1373,7 @@
     .action-buttons > .btn.btn-delete { background: rgba(201, 59, 59, 0.07); color: var(--danger-text); border-color: rgba(201, 59, 59, 0.25) !important; }
     .action-buttons > .btn.btn-delete:hover { border-color: rgba(201, 59, 59, 0.55) !important; box-shadow: 0 0 22px rgba(201, 59, 59, 0.18), 0 12px 30px rgba(0,0,0,0.30); }
 
-    /* ---- MODS TRACKER: acordeon de una sola pieza (patron .player-accordion) ---- */
+    /* ---- MODS TRACKER: rediseno unificado (tabs + chips + skeleton + grid-rows) ---- */
     .mods-accordion {
       grid-column: 1 / -1;
       background: rgba(155,89,182,0.07);
@@ -1387,98 +1387,122 @@
       background: rgba(155,89,182,0.11);
       box-shadow: 0 0 22px rgba(187,134,252,0.18), 0 12px 30px rgba(0,0,0,0.30);
     }
+    .mods-accordion, .mods-accordion * { box-sizing: border-box; }
+
+    /* toggle: icono+label izquierda, contador+chevron derecha */
     .mods-accordion > #btn-mods {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       width: 100%; padding: 11px 14px;
       border: none; border-radius: 0; background: transparent;
-      color: var(--mods); font-size: 12px; font-weight: 800;
-      cursor: pointer; font-family: inherit;
+      color: var(--mods); font-size: 12px; font-weight: 800; font-family: inherit;
+      cursor: pointer;
       transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
     .mods-accordion > #btn-mods:hover { background: rgba(187,134,252,0.08); }
     .mods-accordion.open > #btn-mods { color: #e6d4ff; }
+    .mods-btn-l, .mods-btn-r { display: flex; align-items: center; gap: 7px; }
+    .mods-count {
+      font-size: 10px; font-weight: 700; color: var(--mods);
+      background: rgba(187,134,252,0.18); border-radius: 10px; padding: 2px 8px;
+    }
+    .mods-count:empty { display: none; }
+    .mods-accordion.open .mods-count { color: #e6d4ff; }
     .mods-chev { transition: transform var(--t-base) var(--ease-out); flex-shrink: 0; }
     .mods-accordion.open .mods-chev { transform: rotate(180deg); }
+
+    /* panel: grid-rows 0fr->1fr (sin saltos) + inner clip/scroll */
     .mods-panel {
       display: grid; grid-template-rows: 0fr;
       transition: grid-template-rows var(--t-slow) var(--ease-out);
     }
     .mods-accordion.open .mods-panel { grid-template-rows: 1fr; }
     .mods-panel-inner {
-      overflow-x: hidden; overflow-y: auto;
-      min-height: 0; max-height: 400px;
-      padding: 12px;
-      border-top: 1px solid rgba(187,134,252,0.22);
-      opacity: 0;
-      transition: opacity 0.18s var(--ease-out) 0.06s;
+      overflow-x: hidden; overflow-y: auto; min-height: 0; max-height: 460px;
+      padding: 12px; border-top: 1px solid rgba(187,134,252,0.22);
+      opacity: 0; transition: opacity 0.18s var(--ease-out) 0.06s;
     }
     .mods-accordion.open .mods-panel-inner { opacity: 1; }
-    .mods-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .mods-title { font-size: 13px; font-weight: 700; color: #ffffff; letter-spacing: 0.3px; text-shadow: 0 0 12px rgba(187, 134, 252, 0.4); display: flex; align-items: center; gap: 6px; }
-    .mods-count { font-size: 11px; color: var(--muted); }
-    .mods-search-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    /* busqueda externa: chips scrolleables */
+    .mods-search-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+    .mods-search-row::-webkit-scrollbar { display: none; }
     .mods-search-btn {
-      flex: 1 1 auto; min-width: 64px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      padding: 6px 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      background: rgba(155, 89, 182, 0.25); color: #f3e8ff;
-      border: 1px solid rgba(187, 134, 252, 0.4); text-decoration: none;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(187,134,252,0.08); border: 1px solid rgba(187,134,252,0.2);
+      color: var(--mods); padding: 5px 12px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap;
       transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
     }
-    .mods-search-btn:hover {
-      background: rgba(187,134,252,0.15);
-      border-color: rgba(187,134,252,0.45);
-      color: #e6d4ff;
+    .mods-search-btn:hover { background: rgba(187,134,252,0.2); border-color: var(--mods); }
+
+    /* tabs internas: Mis Mods / Agregar */
+    .mods-internal-nav { display: flex; gap: 4px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 3px; margin-bottom: 10px; }
+    .mods-nav-tab {
+      flex: 1; background: transparent; border: none; color: var(--muted);
+      padding: 7px; font-size: 12px; font-weight: 700; border-radius: 6px;
+      cursor: pointer; font-family: inherit;
+      transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
-    .mods-accordion, .mods-accordion * { box-sizing: border-box; }
-    .mods-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .mods-nav-tab.active { background: rgba(187,134,252,0.2); color: #e6d4ff; }
+    .mods-view { display: none; }
+    .mods-view.active { display: block; animation: modsViewIn 0.22s var(--ease-out); }
+    .mods-form.mods-view { display: none; }
+    .mods-form.mods-view.active { display: flex; }
+    @keyframes modsViewIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* skeleton de carga (mismo shimmer GPU que el resto) */
+    .mods-skel { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+    .mods-skel-row { position: relative; height: 36px; border-radius: 8px; background: rgba(187,134,252,0.05); overflow: hidden; }
+    .mods-skel-row::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(187,134,252,0.14), transparent);
+      transform: translateX(-100%); animation: shimmerSlide 1.5s var(--ease-inout) infinite;
+    }
+
+    /* formulario (campos existentes, compacto) */
+    .mods-form { display: flex; flex-direction: column; gap: 10px; }
     .mods-form .custom-select-trigger { height: 38px; font-size: 13px; }
     .mods-form .custom-select-label, .mods-form .custom-select-chevron { font-size: 13px; }
     .mods-form input, .mods-form select, .mods-form textarea {
-      width: 100%; min-width: 0; padding: 10px 12px; border-radius: 8px; font-size: 13px;
-      background: rgba(0,0,0,0.25); color: var(--text);
-      border: 1px solid var(--border); font-family: inherit; height: 38px; line-height: 36px; box-sizing: border-box;
+      width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: 13px;
+      font-family: inherit; transition: border-color var(--t-fast) var(--ease-out);
     }
-    .mods-form select {
-      color-scheme: dark; -webkit-appearance: none; -moz-appearance: none; appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 15px 15px;
-      padding: 0 2.2rem 0 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .mods-form select { appearance: none; }
     .mods-form select:focus { border-color: var(--mods); box-shadow: 0 0 0 2px rgba(155, 89, 182, 0.12); }
     .mods-form .custom-select-trigger:focus-visible { border-color: var(--mods); box-shadow: 0 0 0 2px rgba(187, 134, 252, 0.25); }
     .mods-form input:focus, .mods-form textarea:focus { border-color: rgba(187, 134, 252, 0.55); box-shadow: 0 0 0 2px rgba(187, 134, 252, 0.10); outline: none; }
     .mods-form select option { background-color: rgba(0,0,0,0.25); color: var(--text); }
-    .mods-form textarea { resize: vertical; min-height: 80px; height: auto; line-height: 1.4; }
+    .mods-form textarea { resize: vertical; min-height: 70px; height: auto; line-height: 1.4; }
     .mods-form-row { display: grid; grid-template-columns: 2fr 1.2fr 1fr; gap: 10px; width: 100%; }
     .mods-form-row > * { min-width: 0; }
-    .btn-mods { background: rgba(155, 89, 182, 0.12); color: var(--mods); border-color: rgba(155, 89, 182, 0.35); }
-    .mods-form .btn-save { justify-content: center; height: 38px; padding: 0 14px; font-size: 13px; border-radius: 8px; margin-top: 0; background: rgba(155, 89, 182, 0.12); color: var(--mods); border-color: rgba(155, 89, 182, 0.35); transition: opacity var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
+    .mods-form .btn-save {
+      justify-content: center; height: 38px; padding: 0 14px; font-size: 13px; border-radius: 8px; margin-top: 0;
+      background: rgba(155, 89, 182, 0.12); color: var(--mods); border-color: rgba(155, 89, 182, 0.35);
+      transition: opacity var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
     .mods-form .btn-save:disabled { opacity: 0.4; cursor: not-allowed; }
     .mods-form .btn-save:not(:disabled):hover { background: rgba(155, 89, 182, 0.18); border-color: rgba(187, 134, 252, 0.7); box-shadow: 0 0 0 1px rgba(187, 134, 252, 0.35), 0 0 22px rgba(187, 134, 252, 0.18), 0 12px 30px rgba(0,0,0,0.30); }
-    .mods-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 10px 0; }
-    .mods-group { margin-bottom: 8px; }
+
+    .mods-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 14px 0; }
+    .mods-group { margin-bottom: 6px; background: rgba(187,134,252,0.02); border: 1px solid rgba(187,134,252,0.08); border-radius: 8px; overflow: hidden; }
+    .mods-group[open] { border-color: rgba(187,134,252,0.25); }
     .mods-group summary {
-      cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text);
-      padding: 6px 4px; list-style: none; display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 12px; font-size: 12px; font-weight: 700; color: #e6d4ff;
+      background: rgba(187,134,252,0.05); cursor: pointer; list-style: none;
     }
     .mods-group summary::-webkit-details-marker { display: none; }
-    .mods-group summary .ico { transition: transform var(--t-fast) var(--ease-spring); }
-    .mods-group[open] summary .ico { transform: rotate(180deg); }
+    .mods-group summary .ico { transition: transform var(--t-fast) var(--ease-spring); color: var(--muted); }
+    .mods-group[open] summary .ico { transform: rotate(180deg); color: var(--mods); }
     .mods-group-tag { font-size: 10px; color: var(--muted); font-weight: 500; }
     .mod-row {
       display: flex; align-items: flex-start; gap: 8px;
-      padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
-      background: rgba(187,134,252,0.03); border: 1px solid rgba(187,134,252,0.12);
-      transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+      padding: 8px 12px; border-top: 1px solid rgba(187,134,252,0.06);
+      background: rgba(187,134,252,0.03);
+      transition: background var(--t-fast) var(--ease-out);
     }
-    .mod-row:hover {
-      background: rgba(187,134,252,0.07);
-      border-color: rgba(187,134,252,0.25);
-      box-shadow: 0 0 12px rgba(187,134,252,0.08);
-    }
+    .mod-row:hover { background: rgba(187,134,252,0.08); }
     .mod-row-main { flex: 1; min-width: 0; }
     .mod-name { font-size: 12px; font-weight: 600; color: var(--text); word-break: break-word; }
     .mod-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
@@ -1492,9 +1516,10 @@
     .mod-notes { font-size: 11px; color: var(--muted); margin-top: 3px; font-style: italic; }
     .mod-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .mod-act {
-      width: 26px; height: 26px; border-radius: 6px; border: none; cursor: pointer;
-      background: rgba(255,255,255,0.06); color: var(--muted);
-      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 7px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04);
+      color: var(--muted); cursor: pointer; text-decoration: none;
+      transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
     .mod-act:hover { background: rgba(255,255,255,0.12); color: var(--bright); }
     .mod-act.del:hover { background: rgba(201,59,59,0.2); color: var(--danger-text); }
@@ -2014,57 +2039,60 @@
         <a href="#" id="btn-ext-2" target="_blank" rel="noopener noreferrer" class="btn btn-db" data-i18n="ficha.more">Más info</a>
         <div class="mods-accordion" id="mods-accordion" style="display:none;">
           <button id="btn-mods" class="btn btn-mods" onclick="toggleModsPanel()">
-            <svg class="ico ico-sm"><use href="#i-puzzle"/></svg> Mods
-            <svg class="ico ico-sm mods-chev"><use href="#i-chevron-down"/></svg>
+            <span class="mods-btn-l"><svg class="ico ico-sm"><use href="#i-puzzle"/></svg> Mods</span>
+            <span class="mods-btn-r"><span class="mods-count" id="mods-count"></span><svg class="ico ico-sm mods-chev"><use href="#i-chevron-down"/></svg></span>
           </button>
-        <div id="m-mods-panel" class="mods-panel">
-        <div class="mods-panel-inner">
-        <div class="mods-head">
-          <span class="mods-title"><svg class="ico"><use href="#i-puzzle"/></svg> Mods</span>
-          <span class="mods-count" id="mods-count"></span>
-        </div>
-        <div class="mods-search-row" id="mods-search-row"></div>
-        <div class="mods-form" id="mods-form">
-          <div class="mods-form-row">
-            <input type="text" id="mod-nombre" placeholder="Nombre del mod" data-i18n-ph="mods.nameph" maxlength="200">
-            <div class="custom-select" id="fuente-dropdown">
-              <input type="hidden" id="mod-fuente" value="nexus_mods">
-              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span class="custom-select-label">Nexus Mods</span>
-                <svg class="custom-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m6 9 6 6 6-6"/>
-                </svg>
-              </button>
-              <ul class="custom-select-menu" role="listbox">
-                <li role="option" data-value="nexus_mods" aria-selected="true">
-                  <span>Nexus Mods</span>
-                  <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </li>
-                <li role="option" data-value="steam_workshop">
-                  <span>Steam Workshop</span>
-                  <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </li>
-                <li role="option" data-value="curseforge">
-                  <span>CurseForge</span>
-                  <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </li>
-                <li role="option" data-value="otra_url" data-i18n="mods.src_otra">
-                  <span>Otra URL</span>
-                  <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </li>
-              </ul>
+          <div id="m-mods-panel" class="mods-panel">
+            <div class="mods-panel-inner">
+              <div class="mods-search-row" id="mods-search-row"></div>
+              <div class="mods-internal-nav">
+                <button type="button" class="mods-nav-tab active" onclick="modsSwitchTab('list')"><span data-i18n="mods.tablist">Mis Mods</span></button>
+                <button type="button" class="mods-nav-tab" onclick="modsSwitchTab('form')"><span data-i18n="mods.tabform">+ Agregar</span></button>
+              </div>
+              <div class="mods-view active" id="mods-list-view">
+                <div class="mods-skel" id="mods-skel"><div class="mods-skel-row"></div><div class="mods-skel-row"></div><div class="mods-skel-row"></div></div>
+                <div id="mods-list"></div>
+              </div>
+              <div class="mods-form mods-view" id="mods-form">
+                <div class="mods-form-row">
+                  <input type="text" id="mod-nombre" placeholder="Nombre del mod" data-i18n-ph="mods.nameph" maxlength="200">
+                  <div class="custom-select" id="fuente-dropdown">
+                    <input type="hidden" id="mod-fuente" value="nexus_mods">
+                    <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                      <span class="custom-select-label">Nexus Mods</span>
+                      <svg class="custom-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
+                      </svg>
+                    </button>
+                    <ul class="custom-select-menu" role="listbox">
+                      <li role="option" data-value="nexus_mods" aria-selected="true">
+                        <span>Nexus Mods</span>
+                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </li>
+                      <li role="option" data-value="steam_workshop">
+                        <span>Steam Workshop</span>
+                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </li>
+                      <li role="option" data-value="curseforge">
+                        <span>CurseForge</span>
+                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </li>
+                      <li role="option" data-value="otra_url" data-i18n="mods.src_otra">
+                        <span>Otra URL</span>
+                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </li>
+                    </ul>
+                  </div>
+                  <input type="text" id="mod-version" placeholder="Versión del juego (ej. v1.7.9b)" data-i18n-ph="mods.verph" maxlength="60">
+                </div>
+                <input type="url" id="mod-url" placeholder="URL del mod" data-i18n-ph="mods.urlph" maxlength="500">
+                <textarea id="mod-notas" placeholder="Notas (load order, dependencias...)" data-i18n-ph="mods.notesph" maxlength="500"></textarea>
+                <button type="button" id="btn-mods-save" class="btn btn-mods btn-full btn-save" disabled onclick="nexusModGuardar()">
+                  <svg class="ico ico-sm"><use href="#i-plus"/></svg> <span data-i18n="mods.save">Guardar mod</span>
+                </button>
+              </div>
             </div>
-            <input type="text" id="mod-version" placeholder="Versión del juego (ej. v1.7.9b)" data-i18n-ph="mods.verph" maxlength="60">
           </div>
-          <input type="url" id="mod-url" placeholder="URL del mod" data-i18n-ph="mods.urlph" maxlength="500">
-          <textarea id="mod-notas" placeholder="Notas (load order, dependencias...)" data-i18n-ph="mods.notesph" maxlength="500"></textarea>
-          <button type="button" id="btn-mods-save" class="btn btn-mods btn-full btn-save" disabled onclick="nexusModGuardar()">
-            <svg class="ico ico-sm"><use href="#i-plus"/></svg> <span data-i18n="mods.save">Guardar mod</span>
-          </button>
-        </div>
-        <div id="mods-list"></div>
-        </div>
-        </div>
         </div>
 
         <button id="btn-repair" class="btn btn-repair btn-full" onclick="repararItemActual()">
@@ -3647,7 +3675,7 @@
         'md.puntuacion': 'Puntuación', 'md.tomos': 'Tomos / Capítulos', 'md.demografia': 'Demografía', 'md.id': 'ID',
         'md.nfEn': 'Sin versión en inglés — pulsa Reparar para completarla', 'md.nfEs': 'Sin versión en español — pulsa Reparar para completarla',
         'md.nfAny': 'Ficha sin datos bilingües — pulsa Reparar para obtener ambos idiomas',
-        'mods.loading': 'Cargando...', 'mods.empty': 'Sin mods guardados todavía.', 'mods.unit': ' mod',
+        'mods.loading': 'Cargando...', 'mods.empty': 'Sin mods guardados todavía.', 'mods.unit': ' mod', 'mods.tablist': 'Mis Mods', 'mods.tabform': '+ Agregar',
         'mods.unitp': ' mods', 'mods.src_otra': 'Otra URL', 'btn.open': 'Abrir', 'btn.del': 'Eliminar',
         'match.desc': 'Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:'
       },
@@ -3780,7 +3808,7 @@
         'md.puntuacion': 'Rating', 'md.tomos': 'Volumes / Chapters', 'md.demografia': 'Demographics', 'md.id': 'ID',
         'md.nfEn': 'No English version — press Repair to fetch it', 'md.nfEs': 'No Spanish version — press Repair to fetch it',
         'md.nfAny': 'Entry not bilingual yet — press Repair to fetch both languages',
-        'mods.loading': 'Loading...', 'mods.empty': 'No saved mods yet.', 'mods.unit': ' mod',
+        'mods.loading': 'Loading...', 'mods.empty': 'No saved mods yet.', 'mods.unit': ' mod', 'mods.tablist': 'My Mods', 'mods.tabform': '+ Add',
         'mods.unitp': ' mods', 'mods.src_otra': 'Other URL', 'btn.open': 'Open', 'btn.del': 'Delete',
         'match.desc': 'Items both of you have as Pending or in your Wishlist:'
       }
@@ -5193,21 +5221,37 @@
       return mediaId;
     }
 
+    function modsSwitchTab(v) {
+      var acc = document.getElementById('mods-accordion');
+      if (!acc) return;
+      acc.querySelectorAll('.mods-nav-tab').forEach(function(b, i) {
+        b.classList.toggle('active', (v === 'list') === (i === 0));
+      });
+      document.getElementById('mods-list-view').classList.toggle('active', v === 'list');
+      document.getElementById('mods-form').classList.toggle('active', v === 'form');
+    }
+
     async function toggleModsPanel() {
       if (!NEXUS_MODE || currentCategory !== 'Juegos') return;
       var acc = document.getElementById('mods-accordion');
       var showing = !acc.classList.contains('open');
       acc.classList.toggle('open', showing);
-      if (showing) await nexusLoadMods();
+      if (showing) { modsSwitchTab('list'); await nexusLoadMods(); }
+    }
+
+    function modsSetLoading(on) {
+      var sk = document.getElementById('mods-skel');
+      if (sk) sk.style.display = on ? '' : 'none';
     }
 
     async function nexusLoadMods() {
       var list = document.getElementById('mods-list');
-      list.innerHTML = '<div class="mods-empty">' + t('vinc.loading') + '</div>';
+      modsSetLoading(true);
+      list.innerHTML = '';
       try {
         await nexusEnsureProfile();
         var mediaId = await nexusModsMediaId();
-        if (!mediaId) { list.innerHTML = '<div class="mods-empty">' + t('err.itemnf') + '</div>'; return; }
+        if (!mediaId) { modsSetLoading(false); list.innerHTML = '<div class="mods-empty">' + t('err.itemnf') + '</div>'; return; }
         var sb = await nexusSb();
         var r = await sb.from('mods').select('id,name,source,url,version_juego,notes,created_at')
           .eq('media_item_id', mediaId).order('created_at', { ascending: true });
@@ -5219,6 +5263,7 @@
         document.getElementById('mod-url').oninput = nexusValidarFormMods;
         initCustomSelect('fuente-dropdown', nexusValidarFormMods);
       } catch (e) {
+        modsSetLoading(false);
         list.innerHTML = '<div class="mods-empty">' + t('err.prefix') + escaparHTML(e.message || '') + '</div>';
       }
     }
@@ -5226,6 +5271,7 @@
     function nexusRenderMods() {
       var list = document.getElementById('mods-list');
       var count = document.getElementById('mods-count');
+      modsSetLoading(false);
       count.textContent = _modsList.length ? (_modsList.length + (_modsList.length === 1 ? t('mods.unit') : t('mods.unitp'))) : '';
       if (!_modsList.length) { list.innerHTML = '<div class="mods-empty">' + t('mods.empty') + '</div>'; return; }
       var groups = {}, order = [];
@@ -5306,6 +5352,7 @@
         });
         if (r.error) throw new Error(r.error.message);
         ['mod-nombre', 'mod-url', 'mod-version', 'mod-notas'].forEach(function(id) { document.getElementById(id).value = ''; });
+        modsSwitchTab('list');
         showToast && showToast(t('mods.saved'), 'success');
         _modsOpenVersion = version || t('mods.noversion');
         await nexusLoadMods();
