@@ -107,3 +107,19 @@ Generado 2026-11-26. Último commit: `8383b87`.
   (pointerdown+Escape, prohibido scroll/touchmove closers y pushState
   en focus, orden backend→memoria→localStorage→UI, mapas canónicos,
   custom-selects, reduced-motion).
+
+## 2026-11-28 — Auditoría multi-provider (NVIDIA + Gemini + OpenRouter)
+
+- Auditoría completa del JS por bloques (18 bloques ~250 líneas,
+  frontera de función) y del CSS por secciones con modelos gratuitos.
+- Pipeline: extraer → bloquear → lote → verificar contra código →
+  aplicar. ~85% de hallazgos eran falsos positivos.
+- 8 fixes JS + 1 CSS aplicados (commits 9bed403, d1785c4, 06ccc27,
+  ec34f96, f01dd3e): custom-select listeners globales, fallback HLS,
+  ensureProfile lock, nexusPersona trim, clipboard catch,
+  guardarPerfil anti doble-submit, share UI seq check, escaparHTML
+  falsy, body 100dvh.
+- Orquestación documentada en Workspace/.devin/skills/free-models/
+  (matriz providers, límites reales, lecciones de campo).
+- agent-kit/ creado en Workspace raíz: paquete portable del sistema
+  de agente para otra persona (guía + skills + templates AGENTS/NORMS).

@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `34d7922` (ui botones cierre + flechas SVG, rama `beta`).
+Estado actual para la próxima sesión. Último commit: `f01dd3e` (fix escaparHTML falsy, rama `beta`).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — no tocar sin `Confirmar deploy` literal.
 **DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07).
-**Último commit:** `34d7922` (ui: botones de cierre estilo btn-circle + flechas SVG + hover azul/rojo).
+**Último commit:** `f01dd3e` (fix js: escaparHTML preserva 0/false).
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
 hermana `master_nexuslib/_local/` (los scripts `database/*.py` la
@@ -130,6 +130,36 @@ resuelven como `../_local`). No mover ni renombrar.
 
 - `MAPA.md` creado — guía rápida por secciones visuales → funciones JS → clases CSS
 - IDs/clases/funciones documentadas para encontrar cualquier componente sin conocer el archivo
+
+### 12. Auditoría multi-provider (NVIDIA + Gemini + OpenRouter) — commits 9bed403..f01dd3e
+
+Auditoría completa del JS por bloques (18 bloques de ~250 líneas) y del
+CSS por secciones con modelos gratuitos en la nube. Pipeline:
+extraer → bloquear → lanzar en lote → verificar contra código → aplicar.
+
+**Fixes aplicados:**
+
+- `initCustomSelect`: listeners de document duplicados por select →
+  binding global único (`nexusCSBindGlobal`)
+- `toggleTrailer`: `s.onerror` en script hls.js → fallback a `video.src`
+- `nexusEnsureProfile`: promise-lock contra llamadas concurrentes
+- `nexusPersona`: `.trim().split(/\s+/)` — display_name con espacios
+  devolvía `''` y rompía `nexusPersonaOk`
+- `copiarInvitePerfil`: `.catch` en `clipboard.writeText`
+- `guardarPerfil`: guard anti doble-submit (`_pending` + finally)
+- `nexusSyncShareUI`: seq check dentro del `.then` de
+  `nexusFetchMyPrivacy` (estado viejo tras cambiar de item)
+- `escaparHTML`: `s == null ? '' : s` — preserva `0`/`false`
+- CSS: `min-height: 100vh` → `100dvh` en body
+
+**Falsos positivos (~85%):** listener leaks donde innerHTML ya limpia,
+null-checks en elementos que siempre existen, globals "undefined"
+declarados en otro bloque, XSS en valores internos. Todo hallazgo se
+verificó contra el código antes de aplicar.
+
+**Providers usados:** NVIDIA NIM (ultra/bolt), Gemini CLI
+(flash-lite), OpenRouter `:free`. Skill con lecciones en
+`Workspace/.devin/skills/free-models/`.
 
 ## Documentación actualizada
 
