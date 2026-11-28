@@ -123,3 +123,17 @@ Generado 2026-11-26. Último commit: `8383b87`.
   (matriz providers, límites reales, lecciones de campo).
 - agent-kit/ creado en Workspace raíz: paquete portable del sistema
   de agente para otra persona (guía + skills + templates AGENTS/NORMS).
+
+## 2026 - Sesión i18n metadata + mejoras modal
+
+- Metadata multi-idioma ES/EN desplegada (ver HANDOFF.md sección 13):
+  i18n.{es,en} + catalog_lang en media_items.metadata, chip
+  .lang-hint cuando falta el idioma activo, catalog-add auto-repara
+  items viejos. SQL en ambas bases, 7 edge functions en prod+standby.
+- Fix chip: visible tambien en items legacy sin i18n (md.nfAny);
+  .lang-hint a ancho completo del modal.
+- Auditoría visual del modal con Gemini flash-lite: 4 fixes CSS
+  aplicados (title padding, mods-panel scroll 400px, focus-visible
+  btn-trailer, targets tactiles 40px). Cache bumps: v23 items / SW v102.
+- Token SUPABASE_ACCESS_TOKEN renovado en _local (el viejo estaba
+  revocado); deploy via npx supabase functions deploy.
