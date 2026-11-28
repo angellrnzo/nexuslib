@@ -919,15 +919,15 @@
       overscroll-behavior: contain; touch-action: pan-x pan-y;
       border: 1px solid rgba(102, 192, 244, 0.38);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
-      transform: translateY(10px) scale(0.985);
-      transition: transform var(--t-base) var(--ease-out);
+      transform: translateY(10px) scale(0.985); opacity: 0;
+      transition: transform var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out);
     }
     #modal[style*="opacity: 1"] .modal-content,
     #modal-papelera[style*="opacity: 1"] .modal-content,
     #modal-match[style*="opacity: 1"] .modal-content,
     #modal-vinculos[style*="opacity: 1"] .modal-content,
     #modal-share[style*="opacity: 1"] .modal-content {
-      transform: translateY(0) scale(1);
+      transform: translateY(0) scale(1); opacity: 1;
     }
     /* boton cerrar: sticky arriba-derecha — sigue visible al hacer scroll
        dentro del modal; margin-bottom negativo evita reservar fila extra */
@@ -1316,8 +1316,8 @@
     .preview-stars.no-stars { color: var(--muted); font-weight: 500; }
     .ps-row-bottom .pa-chev { flex-shrink: 0; }
 
-    .player-details { max-height: 0; overflow: hidden; opacity: 0; padding: 0 12px; transition: max-height var(--t-slow) var(--ease-inout), opacity var(--t-slow) var(--ease-inout), padding var(--t-slow) var(--ease-inout); }
-    .player-accordion.active .player-details { max-height: 760px; opacity: 1; padding: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .player-details { max-height: 0; overflow: hidden; opacity: 0; padding: 12px; transition: max-height var(--t-slow) var(--ease-inout), opacity var(--t-slow) var(--ease-inout); }
+    .player-accordion.active .player-details { max-height: 760px; opacity: 1; border-top: 1px solid rgba(255,255,255,0.06); }
 
      .wish-toggle {
       width: 100%; padding: 8px; margin-bottom: 8px; border-radius: 8px;
@@ -1375,8 +1375,6 @@
       border: 1px solid rgba(255,255,255,0.10);
       border-radius: 12px;
       overflow: hidden;
-      transform: translateZ(0);
-      will-change: border-color, box-shadow, background;
       transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
     }
     .mods-accordion.open {
@@ -1398,14 +1396,12 @@
     .mods-accordion.open .mods-chev { transform: rotate(180deg); }
     .mods-panel {
       max-height: 0; opacity: 0; overflow: hidden;
-      padding: 0 12px;
+      padding: 12px;
       border-top: 1px solid transparent;
-      transform: translateZ(0);
-      will-change: max-height, opacity, padding;
-      transition: max-height 0.25s var(--ease-out), opacity 0.15s var(--ease-out), padding 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+      transition: max-height 0.25s var(--ease-out), opacity 0.15s var(--ease-out), box-shadow 0.25s var(--ease-out);
     }
     .mods-accordion.open .mods-panel {
-      max-height: 400px; opacity: 1; padding: 12px; overflow-y: auto;
+      max-height: 400px; opacity: 1; overflow-y: auto;
       border-top-color: rgba(187,134,252,0.22);
       box-shadow: 0 0 0 1px rgba(187,134,252,0.35), 0 0 22px rgba(187,134,252,0.18), 0 12px 30px rgba(0,0,0,0.30);
     }
