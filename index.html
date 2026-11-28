@@ -2346,6 +2346,8 @@
       document.querySelectorAll('.stats-profile-actions .btn.open').forEach(function(b){ b.classList.remove('open'); });
     }
     async function guardarPerfil() {
+      if (guardarPerfil._pending) return;
+      guardarPerfil._pending = true;
       try {
         var nombre = document.getElementById('pf-display').value.trim();
         if (!nombre) { showToast && showToast(t('err.noname'), 'error'); return; }
@@ -2379,6 +2381,8 @@
         cerrarPerfilEdit();
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      } finally {
+        guardarPerfil._pending = false;
       }
     }
     function copiarInvitePerfil() {
@@ -2386,7 +2390,7 @@
       if (!v) return;
       navigator.clipboard.writeText(v).then(function() {
         showToast && showToast(t('toast.copied'), 'success');
-      });
+      }).catch(function() {});
     }
     async function nexusSignOut() {
       try {
@@ -3027,6 +3031,7 @@
         if (accS) accS.classList.remove('is-remote');
         btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + t('sh.links');
         nexusFetchMyPrivacy(currentCategory, it.id).then(function(st) {
+          if (seq !== _shareUiSeq) return;
           var sw = st.shared_with;
           var n = Array.isArray(sw) ? sw.length : 0;
           if (st.is_private) {
