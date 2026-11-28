@@ -161,6 +161,33 @@ verificó contra el código antes de aplicar.
 (flash-lite), OpenRouter `:free`. Skill con lecciones en
 `Workspace/.devin/skills/free-models/`.
 
+### 13. Metadata multi-idioma ES/EN — commit 4fe01a4 (PENDIENTE DEPLOY)
+
+Las descripciones y specs del catálogo ahora se guardan en ambos idiomas.
+
+- `metadata.i18n.{es,en}` en `media_items` (JSONB, sin migración):
+  `description`, `genres`, `modes`, `tags`, `price` (Juegos) y
+  `description`, `genres`, `platforms`, `seasons_episodes`
+  (Peliculas_Series). Libros (OpenLibrary) y Mangas (AniList) no
+  localizan — sin i18n.
+- `metadata.catalog_lang` = idioma del fetch primario.
+- `obtenerMetadataParIdiomas()` en providers.ts hace los 2 fetches en
+  paralelo; `catalog-add`/`item-refresh` lo usan y `catalog-add`
+  auto-repara items existentes con metadata vieja (sin `catalog_lang`
+  o sin `i18n`).
+- `get_items_merged` (SQL 06) emite `i18n` + `catalogLang`.
+- Cliente: `nexusIT(it, campo)` elige por `NEXUS_LANG` con fallback al
+  campo plano; chip `.lang-hint` bajo la descripción avisa cuando falta
+  el idioma activo ("pulsa Reparar" — una reparación trae ambos).
+- `META_TR` ampliado: steamdeck, estados manga, fallbacks ES que los
+  providers devuelven hardcodeados en español.
+- `extension` de TMDB ahora localiza `temp./eps./min` vía `ui()`.
+
+**Deploy requerido:** `apply_schema.py` (SQL 06) + redeploy de
+`catalog-add`, `item-refresh`, `_shared/providers.ts`. Sin deploy, el
+cliente nuevo simplemente no recibe `i18n`/`catalogLang` (fallback
+transparente — nada se rompe).
+
 ## Documentación actualizada
 
 - `AUDIT.md` — registro de 13 bugs + checklist mecanico para auditorías futuras
