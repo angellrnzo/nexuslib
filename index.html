@@ -3616,6 +3616,7 @@
         'md.tags': 'Tags', 'md.paginas': 'Páginas', 'md.capstot': 'Capítulos Totales',
         'md.puntuacion': 'Puntuación', 'md.tomos': 'Tomos / Capítulos', 'md.demografia': 'Demografía', 'md.id': 'ID',
         'md.nfEn': 'Sin versión en inglés — pulsa Reparar para completarla', 'md.nfEs': 'Sin versión en español — pulsa Reparar para completarla',
+        'md.nfAny': 'Ficha sin datos bilingües — pulsa Reparar para obtener ambos idiomas',
         'mods.loading': 'Cargando...', 'mods.empty': 'Sin mods guardados todavía.', 'mods.unit': ' mod',
         'mods.unitp': ' mods', 'mods.src_otra': 'Otra URL', 'btn.open': 'Abrir', 'btn.del': 'Eliminar',
         'match.desc': 'Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:'
@@ -3748,6 +3749,7 @@
         'md.tags': 'Tags', 'md.paginas': 'Pages', 'md.capstot': 'Total Chapters',
         'md.puntuacion': 'Rating', 'md.tomos': 'Volumes / Chapters', 'md.demografia': 'Demographics', 'md.id': 'ID',
         'md.nfEn': 'No English version — press Repair to fetch it', 'md.nfEs': 'No Spanish version — press Repair to fetch it',
+        'md.nfAny': 'Entry not bilingual yet — press Repair to fetch both languages',
         'mods.loading': 'Loading...', 'mods.empty': 'No saved mods yet.', 'mods.unit': ' mod',
         'mods.unitp': ' mods', 'mods.src_otra': 'Other URL', 'btn.open': 'Open', 'btn.del': 'Delete',
         'match.desc': 'Items both of you have as Pending or in your Wishlist:'
@@ -4941,9 +4943,19 @@
       document.getElementById('m-desc').innerText = (descTxt && String(descTxt).toLowerCase() !== 'undefined') ? descTxt : t('md.sindesc');
       var langHint = document.getElementById('m-lang-hint');
       var i18nObj = it.i18n || null;
-      var hasActiveLang = i18nObj ? Boolean(i18nObj[NEXUS_LANG]) : (it.catalogLang ? it.catalogLang === NEXUS_LANG : true);
-      if (!hasActiveLang) {
-        langHint.textContent = NEXUS_LANG === 'en' ? t('md.nfEn') : t('md.nfEs');
+      var canI18n = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
+      var hintKey = '';
+      if (canI18n) {
+        if (i18nObj) {
+          if (!i18nObj[NEXUS_LANG]) hintKey = NEXUS_LANG === 'en' ? 'md.nfEn' : 'md.nfEs';
+        } else if (it.catalogLang) {
+          if (it.catalogLang !== NEXUS_LANG) hintKey = NEXUS_LANG === 'en' ? 'md.nfEn' : 'md.nfEs';
+        } else {
+          hintKey = 'md.nfAny';
+        }
+      }
+      if (hintKey) {
+        langHint.textContent = t(hintKey);
         langHint.hidden = false;
       } else {
         langHint.hidden = true;
