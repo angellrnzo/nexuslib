@@ -161,7 +161,7 @@ verificó contra el código antes de aplicar.
 (flash-lite), OpenRouter `:free`. Skill con lecciones en
 `Workspace/.devin/skills/free-models/`.
 
-### 13. Metadata multi-idioma ES/EN — commit 4fe01a4 (PENDIENTE DEPLOY)
+### 13. Metadata multi-idioma ES/EN — commits 4fe01a4..04b5ea2 (DESPLEGADO)
 
 Las descripciones y specs del catálogo ahora se guardan en ambos idiomas.
 
@@ -183,10 +183,11 @@ Las descripciones y specs del catálogo ahora se guardan en ambos idiomas.
   providers devuelven hardcodeados en español.
 - `extension` de TMDB ahora localiza `temp./eps./min` vía `ui()`.
 
-**Deploy requerido:** `apply_schema.py` (SQL 06) + redeploy de
-`catalog-add`, `item-refresh`, `_shared/providers.ts`. Sin deploy, el
-cliente nuevo simplemente no recibe `i18n`/`catalogLang` (fallback
-transparente — nada se rompe).
+**Deploy completado:** SQL 06 aplicado a principal y standby
+(`get_items_merged` emite `i18n`/`catalogLang`); las 7 Edge Functions
+re-desplegadas en ambos proyectos vía `npx supabase functions deploy`.
+Token nuevo de Management API guardado en `_local/supabase_credentials.env`
+(el anterior estaba revocado).
 
 ## Documentación actualizada
 
