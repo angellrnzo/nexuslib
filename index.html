@@ -2137,7 +2137,7 @@
     function nexusPersona() {
       // el handle visible es username; fallback al primer nombre del display_name
       if (_nexusProfile && _nexusProfile.username) return _nexusProfile.username;
-      return (_nexusProfile && _nexusProfile.display_name ? _nexusProfile.display_name : 'Yo').split(' ')[0];
+      return (_nexusProfile && _nexusProfile.display_name ? _nexusProfile.display_name.trim() : 'Yo').split(/\s+/)[0];
     }
 
     function nexusPersonaOk(persona) {
