@@ -916,7 +916,7 @@
     .modal-content {
       background: #182332; padding: 20px; border-radius: 16px; width: 100%; max-width: 620px; min-width: 0;
       max-height: 90dvh; overflow-y: auto; overflow-x: hidden; position: relative;
-      overscroll-behavior: contain; touch-action: pan-y;
+      overscroll-behavior: contain; touch-action: pan-x pan-y;
       border: 1px solid rgba(102, 192, 244, 0.38);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
       transform: translateY(10px) scale(0.985);
@@ -3959,8 +3959,10 @@
         var modalDetalle = document.getElementById('modal');
         var modalPapelera = document.getElementById('modal-papelera');
         var modalMatch = document.getElementById('modal-match');
+        var lbEl = document.getElementById('nexus-lightbox');
 
-        if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
+        if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
+        else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
         else if (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open')) {
@@ -6040,6 +6042,8 @@
     ];
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Escape') return;
+      var _lb = document.getElementById('nexus-lightbox');
+      if (_lb && _lb.style.display === 'flex') { nexusCloseLightbox(); return; }
       for (var i = 0; i < _modalCloseMap.length; i++) {
         var el = document.getElementById(_modalCloseMap[i][0]);
         if (el && (el.style.display === 'flex' || el.classList.contains('open'))) { _modalCloseMap[i][1](); return; }
@@ -6336,6 +6340,19 @@
           + '<button class="lb-nav lb-next" onclick="nexusLightboxNav(1)"><svg class="ico"><use href="#i-chevron-right"/></svg></button>'
           + '<div class="lb-counter"></div>';
         lb.addEventListener('click', function(e) { if (e.target === lb) nexusCloseLightbox(); });
+        // swipe táctil para cambiar de imagen (touch-action:none requiere JS propio)
+        var _lbTx = 0, _lbTy = 0;
+        lb.addEventListener('touchstart', function(e) {
+          if (e.touches.length === 1) { _lbTx = e.touches[0].clientX; _lbTy = e.touches[0].clientY; }
+        }, { passive: true });
+        lb.addEventListener('touchend', function(e) {
+          if (e.changedTouches.length !== 1) return;
+          var dx = e.changedTouches[0].clientX - _lbTx;
+          var dy = e.changedTouches[0].clientY - _lbTy;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            nexusLightboxNav(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
         document.body.appendChild(lb);
         document.addEventListener('keydown', function(e) {
           if (lb.style.display !== 'flex') return;
@@ -6347,6 +6364,7 @@
       lb.style.display = 'flex';
       document.documentElement.classList.add('modal-open');
       document.body.classList.add('modal-open');
+      try { history.pushState({ nxlb: 1 }, '', window.location.href); } catch (e) {}
       nexusLightboxRender();
     }
     function nexusLightboxRender() {
