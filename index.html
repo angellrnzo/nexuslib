@@ -448,11 +448,17 @@
       background: linear-gradient(180deg, rgba(27,40,56,.99) 0%, rgba(18,27,40,.99) 100%);
       border: 1px solid rgba(102,192,244,.35); border-radius: 14px;
       padding: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.85);
-      display: none; flex-direction: column; gap: 2px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 2px; z-index: 9999;
       transform-origin: top right;
+      visibility: hidden; opacity: 0; pointer-events: none;
+      transform: translateY(-12px) scale(0.95);
+      transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-spring), visibility 0s linear var(--t-fast);
+      will-change: transform, opacity;
     }
-    .menu-panel.open { display: flex; animation: menuIn var(--t-fast) var(--ease-spring); }
-    @keyframes menuIn { from { opacity: 0; transform: translateY(-12px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .menu-panel.open {
+      visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0) scale(1);
+      transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-spring), visibility 0s;
+    }
     .menu-item {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 10px 12px; border: none; border-radius: 9px; background: transparent;
