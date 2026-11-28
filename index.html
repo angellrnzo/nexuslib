@@ -1030,12 +1030,20 @@
     .skel-line { height: 12px; border-radius: 6px; }
     .skel-line.w60 { width: 60%; } .skel-line.w80 { width: 80%; } .skel-line.w40 { width: 40%; }
     .skel-img, .skel-line {
-      background: linear-gradient(90deg, rgba(255,255,255,.03) 0%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.03) 100%);
-      background-size: 250% 100%;
-      animation: shimmer 1.8s var(--ease-inout) infinite;
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
     }
-    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-    html.scrolling .skel-img, html.scrolling .skel-line { animation-play-state: paused; }
+    .skel-img::after, .skel-line::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.10) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: shimmerSlide 1.8s var(--ease-inout) infinite;
+      will-change: transform;
+    }
+    @keyframes shimmerSlide { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    html.scrolling .skel-img::after, html.scrolling .skel-line::after { animation-play-state: paused; }
 
     /* 2B entrada direccional del grid al cambiar de categoria */
     #grid.grid-in-next .card, #grid.grid-in-prev .card {
