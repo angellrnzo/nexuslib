@@ -699,6 +699,7 @@
       }
     }
     #grid > .card {
+      contain: layout style paint;
       background: #182332; border-radius: 12px; overflow: hidden;
       border: 1px solid rgba(102, 192, 244, 0.24);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -4613,16 +4614,20 @@
       RUN.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
+    var _gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
     function renderGrid(items) {
       var grid = document.getElementById('grid');
       if (!items || items.length === 0) {
+        _gridRendered = null;
         grid.innerHTML = nexusStateBox('empty', 'i-search', t('grid.empty'), t('grid.emptydesc'));
         return;
       }
       var itemsVisibles = items.slice(0, paginaActual * elementosPorPagina);
+      var prev = _gridRendered;
+      var appendOnly = prev && prev.items === items && itemsVisibles.length > prev.count;
       var frag = document.createDocumentFragment();
 
-      itemsVisibles.forEach(function(it) {
+      itemsVisibles.slice(appendOnly ? prev.count : 0).forEach(function(it) {
         var card = document.createElement('div');
         card.className = 'card';
         var _tapTs = 0, _suppressUntil = 0;
@@ -4700,15 +4705,28 @@
           </div>`;
         frag.appendChild(card);
       });
-      grid.replaceChildren(frag);
+      if (appendOnly) {
+        // insertar antes del sentinel para que quede siempre al final
+        var sentNow = document.getElementById('scroll-sentinel');
+        if (sentNow) grid.insertBefore(frag, sentNow); else grid.appendChild(frag);
+      } else {
+        grid.replaceChildren(frag);
+      }
+      _gridRendered = { items: items, count: itemsVisibles.length };
 
+      var sentinel = document.getElementById('scroll-sentinel');
       if (itemsVisibles.length < items.length) {
-        var sentinel = document.createElement('div');
-        sentinel.id = 'scroll-sentinel';
-        sentinel.style.gridColumn = '1 / -1'; sentinel.style.height = '35px'; sentinel.style.textAlign = 'center';
-        sentinel.innerHTML = '<span style="color:var(--muted);font-size:11px;">' + t('grid.more') + '</span>';
-        grid.appendChild(sentinel);
+        if (!sentinel) {
+          sentinel = document.createElement('div');
+          sentinel.id = 'scroll-sentinel';
+          sentinel.style.gridColumn = '1 / -1'; sentinel.style.height = '35px'; sentinel.style.textAlign = 'center';
+          sentinel.innerHTML = '<span style="color:var(--muted);font-size:11px;">' + t('grid.more') + '</span>';
+          grid.appendChild(sentinel);
+        }
         configurarObserver();
+      } else if (sentinel) {
+        sentinel.remove();
+        if (observer) { observer.disconnect(); observer = null; }
       }
     }
 
