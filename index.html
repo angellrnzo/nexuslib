@@ -449,9 +449,10 @@
       border: 1px solid rgba(102,192,244,.35); border-radius: 14px;
       padding: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.85);
       display: none; flex-direction: column; gap: 2px; z-index: 9999;
+      transform-origin: top right;
     }
-    .menu-panel.open { display: flex; animation: menuIn var(--t-fast) var(--ease-out); }
-    @keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .menu-panel.open { display: flex; animation: menuIn var(--t-fast) var(--ease-spring); }
+    @keyframes menuIn { from { opacity: 0; transform: scale(0.92) translateY(-6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
     .menu-item {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 10px 12px; border: none; border-radius: 9px; background: transparent;
@@ -595,7 +596,7 @@
       visibility: hidden;
       transform: translateY(-8px) scale(0.985);
       transform-origin: top center;
-      transition: opacity var(--t-base) var(--ease-out), visibility var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
+      transition: opacity var(--t-slow) var(--ease-out), visibility var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
     }
     .filter-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
     .filter-panel-head {
@@ -1240,11 +1241,12 @@
     .lang-hint { display: block; width: 100%; box-sizing: border-box; font-size: 11px; color: #f4d03f; background: rgba(244, 208, 63, 0.08); border: 1px solid rgba(244, 208, 63, 0.25); border-radius: 8px; padding: 7px 12px; margin: -8px 0 12px; }
     .lang-hint[hidden] { display: none; }
 
-    .accordion { margin-bottom: 15px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; overflow: hidden; transition: border-color var(--t-fast) var(--ease-out); }
-    .accordion[open] { border-color: rgba(102,192,244,0.4); box-shadow: 0 0 14px rgba(102,192,244,0.14); }
+    .accordion { margin-bottom: 15px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: auto 0fr; transition: grid-template-rows var(--t-base) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
+    .accordion[open] { grid-template-rows: auto 1fr; border-color: rgba(102,192,244,0.4); box-shadow: 0 0 14px rgba(102,192,244,0.14); }
     .accordion summary { padding: 10px 12px; background: rgba(255,255,255,0.05); cursor: pointer; font-weight: 700; color: var(--bright); font-size: 13px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
     .accordion summary::-webkit-details-marker { display: none; }
-    .accordion-content { padding: 12px; background: rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .accordion-content { padding: 12px; background: rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 8px; font-size: 12px; overflow: hidden; min-height: 0; opacity: 0; transition: opacity var(--t-fast) var(--ease-out) 60ms; }
+    .accordion[open] .accordion-content { opacity: 1; }
     .detail-row { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px; gap: 10px; }
     .detail-label { color: var(--muted); flex-shrink: 0; }
     .detail-val { color: var(--bright); text-align: right; overflow-wrap: anywhere; word-break: break-word; }
