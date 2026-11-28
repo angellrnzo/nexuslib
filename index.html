@@ -935,7 +935,7 @@
     .modal-close:focus { outline: none; }
     .modal-close:active { transform: scale(0.95); }
     /* reserva lateral solo donde el boton puede pisar texto del header */
-    .modal-content .modal-title { padding-right: 48px; }
+    .modal-content .modal-title { padding-right: 52px; }
     .modal-header-grid.poster .modal-header-info { padding-right: 44px; }
     .modal-header-grid.poster .modal-title { padding-right: 0; }
 
@@ -976,6 +976,7 @@
       transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
     }
     .btn-trailer.active { background: rgba(201, 59, 59, 0.14); border-color: rgba(201, 59, 59, 0.4); color: var(--danger-text); }
+    .btn-trailer:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
     .trailer-box { display: none; margin-top: 8px; border-radius: 8px; overflow: hidden; background: #000; }
     .trailer-box iframe, .trailer-box video { width: 100%; aspect-ratio: 16 / 9; display: block; border: 0; max-height: 320px; }
     .updates-box { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); max-height: 340px; overflow-y: auto; }
@@ -1384,7 +1385,7 @@
       transition: max-height 0.25s var(--ease-out), opacity 0.15s var(--ease-out), padding 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
     }
     .mods-accordion.open .mods-panel {
-      max-height: 3000px; opacity: 1; padding: 12px;
+      max-height: 400px; opacity: 1; padding: 12px; overflow-y: auto;
       border-top-color: rgba(187,134,252,0.22);
       box-shadow: 0 0 0 1px rgba(187,134,252,0.35), 0 0 22px rgba(187,134,252,0.18), 0 12px 30px rgba(0,0,0,0.30);
     }
@@ -1566,6 +1567,7 @@
       .stats-prof-btn [style*="border-radius:50%"] { width: 18px; height: 18px; font-size: 8px !important; }
       .stats-selectors-row { flex-wrap: wrap; overflow-x: visible; }
       .mods-form-row { grid-template-columns: 1fr; }
+      .status-select, .progress-input, .wish-toggle { min-height: 40px; }
       .modal-content { padding: 14px; border-radius: 16px 16px 0 0; }
       .modal-title { font-size: 17px; padding-right: 48px; }
       .modal-close {
