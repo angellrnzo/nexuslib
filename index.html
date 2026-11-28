@@ -81,6 +81,7 @@
       overflow-x: hidden;
       background-color: #0b0e14;
     }
+    html { will-change: scroll-position; }
 
     body {
       background: radial-gradient(circle at top left, var(--panel), var(--bg) 80%);
@@ -719,7 +720,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
     #grid.poster-mode .img-container { aspect-ratio: 2 / 3; }
-    .img-container img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--t-slow) var(--ease-out); }
+    .img-container img { width: 100%; height: 100%; object-fit: cover; display: block; background-color: #131922; transition: transform var(--t-slow) var(--ease-out); }
 
     .top-badge {
       position: absolute; top: 8px; left: 8px; z-index: 5;
@@ -1034,6 +1035,7 @@
       animation: shimmer 1.8s var(--ease-inout) infinite;
     }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    html.scrolling .skel-img, html.scrolling .skel-line { animation-play-state: paused; }
 
     /* 2B entrada direccional del grid al cambiar de categoria */
     #grid.grid-in-next .card, #grid.grid-in-prev .card {
@@ -4613,6 +4615,14 @@
       filtrarItems();
       RUN.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
+
+    // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
+    var _scrollPauseT = null;
+    document.addEventListener('scroll', function() {
+      document.documentElement.classList.add('scrolling');
+      clearTimeout(_scrollPauseT);
+      _scrollPauseT = setTimeout(function() { document.documentElement.classList.remove('scrolling'); }, 150);
+    }, { passive: true });
 
     var _gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
     function renderGrid(items) {
