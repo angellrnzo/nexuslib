@@ -518,13 +518,14 @@
       background: rgba(102,192,244,.28); border-color: var(--accent);
     }
     .perfil-edit {
-      max-height: 0; opacity: 0; overflow: hidden; margin-top: 0;
-      transition: max-height .32s var(--ease-out), opacity .22s var(--ease-out), margin .32s var(--ease-out);
+      display: grid; grid-template-rows: 0fr; opacity: 0;
+      transition: grid-template-rows .32s var(--ease-out), opacity .22s var(--ease-out);
     }
-    .perfil-edit.open { max-height: 640px; opacity: 1; }
+    .perfil-edit.open { grid-template-rows: 1fr; opacity: 1; }
     /* perfil-edit vive dentro de .perfil-accordion: un solo contenedor
        (patron .player-accordion) — el glow rodea la pieza entera */
     .perfil-edit-inner {
+      min-height: 0; overflow: hidden;
       border-top: 1px solid rgba(102,192,244,.16);
       padding: 12px 14px 14px;
       display: grid; gap: 10px;
@@ -538,6 +539,7 @@
     .perfil-edit-inner .na-in:focus { border-color: var(--accent); outline: none; }
     @media (max-width: 560px) {
       .perfil-edit-inner .na-in { height: 40px; font-size: 14px; }
+      .pf-invite-row .btn-circle { width: 40px; height: 40px; }
     }
     .pf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .pf-sep { border-top: 1px solid rgba(255,255,255,.08); }
@@ -2390,19 +2392,20 @@
       var panel = document.getElementById('perfil-edit');
       if (!panel) return;
       if (panel.classList.contains('open')) { panel.classList.remove('open'); if (btn) btn.classList.remove('open'); return; }
-      await nexusEnsureProfile();
-      var p = _nexusProfile || {};
-      var user = _nexusUser || {};
-      document.getElementById('pf-display').value = p.display_name || '';
-      document.getElementById('pf-username').value = p.username || '';
-      // invite_code de mi biblioteca personal
-      try {
-        var sb = await nexusSb();
-        var lib = await sb.from('libraries').select('invite_code').eq('created_by', user.id).eq('kind', 'personal').maybeSingle();
-        document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
-      } catch (e) { document.getElementById('pf-invite').value = ''; }
       panel.classList.add('open');
       if (btn) btn.classList.add('open');
+      // abrir al instante; los datos se rellenan async sin bloquear la animacion
+      try {
+        await nexusEnsureProfile();
+        var p = _nexusProfile || {};
+        document.getElementById('pf-display').value = p.display_name || '';
+        document.getElementById('pf-username').value = p.username || '';
+        var sb = await nexusSb();
+        var lib = await sb.from('libraries').select('invite_code').eq('created_by', _nexusUser.id).eq('kind', 'personal').maybeSingle();
+        document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
+      } catch (e) {
+        document.getElementById('pf-invite').value = '';
+      }
     }
     function cerrarPerfilEdit(btn) {
       var panel = document.getElementById('perfil-edit');
