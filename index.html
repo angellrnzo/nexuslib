@@ -1071,7 +1071,7 @@
       background: rgba(0,0,0,0.92); align-items: center; justify-content: center;
       touch-action: none;
     }
-    .lb-img { max-width: 94vw; max-height: 88vh; object-fit: contain; border-radius: 8px; }
+    .lb-img { max-width: 94vw; max-height: 88vh; object-fit: contain; border-radius: 8px; background: #131922; }
     .lb-close {
       position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px;
       width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
@@ -1932,7 +1932,7 @@
         <svg class="ico"><use href="#i-x"/></svg>
       </button>
       <div id="m-header-grid" class="modal-header-grid landscape">
-        <img id="m-img" class="modal-img" src="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        <img id="m-img" class="modal-img" src="" loading="lazy" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">
         <div class="modal-header-info">
           <h2 id="m-titulo" class="modal-title"></h2>
           <div class="modal-subtitle">
@@ -4746,7 +4746,7 @@
       if (!sentinel) return;
       observer = new IntersectionObserver(function(entries) {
         if (entries[0].isIntersecting) { paginaActual++; renderGrid(filteredItems); }
-      }, { rootMargin: '250px' });
+      }, { rootMargin: '500px' });
       observer.observe(sentinel);
     }
 
