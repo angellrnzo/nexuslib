@@ -452,7 +452,7 @@
       transform-origin: top right;
     }
     .menu-panel.open { display: flex; animation: menuIn var(--t-fast) var(--ease-spring); }
-    @keyframes menuIn { from { opacity: 0; transform: scale(0.92) translateY(-6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes menuIn { from { opacity: 0; transform: translateY(-12px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .menu-item {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 10px 12px; border: none; border-radius: 9px; background: transparent;
@@ -1078,7 +1078,8 @@
     .lightbox {
       display: none; position: fixed; inset: 0; z-index: var(--layer-modal);
       background: rgba(0,0,0,0.92); align-items: center; justify-content: center;
-      touch-action: none;
+      touch-action: none; opacity: 0;
+      transition: opacity var(--t-base) var(--ease-out);
     }
     .lb-img { max-width: 94vw; max-height: 88vh; object-fit: contain; border-radius: 8px; background: #131922; }
     .lb-track { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; will-change: transform; }
@@ -1177,7 +1178,9 @@
     .sp-panel {
       background: rgba(27, 40, 56, 0.55); border: 1px solid rgba(102, 192, 244, 0.16);
       border-radius: 12px; padding: 12px;
+      animation: spIn var(--t-fast) var(--ease-out);
     }
+    @keyframes spIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .sp-label {
       font-size: 10px; color: var(--muted); text-transform: uppercase;
       letter-spacing: 0.6px; font-weight: 700; margin: 0 0 8px;
@@ -1397,16 +1400,19 @@
     .mods-chev { transition: transform var(--t-base) var(--ease-out); flex-shrink: 0; }
     .mods-accordion.open .mods-chev { transform: rotate(180deg); }
     .mods-panel {
-      max-height: 0; opacity: 0; overflow: hidden;
+      display: grid; grid-template-rows: 0fr;
+      transition: grid-template-rows var(--t-slow) var(--ease-out);
+    }
+    .mods-accordion.open .mods-panel { grid-template-rows: 1fr; }
+    .mods-panel-inner {
+      overflow-x: hidden; overflow-y: auto;
+      min-height: 0; max-height: 400px;
       padding: 12px;
-      border-top: 1px solid transparent;
-      transition: max-height 0.25s var(--ease-out), opacity 0.15s var(--ease-out), box-shadow 0.25s var(--ease-out);
+      border-top: 1px solid rgba(187,134,252,0.22);
+      opacity: 0;
+      transition: opacity 0.18s var(--ease-out) 0.06s;
     }
-    .mods-accordion.open .mods-panel {
-      max-height: 400px; opacity: 1; overflow-y: auto;
-      border-top-color: rgba(187,134,252,0.22);
-      box-shadow: 0 0 0 1px rgba(187,134,252,0.35), 0 0 22px rgba(187,134,252,0.18), 0 12px 30px rgba(0,0,0,0.30);
-    }
+    .mods-accordion.open .mods-panel-inner { opacity: 1; }
     .mods-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .mods-title { font-size: 13px; font-weight: 700; color: #ffffff; letter-spacing: 0.3px; text-shadow: 0 0 12px rgba(187, 134, 252, 0.4); display: flex; align-items: center; gap: 6px; }
     .mods-count { font-size: 11px; color: var(--muted); }
@@ -2012,6 +2018,7 @@
             <svg class="ico ico-sm mods-chev"><use href="#i-chevron-down"/></svg>
           </button>
         <div id="m-mods-panel" class="mods-panel">
+        <div class="mods-panel-inner">
         <div class="mods-head">
           <span class="mods-title"><svg class="ico"><use href="#i-puzzle"/></svg> Mods</span>
           <span class="mods-count" id="mods-count"></span>
@@ -2056,6 +2063,7 @@
           </button>
         </div>
         <div id="mods-list"></div>
+        </div>
         </div>
         </div>
 
@@ -2697,7 +2705,9 @@
 
     function cerrarVinculosModal() {
       var ov = document.getElementById('modal-vinculos');
-      if (ov) { ov.style.opacity = '0'; ov.style.display = 'none'; }
+      if (!ov) return;
+      ov.style.opacity = '0';
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
     }
 
     function renderVinculos(d) {
@@ -4380,7 +4390,7 @@
       cerrarMenuPanel();
       if (open) {
         var r = btn.getBoundingClientRect();
-        panel.style.top = (r.bottom + 8) + 'px';
+        panel.style.top = (r.bottom + 6) + 'px';
         panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
         panel.classList.add('open');
         btn.classList.add('active');
@@ -6396,6 +6406,7 @@
       document.documentElement.classList.add('modal-open');
       document.body.classList.add('modal-open');
       try { history.pushState({ nxlb: 1 }, '', window.location.href); } catch (e) {}
+      requestAnimationFrame(function() { requestAnimationFrame(function() { lb.style.opacity = '1'; }); });
       nexusLightboxRender();
     }
     function nexusLightboxRender() {
@@ -6438,11 +6449,21 @@
     }
     function nexusCloseLightbox() {
       var lb = document.getElementById('nexus-lightbox');
-      if (lb) lb.style.display = 'none';
-      var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
-        .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
-      document.documentElement.classList.toggle('modal-open', anyModal);
-      document.body.classList.toggle('modal-open', anyModal);
+      if (lb) {
+        lb.style.opacity = '0';
+        setTimeout(function() {
+          if (lb.style.opacity === '0') lb.style.display = 'none';
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+            .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
+          document.documentElement.classList.toggle('modal-open', anyModal);
+          document.body.classList.toggle('modal-open', anyModal);
+        }, 220);
+      } else {
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+          .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
+        document.documentElement.classList.toggle('modal-open', anyModal2);
+        document.body.classList.toggle('modal-open', anyModal2);
+      }
     }
 
     function toggleTrailer() {
