@@ -176,6 +176,8 @@ begin
       'fechaEstable', coalesce(rec.metadata ->> 'build_date', '-'),
       'beta',        beta_txt,
       'notaParche',  coalesce(rec.metadata ->> 'last_patch_note', '-'),
+      'i18n',        rec.metadata -> 'i18n',
+      'catalogLang', rec.metadata ->> 'catalog_lang',
       'dupli',       '-'
     );
 
