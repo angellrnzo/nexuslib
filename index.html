@@ -1950,7 +1950,15 @@
     .touch-fab:active { transform: scale(.94); }
     .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); }
     .touch-inbox { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 32px)); max-height: min(62vh, 480px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); z-index: var(--layer-fab); overflow: hidden; }
-    .touch-inbox-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    .touch-inbox-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .touch-tabs { display: flex; gap: 4px; background: color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--radius-pill); padding: 3px; }
+    .touch-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: none; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out); }
+    .touch-tab.active { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
+    .touch-tab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; display: none; align-items: center; justify-content: center; }
+    .touch-tab-n.on { display: inline-flex; }
+    .touch-sec { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; padding: 12px 14px 4px; }
+    .touch-vinc-foot { position: sticky; bottom: 0; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+    .touch-vinc-foot .touch-chip { width: 100%; justify-content: center; padding: 9px 12px; }
     .touch-inbox-list { overflow-y: auto; flex: 1; }
     .touch-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); cursor: pointer; }
     .touch-row:hover { background: color-mix(in srgb, var(--bright) 4%, transparent); }
@@ -2463,8 +2471,14 @@
   </button>
   <div id="touch-inbox" class="touch-inbox" style="display:none;">
     <div class="touch-inbox-head">
-      <svg class="ico"><use href="#i-bell"/></svg>
-      <span data-i18n="touch.title">Actividad</span>
+      <div class="touch-tabs" role="tablist">
+        <button type="button" class="touch-tab active" role="tab" data-act="touchSetTab" data-args='["act"]'>
+          <span data-i18n="touch.tab.act">Actividad</span><span class="touch-tab-n" id="touch-tab-n-act"></span>
+        </button>
+        <button type="button" class="touch-tab" role="tab" data-act="touchSetTab" data-args='["vinc"]'>
+          <span data-i18n="touch.tab.vinc">Vínculos</span><span class="touch-tab-n" id="touch-tab-n-vinc"></span>
+        </button>
+      </div>
       <button class="btn btn-circle" style="margin-left:auto;" data-act="toggleTouchInbox" title="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
     <div id="touch-inbox-list" class="touch-inbox-list"></div>
@@ -3457,6 +3471,11 @@
         b.style.display = n > 0 ? 'flex' : 'none';
         b.textContent = n > 9 ? '9+' : String(n);
       }
+      // badges por pestana del inbox
+      var ta = document.getElementById('touch-tab-n-act');
+      var tv = document.getElementById('touch-tab-n-vinc');
+      if (ta) { ta.textContent = unread > 9 ? '9+' : String(unread); ta.classList.toggle('on', unread > 0); }
+      if (tv) { tv.textContent = pending > 9 ? '9+' : String(pending); tv.classList.toggle('on', pending > 0); }
     }
 
     function vinculosCopiar() {
@@ -4039,6 +4058,8 @@
 
     // ---- inbox global de actividad (FAB) ----
     var _touchInboxOpen = false;
+    var _touchTab = 'act';
+    var _touchInboxData = null;
 
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
@@ -4046,17 +4067,117 @@
       _touchInboxOpen = !_touchInboxOpen;
       box.style.display = _touchInboxOpen ? 'flex' : 'none';
       if (!_touchInboxOpen) return;
+      nexusRefreshInbox();
+    }
+
+    async function nexusRefreshInbox() {
       var list = document.getElementById('touch-inbox-list');
       list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
       try {
         var sb = await nexusSb();
         await sb.rpc('mark_touches_read');
-        var r = await sb.rpc('get_my_touches');
+        var rt = await sb.rpc('get_my_touches');
+        var d = await nexusMisVinculos();
         if (!_touchInboxOpen) return;
+        _touchInboxData = { touches: rt.data || [], social: d };
         nexusRefreshSocialBadges();
-        renderTouchInbox(r.data || []);
+        renderTouchInboxTab();
       } catch (e) {
         list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    function touchSetTab(tab) {
+      _touchTab = tab;
+      document.querySelectorAll('.touch-tab').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-args').indexOf('"' + tab + '"') !== -1);
+      });
+      if (_touchInboxData) renderTouchInboxTab(); else nexusRefreshInbox();
+    }
+
+    function renderTouchInboxTab() {
+      var d = _touchInboxData || {};
+      if (_touchTab === 'vinc') renderTouchVinculos(d.social || {});
+      else renderTouchInbox(d.touches || []);
+    }
+
+    function renderTouchVinculos(d) {
+      var list = document.getElementById('touch-inbox-list');
+      if (!list) return;
+      var links = (d.links || []).filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var shares = (d.shares || []).filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var h = '';
+      if (!links.length && !shares.length) {
+        h += '<div class="touch-empty">' + t('touch.vinc.empty') + '</div>';
+      } else {
+        if (links.length) {
+          h += '<div class="touch-sec">' + t('touch.vinc.links') + '</div>';
+          links.forEach(function(x) {
+            h += '<div class="touch-row">' +
+                 '<span class="touch-ico"><svg class="ico ico-sm"><use href="#i-users"/></svg></span>' +
+                 '<span class="touch-main">' +
+                   '<span class="touch-title">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+                   '<span class="touch-sub">' + vinculosEsc(vinculosTypeLabel(x)) + '</span>' +
+                 '</span>' +
+                 '<span style="display:flex;gap:6px;flex-shrink:0;align-items:center;">' +
+                   '<button class="touch-chip" data-act="touchLinkResp" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+                   '<button class="touch-chip" style="color:var(--danger-text);border-color:color-mix(in srgb, var(--danger) 35%, transparent);" data-act="touchLinkResp" data-args="[&quot;' + x.link_id + '&quot;,false]">' + t('vinc.reject') + '</button>' +
+                 '</span></div>';
+          });
+        }
+        if (shares.length) {
+          h += '<div class="touch-sec">' + t('vinc.shared') + '</div>';
+          shares.forEach(function(x) {
+            var it = x.item || {};
+            h += '<div class="touch-row">' +
+                 '<span class="touch-ico"><svg class="ico ico-sm"><use href="#i-send"/></svg></span>' +
+                 '<span class="touch-main">' +
+                   '<span class="touch-title">' + vinculosEsc(it.titulo || t('vinc.item')) + '</span>' +
+                   '<span class="touch-sub">' + vinculosEsc(x.other_name || t('vinc.someone')) + ' · ' + t('vinc.shared') + '</span>' +
+                 '</span>' +
+                 '<span style="display:flex;gap:6px;flex-shrink:0;align-items:center;">' +
+                   '<button class="touch-chip" data-act="touchShareResp" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+                   '<button class="touch-chip" style="color:var(--danger-text);border-color:color-mix(in srgb, var(--danger) 35%, transparent);" data-act="touchShareResp" data-args="[&quot;' + x.request_id + '&quot;,false]">' + t('vinc.reject') + '</button>' +
+                 '</span></div>';
+          });
+        }
+      }
+      h += '<div class="touch-vinc-foot">' +
+           '<button class="touch-chip" data-act="touchOpenVinculos">' + svgIcon('i-settings', 'ico-sm') + vinculosEsc(t('touch.vinc.manage')) + '</button>' +
+           '</div>';
+      list.innerHTML = h;
+    }
+
+    function touchOpenVinculos() {
+      var box = document.getElementById('touch-inbox');
+      if (box) box.style.display = 'none';
+      _touchInboxOpen = false;
+      abrirVinculosModal();
+    }
+
+    async function touchLinkResp(linkId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_library_link', { p_link_id: linkId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.vincacept') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        nexusRefreshInbox();
+        nexusRefreshSocialBadges();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    async function touchShareResp(requestId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_item_share', { p_request_id: requestId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.itemadded') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        nexusRefreshInbox();
+        nexusRefreshSocialBadges();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
       }
     }
 
@@ -4416,6 +4537,9 @@
         'touch.t.react_good': 'Buena elección', 'touch.t.react_funny': 'Divertido', 'touch.t.react_love': 'Te quiero',
         'touch.t.watching_now': 'La estoy viendo', 'touch.t.date_night': 'Cita', 'touch.t.inside': 'Entre nosotros',
         'touch.t.miss_you_note': 'Te echo de menos',
+        'touch.tab.act': 'Actividad', 'touch.tab.vinc': 'Vínculos',
+        'touch.vinc.links': 'Vínculos', 'touch.vinc.empty': 'Sin solicitudes pendientes. Todo al día.',
+        'touch.vinc.manage': 'Gestionar vínculos',
         'sh.privacy': 'Privacidad de tu tracking', 'sh.private': 'Privado — nadie ve esto', 'sh.visible': 'Visible para',
         'sh.all': 'Todos mis vínculos', 'sh.nolink': 'Sin vínculos aceptados — solo tú verás esto.',
         'sh.hint': 'El candado es solo para ti — los demás nunca ven que existe.', 'sh.privatebtn': 'Privado',
@@ -4565,6 +4689,9 @@
         'touch.t.react_good': 'Good pick', 'touch.t.react_funny': 'Funny', 'touch.t.react_love': 'Love you',
         'touch.t.watching_now': 'Watching now', 'touch.t.date_night': 'Date night', 'touch.t.inside': 'Just us',
         'touch.t.miss_you_note': 'Miss you',
+        'touch.tab.act': 'Activity', 'touch.tab.vinc': 'Links',
+        'touch.vinc.links': 'Links', 'touch.vinc.empty': 'No pending requests. All caught up.',
+        'touch.vinc.manage': 'Manage links',
         'sh.privacy': 'Your tracking privacy', 'sh.private': 'Private — nobody sees this', 'sh.visible': 'Visible to',
         'sh.all': 'All my links', 'sh.nolink': 'No accepted links — only you will see this.',
         'sh.hint': 'The lock is just for you — others never see it exists.', 'sh.privatebtn': 'Private',
