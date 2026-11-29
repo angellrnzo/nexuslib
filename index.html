@@ -89,6 +89,10 @@
       background-color: var(--bg);
     }
 
+    /* scrollbar del viewport oculta (convencion: scroll funcional, barra invisible) */
+    html { scrollbar-width: none; }
+    html::-webkit-scrollbar { display: none; }
+
     body {
       background: radial-gradient(circle at top left, var(--panel), var(--bg) 80%);
       color: var(--text);
@@ -138,6 +142,18 @@
     ::-webkit-scrollbar-track { background: var(--bg); }
     ::-webkit-scrollbar-thumb { background: #2a475e; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* scrollbars ocultos (convencion visual) */
+    .search-results-dropdown { scrollbar-width: none; }
+    .search-results-dropdown::-webkit-scrollbar { display: none; }
+    .custom-select-menu { scrollbar-width: none; }
+    .custom-select-menu::-webkit-scrollbar { display: none; }
+    .updates-box { scrollbar-width: none; }
+    .updates-box::-webkit-scrollbar { display: none; }
+    .mods-panel-inner { scrollbar-width: none; }
+    .mods-panel-inner::-webkit-scrollbar { display: none; }
+    .match-grid { scrollbar-width: none; }
+    .match-grid::-webkit-scrollbar { display: none; }
 
     #app-screen { max-width: 1400px; margin: 0 auto; width: 100%; }
 
@@ -634,6 +650,7 @@
       gap: 10px;
       max-height: calc(100dvh - 172px - env(safe-area-inset-top, 0px));
       overflow-y: auto;
+      scrollbar-width: none;
       opacity: 0;
       visibility: hidden;
       transform: translateY(-8px) scale(0.985);
@@ -641,6 +658,7 @@
       transition: opacity var(--t-slow) var(--ease-out), visibility var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
     }
     .filter-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+    .filter-panel::-webkit-scrollbar { display: none; }
     .filter-panel-head {
       display: flex; align-items: center; justify-content: space-between;
       padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 8%, transparent);
@@ -1454,6 +1472,13 @@
     #modal-collectible-manual .modal-close {
       position: absolute; top: 12px; right: 12px;
       margin-left: 0; margin-bottom: 0;
+    }
+    #modal-import .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      margin-left: 0; margin-bottom: 0;
+    }
+    .import-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
     }
 
     /* ---- selector de persona (>=2): tabs enriquecidos dentro de una card ----
@@ -2394,7 +2419,7 @@
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
       <div id="import-body" style="margin-top:14px;">
         <!-- TABS DE CATEGORÍA -->
-        <div class="import-tabs" role="tablist" style="display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;">
+        <div class="import-tabs" role="tablist">
           <button type="button" class="import-tab active" data-cat="Juegos" role="tab" aria-selected="true"><svg class="ico"><use href="#i-gamepad"/></svg> Juegos</button>
           <button type="button" class="import-tab" data-cat="Peliculas_Series" role="tab" aria-selected="false"><svg class="ico"><use href="#i-film"/></svg> Películas</button>
           <button type="button" class="import-tab" data-cat="Libros" role="tab" aria-selected="false"><svg class="ico"><use href="#i-book"/></svg> Libros</button>
