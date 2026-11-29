@@ -1367,9 +1367,42 @@
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
        solo mientras hay un menú abierto (cs-open lo toggla initCustomSelect) */
     .player-accordion.cs-open, .player-accordion.cs-open .pd-inner { overflow: visible; }
+    /* menú del status-select en modal: anclado a la derecha del trigger,
+       nunca más ancho que el viewport (fix desborde en 360px) */
+    .player-details .custom-select-menu { left: auto; right: 0; width: max-content; min-width: 100%; max-width: calc(100vw - 48px); }
     /* status select en controles del modal: el wrap .custom-select hereda flex */
     .pa-controls-row > .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
     body.offline .player-details .custom-select-trigger { pointer-events: none; opacity: 0.45; }
+
+    /* ---- tabs de persona (>=2): reemplazan los summaries de acordeón ---- */
+    #personas-tabbar {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    #personas-tabbar::-webkit-scrollbar { display: none; }
+    .ptab {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 12px; border-radius: 20px; cursor: pointer;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);
+      color: var(--muted); font: inherit; font-size: 12px; font-weight: 700;
+      transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+    }
+    .ptab:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+    .ptab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+    .ptab.active { background: color-mix(in srgb, var(--pa, var(--accent)) 14%, transparent); border-color: var(--pa, var(--accent)); color: var(--text); }
+    .ptab .ptab-av { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+    .ptab .ptab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .ptab-dot.dot-none { background: var(--muted); }
+    .ptab-dot.dot-prog { background: #f4d03f; }
+    .ptab-dot.dot-done { background: #8fe35e; }
+    /* en modo tabs los summaries de acordeón se ocultan: el tab ES el header */
+    #tracking-personas.tabs-mode { grid-template-columns: 1fr !important; }
+    #personas-tabbar { grid-column: 1 / -1; }
+    #tracking-personas.tabs-mode .player-summary { display: none; }
+    #tracking-personas.tabs-mode .player-accordion { border: none; background: transparent; box-shadow: none; }
+    #tracking-personas.tabs-mode .player-accordion.active { border: none; box-shadow: none; }
+    #tracking-personas.tabs-mode .player-accordion .player-details { border-top: none; }
+    @media (prefers-reduced-motion: reduce) { .ptab { transition: none; } }
 
     .stars { display: flex; gap: 3px; cursor: pointer; justify-content: center; padding-bottom: 8px; }
     .star { font-size: 20px; color: #333; user-select: none; }
@@ -3395,14 +3428,23 @@
       var wrap = document.getElementById('tracking-personas');
       if (!wrap) return;
       var visibles = 0;
+      var primeraVisible = null;
       nexusItemPersonas(it).forEach(function(p) {
         var acc = document.getElementById('acc-' + p.key);
-        if (!acc) return;
+        var tab = document.querySelector('#personas-tabbar .ptab[data-ptab="' + p.key + '"]');
         var oculto = it['visible' + p.suffix] === false;
-        acc.style.display = oculto ? 'none' : '';
-        if (!oculto) visibles++;
+        if (acc) acc.style.display = oculto ? 'none' : '';
+        if (tab) tab.style.display = oculto ? 'none' : '';
+        if (!oculto) { visibles++; if (!primeraVisible) primeraVisible = p; }
       });
-      wrap.style.gridTemplateColumns = visibles > 1 ? '' : '1fr';
+      // si el tab activo quedó oculto, saltar al primero visible
+      var tabActivo = document.querySelector('#personas-tabbar .ptab.active');
+      if (tabActivo && tabActivo.style.display === 'none' && primeraVisible) {
+        nexusPersonaTab(primeraVisible.key);
+      }
+      if (!wrap.classList.contains('tabs-mode')) {
+        wrap.style.gridTemplateColumns = visibles > 1 ? '' : '1fr';
+      }
     }
 
     // refresca campos de personas/privacidad del item desde la DB al abrir el
@@ -5160,15 +5202,45 @@
       return nexusCustomSelectWrap('select-estado-' + k, opts, 'No jugado');
     }
 
+    // tab de persona en modo tabs-mode: avatar + nombre + dot de estado
+    function nexusPersonaTabHTML(it, p) {
+      var est = it['estado' + p.suffix] || 'No jugado';
+      var dot = est === 'Completado' ? 'dot-done' : (est === 'En proceso' ? 'dot-prog' : 'dot-none');
+      var jsK = String(p.key).replace(/'/g, "\\'");
+      return '<button type="button" class="ptab" role="tab" data-ptab="' + escaparHTML(p.key) + '" style="--pa:' + p.color + ';" onclick="nexusPersonaTab(\'' + jsK + '\')">' +
+        '<span class="ptab-av" style="background:' + p.color + ';"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
+        '<span>' + escaparHTML(p.label || p.key) + '</span>' +
+        '<span class="ptab-dot ' + dot + '"></span></button>';
+    }
+
+    // activa UNA persona en modo tabs (los acordeones siguen existiendo:
+    // la clase .active abre su .player-details — misma mecánica de antes)
+    function nexusPersonaTab(k) {
+      var bar = document.getElementById('personas-tabbar');
+      if (bar) bar.querySelectorAll('.ptab').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.ptab === k);
+      });
+      document.querySelectorAll('#tracking-personas .player-accordion').forEach(function(a) {
+        a.classList.remove('active');
+      });
+      var acc = document.getElementById('acc-' + k);
+      if (acc) acc.classList.add('active');
+    }
+
     // genera las secciones por persona del modal y rellena sus valores
     function nexusRenderPersonasModal(it, esLectura, showProg) {
       var wrap = document.getElementById('tracking-personas');
       if (!wrap) return;
       var pers = nexusItemPersonas(it);
       wrap.classList.toggle('single', pers.length === 1);
-      wrap.innerHTML = pers.map(function(p) {
-        return nexusPersonaAccordionHTML(p, esLectura, showProg);
-      }).join('');
+      // >=2 personas -> modo tabs: barra de tabs + acordeones sin summary
+      var tabsMode = pers.length > 1;
+      wrap.classList.toggle('tabs-mode', tabsMode);
+      wrap.innerHTML = (tabsMode ? '<div id="personas-tabbar" role="tablist">' +
+        pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' : '') +
+        pers.map(function(p) {
+          return nexusPersonaAccordionHTML(p, esLectura, showProg);
+        }).join('');
       pers.forEach(function(p) {
         var k = p.key;
         var est = it['estado' + p.suffix] || 'No jugado';
@@ -5190,6 +5262,12 @@
         actualizarResumenJugador(k, est, pts, wish, nota);
       });
       nexusSetAccordionVisibility(it);
+      // modo tabs: activar por defecto la persona propia (o la primera visible)
+      if (tabsMode) {
+        var def = pers.filter(function(p) { return p.mine && it['visible' + p.suffix] !== false; })[0] ||
+                  pers.filter(function(p) { return it['visible' + p.suffix] !== false; })[0];
+        if (def) nexusPersonaTab(def.key);
+      }
     }
 
     function abrirModal(id) {
