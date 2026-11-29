@@ -61,6 +61,11 @@ Deno.serve(async (req: Request) => {
 
     let results: any[] = [];
 
+    // Si no hay API keys, retornar vacío (frontend usará fallback manual)
+    if (!REBRICKABLE_KEY) {
+      return json({ results: [], message: 'APIs no configuradas. Usa fallback manual.' });
+    }
+
     // Buscar según subtype o ambos
     if (subtype === 'lego' || !subtype) {
       results.push(...await buscarRebrickable(query, lang));

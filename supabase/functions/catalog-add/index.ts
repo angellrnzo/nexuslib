@@ -93,56 +93,44 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
 
 // Para coleccionables: si no hay metadata detallada, usar datos del search
 async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: string) {
-  // Buscar en collectibles-search
-  const { data: searchData } = await admin.rpc('exec_sql', {
-    query: `SELECT * FROM collectibles_search('${input.replace(/'/g, "''")}', '${lang}')`
-  });
+  // Si es manual:título, crear directamente sin buscar en APIs
+  if (input.startsWith('manual:')) {
+    const title = input.slice(7); // quitar 'manual:'
+    return await addManualCollectible(admin, userId, libIds, title);
+  }
   
-  // Si no hay RPC, usar la Edge Function directamente
-  const sb = await admin;
+  // Llamar a collectibles-search Edge Function
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/collectibles-search`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
     body: JSON.stringify({ query: input, lang })
   });
   
-  if (!res.ok) return json({ success: false, msg: 'Error buscando coleccionable.' });
+  if (!res.ok) {
+    // Si la Edge Function falla, usar fallback manual
+    return await addManualCollectible(admin, userId, libIds, input);
+  }
   
   const data = await res.json();
   const results = data.results || [];
   
   if (!results.length) {
     // Fallback manual: crear item con provider='manual'
-    const externalId = 'manual-' + Date.now().toString(36);
-    const mediaItem = {
-      category: 'Coleccionables',
-      provider: 'manual',
-      external_id: externalId,
-      title: input,
-      cover_url: null,
-      metadata: { subtype: 'otro', manual: true }
-    };
-    
-    const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
-    if (ins.error) throw new Error(ins.error.message);
-    
-    for (const libId of libIds) {
-      await ensureLibraryItem(admin, libId, ins.data.id, userId);
-    }
-    
-    return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
+    return await addManualCollectible(admin, userId, libIds, input);
   }
   
   // Usar el primer resultado
   const primero = results[0];
-  if (await alreadyInLibrary(admin, libIds, primero.external_id, 'Coleccionables')) {
+  const externalId = primero.provider + '-' + primero.external_id;
+  
+  if (await alreadyInLibrary(admin, libIds, externalId, 'Coleccionables')) {
     return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.title });
   }
   
   const mediaItem = {
     category: 'Coleccionables',
     provider: primero.provider,
-    external_id: primero.external_id,
+    external_id: externalId,
     title: primero.title,
     cover_url: primero.cover_url,
     metadata: { subtype: primero.subtype, year: primero.year, pieces: primero.pieces, theme: primero.theme }
@@ -155,7 +143,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
       .select('id, title')
       .eq('category', 'Coleccionables')
       .eq('provider', primero.provider)
-      .eq('external_id', primero.external_id)
+      .eq('external_id', externalId)
       .single();
     if (!existing) throw new Error(ins.error.message);
     
@@ -170,6 +158,27 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   }
   
   return json({ success: true, msg: '¡Añadido: ' + ins.data.title + '!' });
+}
+
+async function addManualCollectible(admin: any, userId: string, libIds: string[], input: string) {
+  const externalId = 'manual-' + Date.now().toString(36);
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: 'manual',
+    external_id: externalId,
+    title: input,
+    cover_url: null,
+    metadata: { subtype: 'otro', manual: true }
+  };
+  
+  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+  if (ins.error) throw new Error(ins.error.message);
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+  }
+  
+  return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
 }
 
 Deno.serve(async (req: Request) => {

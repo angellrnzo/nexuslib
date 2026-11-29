@@ -2558,8 +2558,23 @@
             var rc = await sb.functions.invoke('collectibles-search', { body: { query: query, lang: NEXUS_LANG } });
             if (rc.error) throw new Error(rc.error.message);
             var results = (rc.data && rc.data.results) || [];
+            // Si no hay resultados de API, devolver opción manual
+            if (!results.length) {
+              return [{
+                id: 'manual-' + Date.now().toString(36),
+                titulo: query,
+                subtitulo: 'Manual (no encontrado en APIs)',
+                portada: ''
+              }];
+            }
             return results.map(function(r) {
-              return { id: r.external_id, titulo: r.title, subtitulo: r.subtype || '', portada: r.cover_url || '' };
+              var isManual = r.provider === 'manual' || !r.external_id;
+              return { 
+                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id, 
+                titulo: r.title, 
+                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : (r.subtype || ''), 
+                portada: r.cover_url || '' 
+              };
             });
           }
           var r = await sb.functions.invoke('catalog-search', { body: { category: cat, query: query, lang: NEXUS_LANG } });
