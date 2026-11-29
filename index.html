@@ -4770,7 +4770,7 @@
         card.innerHTML = `
           <div class="img-container">
             ${topBadgeHTML} ${wishBadgeHTML}
-            <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+            <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
           </div>
           <div class="card-content">
             <div class="card-title">${escaparHTML(it.titulo)}</div>
@@ -4858,7 +4858,7 @@
           }
           dd.innerHTML = resultados.map(r => `
             <div class="search-result-item" onclick="ejecutarAgregarDirecto('${escaparHTML(r.id)}')">
-              <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+              <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
                 <div class="search-result-sub">${escaparHTML(r.subtitulo)}</div>
@@ -5016,6 +5016,7 @@
       mImg.srcset = _olss;
       mImg.sizes = _olss ? '(max-width:600px) 80vw, 340px' : '';
       mImg.src = it.portada || FALLBACK_SVG;
+      mImg.alt = it.titulo || '';
       mImg.style.cursor = 'zoom-in';
       mImg.onclick = function() {
         var urls = [];
@@ -6004,7 +6005,7 @@
 
       gridEl.innerHTML = matches.map(it => `
         <div class="match-card" onclick="seleccionarMatchItem('${escaparHTML(cat)}', '${escaparHTML(it.id)}')">
-          <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+          <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
           <div class="match-card-body">
             <div class="match-card-title">${escaparHTML(it.titulo)}</div>
             <div style="font-size:10px;color:var(--accent);margin-top:auto;display:inline-flex;align-items:center;gap:4px;">${svgIcon('i-heart-fill', 'ico-sm ico-wish')}${t('match.coinc')}</div>
@@ -6481,13 +6482,16 @@
       var imgs = lb.querySelectorAll('.lb-img');
       var track = lb.querySelector('.lb-track');
       var multi = _lbUrls.length > 1;
+      var _lbAlt = (document.getElementById('m-titulo') || {}).textContent || 'Captura';
       if (multi) {
         // prev / actual / next — los 3 quedan precargados por el navegador
         imgs[0].src = _lbUrls[(_lbIdx - 1 + _lbUrls.length) % _lbUrls.length];
         imgs[1].src = _lbUrls[_lbIdx];
         imgs[2].src = _lbUrls[(_lbIdx + 1) % _lbUrls.length];
+        imgs[0].alt = _lbAlt + ' — anterior'; imgs[1].alt = _lbAlt; imgs[2].alt = _lbAlt + ' — siguiente';
       } else {
         imgs[1].src = _lbUrls[0] || '';
+        imgs[1].alt = _lbAlt;
       }
       if (track) {
         track.style.transition = 'none';
