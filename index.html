@@ -5276,8 +5276,6 @@
       // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
       var tabsMode = pers.length > 1;
       wrap.classList.toggle('tabs-mode', tabsMode);
-      var visibles = pers.filter(function(p) { return it['visible' + p.suffix] !== false; });
-      var def = (visibles.filter(function(p) { return p.mine; })[0] || visibles[0] || pers[0]);
       wrap.innerHTML = (tabsMode ?
         '<div id="personas-tabbar" role="tablist">' +
           pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' : '') +
@@ -5305,8 +5303,8 @@
         actualizarResumenJugador(k, est, pts, wish, nota);
       });
       nexusSetAccordionVisibility(it);
-      // modo tabs: activar por defecto la persona propia (o la primera visible)
-      if (tabsMode && def) nexusPersonaSwitch(def.key);
+      // modo tabs: el modal abre colapsado (solo la barra de tabs con
+      // resumenes) — el primer click en cualquier tab abre su panel
     }
 
     function abrirModal(id) {
