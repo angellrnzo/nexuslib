@@ -1145,7 +1145,7 @@
     body.offline.view-stats { padding-top: calc(90px + env(safe-area-inset-top, 0px)); }
     body.offline .top-header { top: calc(38px + env(safe-area-inset-top, 0px)); }
     body.offline .filter-panel { top: calc(184px + env(safe-area-inset-top, 0px)); }
-    body.offline .status-select, body.offline .status-segmented, body.offline .seg-chip, body.offline .progress-input, body.offline .chap-input,
+    body.offline .status-select, body.offline .progress-input, body.offline .chap-input,
     body.offline  .wish-toggle, body.offline .star, body.offline .btn-delete,
     body.offline .btn-repair, body.offline .btn-mods, body.offline .mod-act.del,
     body.offline .sp-btn-primary, body.offline #mods-form, body.offline .mods-form,
@@ -1354,7 +1354,7 @@
     /* wish + estado en una fila: menos alto, controles relacionados juntos */
     .pa-controls-row { display: flex; gap: 6px; margin-bottom: 6px; }
     .pa-controls-row .wish-toggle { flex: 0 0 auto; width: auto; margin-bottom: 0; padding: 7px 9px; font-size: 11px; white-space: nowrap; }
-    .pa-controls-row .status-select, .pa-controls-row .status-segmented { flex: 1; min-width: 0; margin-bottom: 0; }
+    .pa-controls-row .status-select, .pa-controls-row .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
      .wish-toggle.active { background: rgba(255, 77, 109, 0.16); border-color: rgba(255, 77, 109, 0.55); color: #ff8fa3; }
 
     .status-select, .progress-input {
@@ -1363,28 +1363,13 @@
     }
     .progress-input:focus, .status-select:focus { border-color: var(--accent); }
 
-    /* status segmented control — reemplaza el <select> nativo (mismos valores ES) */
-    .status-segmented {
-      display: flex; gap: 4px; flex: 1; min-width: 0;
-      background: rgba(0,0,0,0.35); border: 1px solid var(--border);
-      border-radius: 10px; padding: 3px;
-    }
-    .seg-chip {
-      flex: 1; min-width: 0; min-height: 34px; padding: 6px 4px;
-      border: none; border-radius: 8px; background: transparent;
-      color: var(--muted); font: inherit; font-size: 11px; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
-    }
-    .seg-chip[data-value="No jugado"]:hover { color: var(--text); }
-    .seg-chip[data-value="En proceso"]:hover { color: #f4d03f; }
-    .seg-chip[data-value="Completado"]:hover { color: #8fe35e; }
-    .seg-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-    .seg-chip[aria-checked="true"][data-value="No jugado"] { background: rgba(255,255,255,0.08); color: var(--text); }
-    .seg-chip[aria-checked="true"][data-value="En proceso"] { background: rgba(244,208,63,0.14); color: #f4d03f; box-shadow: inset 0 0 0 1px rgba(244,208,63,0.4); }
-    .seg-chip[aria-checked="true"][data-value="Completado"] { background: rgba(91,163,43,0.16); color: #8fe35e; box-shadow: inset 0 0 0 1px rgba(91,163,43,0.45); }
-    @media (prefers-reduced-motion: reduce) { .seg-chip { transition: none; } }
+    /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
+       clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
+       solo mientras hay un menú abierto (cs-open lo toggla initCustomSelect) */
+    .player-accordion.cs-open, .player-accordion.cs-open .pd-inner { overflow: visible; }
+    /* status select en controles del modal: el wrap .custom-select hereda flex */
+    .pa-controls-row > .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
+    body.offline .player-details .custom-select-trigger { pointer-events: none; opacity: 0.45; }
 
     .stars { display: flex; gap: 3px; cursor: pointer; justify-content: center; padding-bottom: 8px; }
     .star { font-size: 20px; color: #333; user-select: none; }
@@ -1669,7 +1654,7 @@
       .stats-prof-btn [style*="border-radius:50%"] { width: 18px; height: 18px; font-size: 8px !important; }
       .stats-selectors-row { flex-wrap: wrap; overflow-x: visible; }
       .mods-form-row { grid-template-columns: 1fr; }
-      .status-select, .progress-input, .wish-toggle, .seg-chip { min-height: 40px; }
+      .status-select, .progress-input, .wish-toggle { min-height: 40px; }
       .modal-content { padding: 14px; border-radius: 16px 16px 0 0; }
       .modal-title { font-size: 17px; padding-right: 48px; }
       .modal-close {
@@ -5134,7 +5119,7 @@
         '<div class="player-details"><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" onclick="toggleDeseado(\'' + jsN + '\')"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
-            nexusSegHTML(k, n) +
+            nexusStatusSelectWrap(k) +
           '</div>' +
           '<input type="text" id="prog-' + k + '" class="progress-input" placeholder="' + t('pa.progph') + '" style="display:' + progDisp + ';" onchange="guardarTracking(\'' + jsN + '\')">' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
@@ -5163,69 +5148,17 @@
       '</div>';
     }
 
-    // ---- status segmented control (reemplaza <select> nativo) ----
-    // Mismo contrato que el select: id="select-estado-{k}", .value get/set,
-    // y dispara guardarTracking igual que el onchange anterior.
-    function nexusSegChip(val, label) {
-      return '<button type="button" role="radio" aria-checked="false" data-value="' + escaparHTML(val) + '" class="seg-chip">' + escaparHTML(label) + '</button>';
+    // ---- status select del modal: custom-select nativo de la app ----
+    // Mismo contrato que el <select> anterior: hidden input id="select-estado-{k}"
+    // con .value real; al cambiar dispara guardarTracking(persona).
+    function nexusStatusSelectWrap(k) {
+      var opts = [
+        { v: 'No jugado',   text: t('st.nojugado') },
+        { v: 'En proceso',  text: t('st.enproceso') },
+        { v: 'Completado',  text: t('st.completado') }
+      ];
+      return nexusCustomSelectWrap('select-estado-' + k, opts, 'No jugado');
     }
-    function nexusSegHTML(k, n) {
-      return '<div id="select-estado-' + k + '" class="status-segmented" role="radiogroup" aria-label="' + escaparHTML(t('vf.status')) + '" data-value="No jugado" data-track="' + escaparHTML(n) + '">' +
-        nexusSegChip('No jugado', t('st.nojugado')) +
-        nexusSegChip('En proceso', t('st.enproceso')) +
-        nexusSegChip('Completado', t('st.completado')) +
-        '</div>';
-    }
-    function nexusSyncSeg(root) {
-      var val = root.dataset.value || '';
-      var chips = root.querySelectorAll('.seg-chip');
-      for (var i = 0; i < chips.length; i++) {
-        var on = chips[i].dataset.value === val;
-        chips[i].setAttribute('aria-checked', on ? 'true' : 'false');
-        chips[i].tabIndex = on ? 0 : -1;
-      }
-    }
-    function nexusUpgradeStatusSegments(root) {
-      var scope = root || document;
-      var els = scope.querySelectorAll ? scope.querySelectorAll('.status-segmented') : [];
-      for (var i = 0; i < els.length; i++) {
-        var el = els[i];
-        if (el._segReady) continue;
-        el._segReady = true;
-        Object.defineProperty(el, 'value', {
-          configurable: true,
-          get: function() { return this.dataset.value || ''; },
-          set: function(v) { this.dataset.value = v; nexusSyncSeg(this); }
-        });
-        nexusSyncSeg(el);
-      }
-    }
-    document.addEventListener('click', function(e) {
-      var b = e.target.closest ? e.target.closest('.seg-chip') : null;
-      if (!b) return;
-      var r = b.closest('.status-segmented');
-      if (!r) return;
-      r.dataset.value = b.dataset.value;
-      nexusSyncSeg(r);
-      if (r.dataset.track) guardarTracking(r.dataset.track);
-    });
-    document.addEventListener('keydown', function(e) {
-      var b = e.target.closest ? e.target.closest('.seg-chip') : null;
-      if (!b) return;
-      var r = b.closest('.status-segmented');
-      if (!r) return;
-      var chips = r.querySelectorAll('.seg-chip');
-      var idx = Array.prototype.indexOf.call(chips, b);
-      var next = -1;
-      if (e.key === 'ArrowRight') next = (idx + 1) % chips.length;
-      else if (e.key === 'ArrowLeft') next = (idx - 1 + chips.length) % chips.length;
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = chips.length - 1;
-      if (next < 0) return;
-      e.preventDefault();
-      chips[next].focus();
-      chips[next].click();
-    });
 
     // genera las secciones por persona del modal y rellena sus valores
     function nexusRenderPersonasModal(it, esLectura, showProg) {
@@ -5236,7 +5169,6 @@
       wrap.innerHTML = pers.map(function(p) {
         return nexusPersonaAccordionHTML(p, esLectura, showProg);
       }).join('');
-      nexusUpgradeStatusSegments(wrap);
       pers.forEach(function(p) {
         var k = p.key;
         var est = it['estado' + p.suffix] || 'No jugado';
@@ -5244,7 +5176,13 @@
         var wish = Boolean(it['deseado' + p.suffix]);
         var prog = it['progreso' + p.suffix] || '';
         var nota = it['nota' + p.suffix] || '';
-        document.getElementById('select-estado-' + k).value = est;
+        var selEl = document.getElementById('select-estado-' + k);
+        if (selEl) {
+          selEl.value = est;
+          var csWrap = selEl.closest('.custom-select');
+          if (csWrap) nexusCSSyncSelect(csWrap);
+          initCustomSelect('select-estado-' + k + '-dropdown', function() { guardarTracking(p.suffix); });
+        }
         document.getElementById('prog-' + k).value = prog;
         document.getElementById('note-' + k).value = nota;
         if (esLectura) inicializarCapitulosModal(k, it, prog);
@@ -5798,7 +5736,10 @@
 
       document.getElementById('prog-' + k).value = actual > 0 ? `Cap. ${actual}` : '';
       if (actual > 0 && (!document.getElementById('select-estado-' + k).value || document.getElementById('select-estado-' + k).value === 'No jugado')) {
-        document.getElementById('select-estado-' + k).value = (total > 0 && actual >= total) ? 'Completado' : 'En proceso';
+        var _se = document.getElementById('select-estado-' + k);
+        _se.value = (total > 0 && actual >= total) ? 'Completado' : 'En proceso';
+        var _sew = _se.closest('.custom-select');
+        if (_sew) nexusCSSyncSelect(_sew);
       }
       guardarTracking(persona);
     }
@@ -6930,6 +6871,13 @@
     var _nexusCSCheckSVG = '<svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     var _nexusCSCallbacks = {};
     var _nexusCSGlobalBound = false;
+    // si el select vive dentro de un acordeán de persona, libera el
+    // overflow:hidden mientras su menú está abierto (si no, se clipea)
+    function nexusCSAccSync(wrap) {
+      var acc = wrap && wrap.closest ? wrap.closest('.player-accordion') : null;
+      if (acc) acc.classList.toggle('cs-open', wrap.classList.contains('open'));
+    }
+
     function nexusCSBindGlobal() {
       if (_nexusCSGlobalBound) return;
       _nexusCSGlobalBound = true;
@@ -6937,6 +6885,7 @@
         document.querySelectorAll('.custom-select.open').forEach(function(w) {
           if (!w.contains(e.target)) {
             w.classList.remove('open');
+            nexusCSAccSync(w);
             var t = w.querySelector('.custom-select-trigger');
             if (t) t.setAttribute('aria-expanded', 'false');
           }
@@ -6946,6 +6895,7 @@
         if (e.key !== 'Escape') return;
         document.querySelectorAll('.custom-select.open').forEach(function(w) {
           w.classList.remove('open');
+          nexusCSAccSync(w);
           var t = w.querySelector('.custom-select-trigger');
           if (t) t.setAttribute('aria-expanded', 'false');
         });
@@ -7015,6 +6965,7 @@
       document.querySelectorAll('.custom-select.open').forEach(function(w) {
         if (w === keep) return;
         w.classList.remove('open');
+        nexusCSAccSync(w);
         var tr = w.querySelector('.custom-select-trigger');
         if (tr) tr.setAttribute('aria-expanded', 'false');
       });
@@ -7033,6 +6984,7 @@
       var trigger = wrap.querySelector('.custom-select-trigger');
       var closeMenu = function() {
         wrap.classList.remove('open');
+        nexusCSAccSync(wrap);
         if (trigger) trigger.setAttribute('aria-expanded', 'false');
       };
 
@@ -7040,6 +6992,7 @@
         trigger.addEventListener('click', function(e) {
           e.stopPropagation();
           var isOpen = wrap.classList.toggle('open');
+          nexusCSAccSync(wrap);
           trigger.setAttribute('aria-expanded', String(isOpen));
           if (isOpen) nexusCSCloseOthers(wrap);
         });
