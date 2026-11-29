@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `63f0de9` en `beta` (scroll oculto modales + ajustes visuales ediciones).
+Estado actual para la próxima sesión. Último commit: pendiente en `beta` (auditoría de diseño + fixes tokens/SVG).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
 **DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 12; auth/email replicado 2026-11-29).
-**Último commit:** `63f0de9` (fix: modales elementos — ocultar barra de scroll visualmente).
+**Último commit:** pendiente — auditoría de diseño (Gemini+NVIDIA, 2 rondas) con fixes de tokens/SVG.
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -29,6 +29,7 @@ Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
 - **Toggle-editions consistente** (`ecef491` → `9b8a837`): manipula DOM (icono+texto) sin innerHTML. Selector SVG corregido (.ico use). display:flex + clase active en box. Scrollbar oculto.
 - **Componente ediciones visual** (`7eb1f51` → `f943233`): scroll eliminado, colores morado en box/botón cerrado, azul en elementos internos. Botón .ed-mine justificado derecha (float:right).
 - **Modales scroll oculto** (`63f0de9`): .modal-content scrollbar-width:none + ::-webkit-scrollbar display:none. Aplica a todos los modales.
+- **Auditoría de diseño + fixes** (pendiente commit): tokens on-dark nuevos (`--accent-text`, `--mods-text`, `--warning-text`, `--success-text`, `--wish-text`, `--price`); hex hardcodeados 42→9 (resto justificados: paletas de datos, negro media, scrollbar, star-off); z-index globales migrados a `--layer-dropdown`; sombras flotantes a `--shadow-popover`/`--shadow-base`; emojis eliminados (5 import-tabs → SVG sprite, 10 subtipos coleccionable → `i-sub-*` + `html` en custom-select, ★/☆ → `i-star`); `:root` duplicados y `will-change` eliminados; `color:white`→`var(--bright)`; focus rings en `.ed-custom`/`.chapter-num-input`/`.modal-close`; touch target chapter-input en `pointer:coarse`; `i-manual-add` duplicado corregido; clases nuevas `.import-tab`, `.vinc-field`, `.cs-ico`, `.ed-star`. Deuda restante: ~360 `rgba()` alpha-variants (S1 estructural), `onclick` inline ×~95, `body.offline` selector frágil.
 
 - **Custom-selects en modal coleccionable** (`77cb996`, `a982ba4`): modal de coleccionable manual ahora usa `nexusCustomSelectWrap` + `initCustomSelect` para subtipo/estado/condición (mismo estilo que resto de app). `nexusCSAccSync` extendido para liberar overflow en modal. CSS: `.modal-content.cs-open` + z-index 200 en menú.
 - **Botón manual coleccionables** (`5b9f9fc`): botón "Manual" en controls-row (solo Coleccionables) abre modal con formulario completo: título, subtipo (lego/juego_mesa/figura/funko/rompecabezas/tcg/miniatura/blind_box/vinilo/memorabilia/otro), estado (tengo/quiero/vendido), condición, valor, notas. catalog-add maneja `manual-full:{json}` con upsert en user_media_tracking.

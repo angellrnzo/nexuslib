@@ -39,7 +39,7 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 ### Botones de Toggle (ediciones, reseñas)
 
 - Usan clase `.btn` + `.btn-trailer` para consistencia
-- Estado cerrado: morado `rgba(187,134,252,0.08)`, color `#d9c2ff`
+- Estado cerrado: morado `rgba(187,134,252,0.08)`, color `var(--mods-text)`
 - Estado activo: morado `rgba(187,134,252,0.14)`, border-radius 0 abajo, box-shadow morado
 - Manipulación DOM: cambiar icono (`svg use` href) + texto (span.textContent) sin innerHTML
 
@@ -57,8 +57,15 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 
 - Usan `nexusCustomSelectWrap` + `initCustomSelect` para estilo uniforme
 - Trigger: chevron icon, borde, background semi-transparente
-- Menú: hover effects, check icon en seleccionado, z-index 200 en modales
+- Menú: hover effects, check icon en seleccionado, z-index `var(--layer-dropdown)`
+- Iconos opcionales por opción vía campo `html` (ej. subtipos coleccionables con `.cs-ico`)
 - Overflow: `.modal-content.cs-open` permite overflow visible cuando dropdown abierto
+
+### Campos de formulario auxiliares
+
+- `.vinc-field`: inputs/selects inline-styleables del modal vínculos (padding 10px, radius 8px, bg `var(--bg)`, focus ring accent)
+- `.modal-input`: inputs de modal coleccionable (altura 38px)
+- `.import-tab`: tabs del modal importación (inline-flex + icono `.ico` + label; estado `.active` con `!important` accent)
 
 ## Iconos SVG
 
@@ -74,11 +81,13 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 
 - `i-add`: signo más limpio (acción principal)
 - `i-edit`: lápiz (edición manual)
-- `i-manual-add`: documento + plus (añadir manualmente)
+- `i-manual-add`: documento + plus (añadir manualmente) — UN solo symbol (duplicado eliminado)
 - `i-plus`: signo más básico (input add-wrapper)
 - `i-search`: lupa (input search-wrapper)
 - `i-filter`: filtro (botón filtros)
 - `i-menu`: hamburguesa (menú)
+- `i-star`: estrella (categoría Coleccionables, "mi edición" `.ed-star`)
+- `i-sub-*`: iconos de subtipos coleccionables (lego, figura, funko, tcg, mini, blind, vinilo, otro) + reuso `i-dice`/`i-puzzle`/`i-trophy`
 
 ## Estados Visuales
 
@@ -119,13 +128,34 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 - Border: `var(--border)`
 - Gold: `var(--gold)` (para "mi edición")
 
+### Tokens de texto sobre fondo oscuro (auditoría 2025-XX)
+
+Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEMPRE estas en lugar de hex claros hardcodeados:
+
+- `--accent-text: #9fd0f7` — variante clara de accent
+- `--mods-text: #e6d4ff` — variante clara de mods (morado)
+- `--warning-text: #f4d03f` — variante clara de warning
+- `--success-text: #8fe35e` — variante clara de success/positive
+- `--wish-text: #ff8fa3` — variante clara de wish
+- `--price: #a4d007` — color semántico de precios
+- `--danger-text: #ff8585` — ya existía (errores/toasts)
+
+### Capas (z-index) — escala `--layer-*`
+
+- `--layer-sticky: 600` (header/controles sticky)
+- `--layer-tooltip: 700`
+- `--layer-dropdown: 900` (search-results, custom-select-menu, menu-panel, filter-panel)
+- `--layer-toast: 1000`
+- `--layer-modal: 10000`
+- z-index crudos solo para stacking local dentro de componentes (1, 2, 5, 50)
+
 ### Ediciones (Libros)
 
-- Botón toggle cerrado: morado `rgba(187,134,252,0.08)`, color `#d9c2ff`
+- Botón toggle cerrado: morado `rgba(187,134,252,0.08)`, color `var(--mods-text)`
 - Botón toggle activo: morado `rgba(187,134,252,0.14)`, box-shadow morado
 - Box #m-editions-box: morado `rgba(187,134,252,0.06)`, border morado
 - Elementos internos (.ed-row, .ed-title, etc.): azul/cyan (como antes)
-- Botón .ed-mine: gold, float:right (justificado derecha)
+- Botón .ed-mine: gold, float:right (justificado derecha), icono `.ed-star` (i-star, opacity .45 si inactivo)
 
 ## Tipografía
 
