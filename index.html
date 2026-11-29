@@ -1997,7 +1997,7 @@
         <div class="controls-row">
           <div class="search-wrapper" id="search-wrapper-box">
             <svg class="ico"><use href="#i-search"/></svg>
-            <input type="text" id="inputBuscar" data-i18n-ph="cfg.Juegos.search" placeholder="Filtrar juegos por título, dev, género o tag..." oninput="filtrarItemsDebounced(); syncSearchClearBtn()">
+            <input type="text" id="inputBuscar" data-i18n-ph="cfg.Juegos.search" placeholder="Filtrar juegos por título, dev, género o tag..." data-input="onBuscarInput">
             <button type="button" class="btn-clear-search" id="btn-clear-search" data-act="limpiarBusquedaFiltro" title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
@@ -2046,7 +2046,7 @@
         <div class="controls-row">
           <div class="add-wrapper" id="add-wrapper-box">
             <svg class="ico add-ico"><use href="#i-plus"/></svg>
-            <input type="text" id="inputAgregar" data-i18n-ph="cfg.Juegos.add" placeholder="AppID, URL o nombre..." onfocus="activarModoBusquedaAgregar(true)" oninput="syncAddClearBtn(); autocompletarAgregarInput()" onkeydown="if(event.key==='Enter') manejarAgregar()">
+            <input type="text" id="inputAgregar" data-i18n-ph="cfg.Juegos.add" placeholder="AppID, URL o nombre..." data-focus="activarModoBusquedaAgregar" data-args-focus="[true]" data-input="onAgregarInput" data-keydown="onAddKeydown">
             <button type="button" class="btn-clear-add" data-act="cerrarBusquedaAgregar" data-args='[true]' title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
@@ -3230,7 +3230,7 @@
       h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.addlink') + '</div>';
       h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
            '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field" style="flex:1;min-width:110px;font-size:14px;text-transform:uppercase;">' +
-           '<select id="vinc-tipo" onchange="vinculosToggleLabel()" class="vinc-field">';
+           '<select id="vinc-tipo" data-change="vinculosToggleLabel" class="vinc-field">';
       Object.keys(VINCULOS_LINK_TYPES).forEach(function(k) {
         h += '<option value="' + k + '">' + t(VINCULOS_LINK_TYPES[k]) + '</option>';
       });
@@ -4979,6 +4979,33 @@
       fn.apply(el, args.concat(e));
     });
 
+    /* Delegación de eventos de formulario (sustituye onchange/oninput/onfocus/ onkeydown):
+       data-change="fn" data-input="fn" data-focus="fn" data-keydown="fn"
+       args por evento: data-args-<evento>='[json]' (fallback: data-args);
+       data-self antepone el elemento; el evento va siempre el último arg */
+    [['change', 'data-change', 'argsChange'], ['input', 'data-input', 'argsInput'],
+     ['focusin', 'data-focus', 'argsFocus'], ['keydown', 'data-keydown', 'argsKeydown']]
+      .forEach(function(pair) {
+        document.addEventListener(pair[0], function(e) {
+          var t = e.target;
+          var el = t && t.closest ? t.closest('[' + pair[1] + ']') : null;
+          if (!el) return;
+          var fn = window[el.getAttribute(pair[1])];
+          if (typeof fn !== 'function') return;
+          var raw = el.dataset[pair[2]] || el.dataset.args;
+          var args = [];
+          if (raw) { try { args = JSON.parse(raw); } catch (err) {} }
+          if (el.hasAttribute('data-self')) args.unshift(el);
+          fn.apply(el, args.concat(e));
+        });
+      });
+
+    /* wrappers para antiguos handlers multi-sentencia / this.value */
+    function onBuscarInput() { filtrarItemsDebounced(); syncSearchClearBtn(); }
+    function onAgregarInput() { syncAddClearBtn(); autocompletarAgregarInput(); }
+    function onAddKeydown(e) { if (e.key === 'Enter') manejarAgregar(); }
+    function onNotaChange(el, persona) { guardarNotaJugador(persona, el.value); }
+
     function resetFiltros(noRender) {
       (_personas || []).forEach(function(p) {
         var e = document.getElementById('filter-est-' + p.key);
@@ -5462,21 +5489,21 @@
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
           '</div>' +
-          '<input type="text" id="prog-' + k + '" class="progress-input" placeholder="' + t('pa.progph') + '" style="display:' + progDisp + ';" onchange="guardarTracking(\'' + jsN + '\')">' +
+          '<input type="text" id="prog-' + k + '" class="progress-input" placeholder="' + t('pa.progph') + '" style="display:' + progDisp + ';" data-change="guardarTracking" data-args="[&quot;' + n + '&quot;]">' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
             '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
               '<span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
               '<span id="chap-hint-' + k + '" style="color:var(--accent);">' + t('pa.chapstotal') + '</span></div>' +
             '<div class="chapter-inputs-row">' +
-              '<input type="number" min="0" id="chap-cur-' + k + '" class="chapter-num-input" placeholder="' + t('pa.leidos') + '" onchange="actualizarCapitulosUI(\'' + jsN + '\')">' +
+              '<input type="number" min="0" id="chap-cur-' + k + '" class="chapter-num-input" placeholder="' + t('pa.leidos') + '" data-change="actualizarCapitulosUI" data-args="[&quot;' + n + '&quot;]">' +
               '<span class="chapter-sep">/</span>' +
-              '<input type="number" min="0" id="chap-tot-' + k + '" class="chapter-num-input" placeholder="' + t('pa.total') + '" onchange="guardarTotalCapsDesdeModal(\'' + jsN + '\')">' +
+              '<input type="number" min="0" id="chap-tot-' + k + '" class="chapter-num-input" placeholder="' + t('pa.total') + '" data-change="guardarTotalCapsDesdeModal" data-args="[&quot;' + n + '&quot;]">' +
               '<span id="chap-pct-' + k + '" class="chapter-pct-badge">0%</span>' +
             '</div>' +
             '<div class="reading-progress-track"><div id="chap-bar-' + k + '" class="reading-progress-fill"></div></div>' +
           '</div>' +
           '<div class="stars" id="stars-' + k + '"></div>' +
-          '<textarea id="note-' + k + '" class="player-note" placeholder="' + tf('pa.noteph', { n: vinculosEsc(lbl) }) + '" onchange="guardarNotaJugador(\'' + jsN + '\', this.value)"></textarea>' +
+          '<textarea id="note-' + k + '" class="player-note" placeholder="' + tf('pa.noteph', { n: vinculosEsc(lbl) }) + '" data-change="onNotaChange" data-self data-args="[&quot;' + n + '&quot;]"></textarea>' +
           '<div id="share-box-' + k + '" style="display:none;margin-top:10px;">' +
             '<div style="display:flex;gap:8px;">' +
               '<button type="button" id="btn-share-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--bright) 6%, transparent);color:var(--text);border:1px solid var(--border);" data-act="toggleSharePanel" data-args="[&quot;' + k + '&quot;]"></button>' +
