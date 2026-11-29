@@ -6806,7 +6806,7 @@
       if (btn) {
         btn.classList.remove('active');
         var span = btn.querySelector('span');
-        var svg = btn.querySelector('svg use');
+        var svg = btn.querySelector('.ico use');
         svg.setAttribute('href', '#i-book');
         span.textContent = t('ed.btn');
       }
@@ -6816,7 +6816,7 @@
       var box = document.getElementById('m-editions-box');
       var btn = document.getElementById('btn-toggle-editions');
       var span = btn.querySelector('span');
-      var svg = btn.querySelector('svg use');
+      var svg = btn.querySelector('.ico use');
       if (box.style.display === 'block') { detenerEditions(); return; }
       box.style.display = 'block';
       btn.classList.add('active');
