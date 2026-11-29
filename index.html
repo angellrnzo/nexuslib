@@ -2188,7 +2188,7 @@
       </div>
 
       <div id="m-editions-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-editions" class="btn-trailer" onclick="toggleEditions()">
+        <button type="button" id="btn-toggle-editions" class="btn btn-trailer" onclick="toggleEditions()">
           <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
         </button>
         <div id="m-editions-box" class="updates-box"></div>
@@ -6803,16 +6803,25 @@
       var box = document.getElementById('m-editions-box');
       var btn = document.getElementById('btn-toggle-editions');
       if (box) { box.style.display = 'none'; }
-      if (btn) { btn.classList.remove('active'); btn.innerHTML = `${svgIcon('i-book', 'ico-sm')} ${t('ed.btn')}`; }
+      if (btn) {
+        btn.classList.remove('active');
+        var span = btn.querySelector('span');
+        var svg = btn.querySelector('svg use');
+        svg.setAttribute('href', '#i-book');
+        span.textContent = t('ed.btn');
+      }
     }
 
     async function toggleEditions() {
       var box = document.getElementById('m-editions-box');
       var btn = document.getElementById('btn-toggle-editions');
+      var span = btn.querySelector('span');
+      var svg = btn.querySelector('svg use');
       if (box.style.display === 'block') { detenerEditions(); return; }
       box.style.display = 'block';
       btn.classList.add('active');
-      btn.innerHTML = `${svgIcon('i-x', 'ico-sm')} ${t('ed.hide')}`;
+      svg.setAttribute('href', '#i-x');
+      span.textContent = t('ed.hide');
       if (!_editionsLoaded) await nexusFetchEditions();
     }
 
