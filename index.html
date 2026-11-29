@@ -4086,6 +4086,7 @@
       if (fp) { fp.classList.remove('open'); var fb = document.getElementById('btn-toggle-filtros'); if (fb) fb.classList.remove('active'); }
       cerrarBusquedaAgregar();
       nexusRefreshInbox();
+      history.pushState(null, '', window.location.href);
     }
 
     async function nexusRefreshInbox() {
@@ -4093,14 +4094,17 @@
       list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
       try {
         var sb = await nexusSb();
-        await sb.rpc('mark_touches_read');
+        // get antes de mark: si no, read_at llega siempre seteado y los
+        // puntos de "no leido" nunca se pintan
         var rt = await sb.rpc('get_my_touches');
+        await sb.rpc('mark_touches_read');
         var d = await nexusMisVinculos();
         if (!_touchInboxOpen) return;
         _touchInboxData = { touches: rt.data || [], social: d };
         nexusRefreshSocialBadges();
         renderTouchInboxTab();
       } catch (e) {
+        _touchInboxData = null;
         list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
