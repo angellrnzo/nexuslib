@@ -3465,12 +3465,19 @@
         var r = await sb.rpc('get_unread_touches_count');
         if (!r.error && typeof r.data === 'number') unread = r.data;
       } catch (e) {}
+      var n = pending + unread;
       var b = document.getElementById('touch-fab-badge');
       if (b && NEXUS_MODE) {
-        var n = pending + unread;
         b.style.display = n > 0 ? 'flex' : 'none';
         b.textContent = n > 9 ? '9+' : String(n);
       }
+      // badge del icono de la PWA instalada (Badging API, como Gmail/Drive)
+      try {
+        if (navigator.setAppBadge) {
+          if (n > 0 && NEXUS_MODE) navigator.setAppBadge(n).catch(function(){});
+          else navigator.clearAppBadge().catch(function(){});
+        }
+      } catch (e) {}
       // badges por pestana del inbox
       var ta = document.getElementById('touch-tab-n-act');
       var tv = document.getElementById('touch-tab-n-vinc');
