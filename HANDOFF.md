@@ -60,8 +60,9 @@ Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
 - **Phase 5D social layer** (`6e652bc` + `database/13_phase5d_touches.sql`): toques sobre items + inbox de actividad.
   RPCs `send_item_touch` (vínculo aceptado, allowlist por link_type — pareja 11/amigo 6/familia 2/custom 5 —, rate-limit **10/h por remitente**, efectos touch→`user_media_tracking`: interested/save/later→wishlist/status+`recommended_by`, note/miss_you_note→`shared_note`, watching_now/date_night→broadcast efímero 12h en tracking del remitente, react_*/inside→solo fila), `get_my_touches`, `mark_touches_read`, `get_unread_touches_count`.
   Columnas nuevas: `user_media_tracking.recommended_by/watching_now/watching_now_by`, `item_touches.read_at` + policy `touches_sender`.
-  UI: FAB inferior-izquierda (`--layer-fab`, icono i-bell, badge no-leídos, polling 60s) → panel inbox con filas (icono por touch_type, item, quién, tiempo relativo, dot unread, click abre el item); panel "Toques" en modal de item junto a Compartir/Enviar con chips por link_type + input de nota.
-  **Deploy DB:** aplicar `13_phase5d_touches.sql` en prod (ya en standby, E2E verificado con devin-test↔talbetancourt).
+  UI: FAB inferior-DERECHA (`--layer-fab`, icono i-bell, badge = vínculos+items pendientes+toques no leídos, refresh 30s + focus/visibilitychange) → panel inbox con 2 tabs: **Actividad** (toques, dot unread, click abre item) y **Vínculos** (triage: solicitudes + shares pendientes con Aceptar/Rechazar inline + botón al modal completo); badges por tab; interacciones recíprocas con menú hamburguesa/filtros/buscador, cierre por click-fuera/Escape/atrás. `navigator.setAppBadge` sincroniza el badge del icono PWA. Panel "Toques" en modal de item junto a Compartir/Enviar con chips por link_type + input de nota.
+  **Deploy DB:** aplicar `13_phase5d_touches.sql` en prod (ya en standby, E2E multiusuario verificado: devin-test↔talmai↔angellrnzo↔devintest2).
+  **Deuda conocida:** `library_items.shared_note` se escribe pero el frontend aún no la muestra; el ancla prefiere el library_item del REMITENTE si existe (la nota cae en su item, no necesariamente en el del destinatario). `watching_now` tampoco tiene lector UI (filtrar >3h al pintar).
 
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
