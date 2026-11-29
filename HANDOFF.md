@@ -1,14 +1,21 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `4d03a43` (modal visual en móvil, rama `main`/`beta` sincronizadas).
+Estado actual para la próxima sesión. Último commit: `1c3120e` (main/beta sincronizadas, web launch cerrado).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
-**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07).
-**Último commit:** `4d03a43` (modal: bordes redondeados completos y scroll oculto).
+**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07; auth/email replicado 2026-11-29).
+**Último commit:** `1c3120e` (docs: standby espejo).
+
+## Regla de trabajo (2026-11-29, usuario)
+
+- **Todo el trabajo nuevo va a `beta`.**
+- **Para probar cambios que toquen la base de datos, usar el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`) mientras beta esté en desarrollo.
+- **Prod (`vkmgnwnlceycauleluwl`) solo cuando el cambio no pueda afectar el funcionamiento de `main`** — o con autorización expresa para promover.
+- Standby = espejo de prod en auth/email (SMTP + templates + rate limits); cualquier cambio de config auth se aplica en ambos.
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
 hermana `master_nexuslib/_local/` (los scripts `database/*.py` la
