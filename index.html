@@ -6806,7 +6806,10 @@
     function detenerEditions() {
       var box = document.getElementById('m-editions-box');
       var btn = document.getElementById('btn-toggle-editions');
-      if (box) { box.style.display = 'none'; }
+      if (box) {
+        box.style.display = 'none';
+        box.classList.remove('active');
+      }
       if (btn) {
         btn.classList.remove('active');
         var span = btn.querySelector('span');
@@ -6821,8 +6824,9 @@
       var btn = document.getElementById('btn-toggle-editions');
       var span = btn.querySelector('span');
       var svg = btn.querySelector('.ico use');
-      if (box.style.display === 'block') { detenerEditions(); return; }
-      box.style.display = 'block';
+      if (box.style.display === 'flex' || box.classList.contains('active')) { detenerEditions(); return; }
+      box.style.display = 'flex';
+      box.classList.add('active');
       btn.classList.add('active');
       svg.setAttribute('href', '#i-x');
       span.textContent = t('ed.hide');
