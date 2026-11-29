@@ -1367,6 +1367,8 @@
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
        solo mientras hay un menú abierto (cs-open lo toggla initCustomSelect) */
     .player-accordion.cs-open, .player-accordion.cs-open .pd-inner { overflow: visible; }
+    /* la card de tabs tambien recorta: se libera junto al acordeon */
+    #tracking-personas.cs-open { overflow: visible; }
     /* menú del status-select en modal: anclado a la derecha del trigger,
        nunca más ancho que el viewport (fix desborde en 360px) */
     .player-details .custom-select-menu { left: auto; right: 0; width: max-content; min-width: 100%; max-width: calc(100vw - 48px); }
@@ -1374,37 +1376,51 @@
     .pa-controls-row > .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
     body.offline .player-details .custom-select-trigger { pointer-events: none; opacity: 0.45; }
 
-    /* ---- selector de persona (>=2): dropdown en vez de tabs — no rompe layout ---- */
-    .persona-picker {
-      display: flex; align-items: center; gap: 10px;
-      grid-column: 1 / -1; margin-bottom: 2px;
+    /* ---- selector de persona (>=2): tabs enriquecidos dentro de una card ----
+       (spec Gemini: barra con avatar+nombre+mini-resumen en vivo, panel unico) */
+    #tracking-personas.tabs-mode {
+      grid-template-columns: 1fr !important;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius-base); overflow: hidden; gap: 0;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);
     }
-    .pp-label {
-      font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
-      text-transform: uppercase; color: var(--muted); flex-shrink: 0;
+    #personas-tabbar {
+      display: flex; gap: 4px; padding: 6px;
+      background: rgba(0,0,0,0.28); border-bottom: 1px solid var(--border);
+      border-radius: var(--radius-base) var(--radius-base) 0 0;
+      overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch; grid-column: 1 / -1;
     }
-    .persona-picker .custom-select { flex: 0 1 260px; min-width: 0; margin-bottom: 0; }
-    .persona-picker .custom-select-trigger {
-      border-color: color-mix(in srgb, var(--pa, var(--accent)) 45%, transparent);
+    #personas-tabbar::-webkit-scrollbar { display: none; }
+    .persona-tab {
+      flex: 1 0 150px; min-height: 44px; display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer;
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted); font: inherit; text-align: left;
+      transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
-    .popt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-    .popt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .popt-est { color: var(--muted); font-size: 11px; font-weight: 600; flex-shrink: 0; }
-    .ptab-av { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
-    .ptab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-    .ptab-dot.dot-none { background: var(--muted); }
-    .ptab-dot.dot-prog { background: #f4d03f; }
-    .ptab-dot.dot-done { background: #8fe35e; }
-    /* en modo picker los summaries de acordeón se ocultan: el select ES el header */
-    #tracking-personas.picker-mode { grid-template-columns: 1fr !important; }
-    #tracking-personas.picker-mode .player-summary { display: none; }
-    #tracking-personas.picker-mode .player-accordion { border: none; background: transparent; box-shadow: none; }
-    #tracking-personas.picker-mode .player-accordion.active { border: none; box-shadow: none; }
-    #tracking-personas.picker-mode .player-accordion .player-details { border-top: none; }
-    @media (max-width: 420px) {
-      .persona-picker .custom-select { flex: 1 1 auto; }
-      .pp-label { display: none; }
+    .persona-tab:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .persona-tab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+    .persona-tab.active {
+      background: var(--bg); border-color: rgba(255,255,255,0.14); color: var(--text);
+      box-shadow: var(--shadow-sm);
     }
+    .persona-tab .pa-avatar { width: 30px; height: 30px; }
+    .ptab-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .ptab-name {
+      font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.15;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ptab-mini { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .ptab-mini .status-chip { font-size: 10px; padding: 1px 6px; }
+    .ptab-mini .preview-stars { font-size: 10px; }
+    .ptab-mini .ico-sm { width: 11px; height: 11px; }
+    /* en modo tabs los summaries de acordeón no se renderizan: el tab los lleva */
+    #tracking-personas.tabs-mode .player-accordion { border: none; background: transparent; box-shadow: none; border-radius: 0; }
+    #tracking-personas.tabs-mode .player-accordion.active { border: none; box-shadow: none; }
+    #tracking-personas.tabs-mode .player-accordion .player-details { border-top: none; }
+    #tracking-personas.tabs-mode .player-accordion .pd-inner { padding: 14px 12px; }
+    @media (prefers-reduced-motion: reduce) { .persona-tab { transition: none; } }
 
     .stars { display: flex; gap: 3px; cursor: pointer; justify-content: center; padding-bottom: 8px; }
     .star { font-size: 20px; color: #333; user-select: none; }
@@ -3430,16 +3446,21 @@
       var wrap = document.getElementById('tracking-personas');
       if (!wrap) return;
       var visibles = 0;
+      var primeraVisible = null;
       nexusItemPersonas(it).forEach(function(p) {
         var acc = document.getElementById('acc-' + p.key);
+        var tab = document.querySelector('#personas-tabbar .persona-tab[data-ptab="' + p.key + '"]');
         var oculto = it['visible' + p.suffix] === false;
         if (acc) acc.style.display = oculto ? 'none' : '';
-        if (!oculto) visibles++;
+        if (tab) tab.style.display = oculto ? 'none' : '';
+        if (!oculto) { visibles++; if (!primeraVisible) primeraVisible = p; }
       });
-      if (wrap.classList.contains('picker-mode')) {
-        // el picker reconstruye sus opciones solo con personas visibles
-        nexusPersonaPickerSync(it);
-      } else {
+      // si el tab activo quedo oculto, saltar al primero visible
+      var tabActivo = document.querySelector('#personas-tabbar .persona-tab.active');
+      if (tabActivo && tabActivo.style.display === 'none' && primeraVisible) {
+        nexusPersonaSwitch(primeraVisible.key);
+      }
+      if (!wrap.classList.contains('tabs-mode')) {
         wrap.style.gridTemplateColumns = visibles > 1 ? '' : '1fr';
       }
     }
@@ -3784,7 +3805,7 @@
         'land.f3t': 'Progreso', 'land.f3d': 'Capítulos, horas jugadas y temporadas terminadas, sin fricción.',
         'land.f4t': 'WebApp', 'land.f4d': 'Instálala en tu pantalla de inicio. Funciona perfecto sin conexión.',
         'modal.papelera': 'Papelera de Reciclaje', 'modal.match': 'Match de Pareja', 'modal.vinculos': 'Vínculos',
-        'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado', 'pa.persona': 'Persona',
+        'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
         'pa.progph': 'Progreso (ej. T2 E04)...', 'pa.chaps': 'Capítulos leídos', 'pa.chapstotal': 'Total manual',
         'pa.leidos': 'Leídos', 'pa.total': 'Total', 'pa.noteph': 'Apunte rápido de {n}...', 'btn.send': 'Enviar',
@@ -3923,7 +3944,7 @@
         'land.f3t': 'Progress', 'land.f3d': 'Chapters, hours played and finished seasons, friction-free.',
         'land.f4t': 'WebApp', 'land.f4d': 'Install it on your home screen. Works perfectly with zero signal.',
         'modal.papelera': 'Trash', 'modal.match': "Couple's Match", 'modal.vinculos': 'Links',
-        'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted', 'pa.persona': 'Person',
+        'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
         'pa.progph': 'Progress (e.g. S2 E04)...', 'pa.chaps': 'Chapters read', 'pa.chapstotal': 'Manual total',
         'pa.leidos': 'Read', 'pa.total': 'Total', 'pa.noteph': 'Quick note for {n}...', 'btn.send': 'Send',
@@ -5136,12 +5157,13 @@
     }
 
     // HTML de una sección de persona en el modal (dinámico multi-vínculo)
-    function nexusPersonaAccordionHTML(p, esLectura, showProg) {
+    // sinSummary=true en modo tabs: el resumen (sum-*) vive en el tab, no aqui
+    function nexusPersonaAccordionHTML(p, esLectura, showProg, sinSummary) {
       var k = p.key, n = p.suffix, lbl = p.label || k;
       var jsN = String(n).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       var progDisp = showProg ? 'block' : 'none';
       var chapDisp = esLectura ? 'block' : 'none';
-      return '<div class="player-accordion' + (NEXUS_MODE && !p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
+      var summaryHTML = sinSummary ? '' :
         '<div class="player-summary" onclick="togglePlayerAccordion(\'' + k + '\')">' +
           '<div class="ps-row ps-row-top">' +
             '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
@@ -5154,7 +5176,9 @@
             '<span class="preview-stars no-stars" id="sum-stars-' + k + '">' + t('pa.sinnota') + '</span>' +
             '<svg class="ico ico-sm pa-chev"><use href="#i-chevron-down"/></svg>' +
           '</div>' +
-        '</div>' +
+        '</div>';
+      return '<div class="player-accordion' + (NEXUS_MODE && !p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
+        summaryHTML +
         '<div class="player-details"><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" onclick="toggleDeseado(\'' + jsN + '\')"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
@@ -5199,55 +5223,41 @@
       return nexusCustomSelectWrap('select-estado-' + k, opts, 'No jugado');
     }
 
-    // opciones del selector de persona: avatar + nombre + dot de estado + etiqueta
-    function nexusPersonaOpts(it, pers) {
-      return pers.map(function(p) {
-        var est = it['estado' + p.suffix] || 'No jugado';
-        var dot = est === 'Completado' ? 'dot-done' : (est === 'En proceso' ? 'dot-prog' : 'dot-none');
-        var av = '<span class="ptab-av" style="background:' + p.color + ';"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
-        return {
-          v: p.key,
-          text: p.label || p.key,
-          html: '<span class="popt">' + av +
-            '<span class="popt-name">' + escaparHTML(p.label || p.key) + '</span>' +
-            '<span class="ptab-dot ' + dot + '"></span>' +
-            '<span class="popt-est">' + escaparHTML(metaTr(est)) + '</span></span>'
-        };
-      });
+    // tab de persona (modo tabs, >=2): avatar + nombre + mini-resumen en vivo.
+    // Los spans sum-* llevan los mismos IDs que actualiza actualizarResumenJugador,
+    // asi el chip/estrellas/wish/nota se refrescan solos al editar.
+    function nexusPersonaTabHTML(it, p) {
+      var k = p.key, lbl = p.label || k;
+      var jsK = String(k).replace(/'/g, "\\'");
+      var est = it['estado' + p.suffix] || 'No jugado';
+      var chipCls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
+      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" onclick="nexusPersonaSwitch(\'' + jsK + '\')">' +
+        '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
+        '<span class="ptab-info">' +
+          '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
+          '<span class="ptab-mini">' +
+            '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
+            '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
+            '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
+            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
+          '</span>' +
+        '</span></button>';
     }
 
-    // cambia la persona visible en modo picker (los acordeones siguen existiendo:
+    // cambia la persona visible en modo tabs (los acordeones siguen existiendo:
     // la clase .active abre su .player-details — misma mecanica de antes)
     function nexusPersonaSwitch(k) {
-      var hid = document.getElementById('persona-select');
-      if (hid) {
-        hid.value = k;
-        var w = hid.closest('.custom-select');
-        if (w) nexusCSSyncSelect(w);
-      }
-      var acc = document.getElementById('acc-' + k);
-      var picker = document.getElementById('personas-picker');
-      if (picker && acc) picker.style.setProperty('--pa', acc.style.getPropertyValue('--pa'));
+      var bar = document.getElementById('personas-tabbar');
+      if (bar) bar.querySelectorAll('.persona-tab').forEach(function(b) {
+        var on = b.dataset.ptab === k;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
       document.querySelectorAll('#tracking-personas .player-accordion').forEach(function(a) {
         a.classList.remove('active');
       });
+      var acc = document.getElementById('acc-' + k);
       if (acc) acc.classList.add('active');
-    }
-
-    // reconstruye las opciones del picker con solo las personas visibles y
-    // garantiza que la seleccion actual sea una persona visible
-    function nexusPersonaPickerSync(it) {
-      var picker = document.getElementById('personas-picker');
-      if (!picker) return;
-      var pers = nexusItemPersonas(it).filter(function(p) { return it['visible' + p.suffix] !== false; });
-      nexusCSRebuildMenu('persona-select', nexusPersonaOpts(it, pers));
-      var w = picker.querySelector('.custom-select');
-      if (w) nexusCSSyncSelect(w);
-      var hid = document.getElementById('persona-select');
-      if (hid && pers.length && !pers.some(function(p) { return p.key === hid.value; })) {
-        hid.value = pers[0].key;
-        if (w) nexusCSSyncSelect(w);
-      }
     }
 
     // genera las secciones por persona del modal y rellena sus valores
@@ -5256,18 +5266,16 @@
       if (!wrap) return;
       var pers = nexusItemPersonas(it);
       wrap.classList.toggle('single', pers.length === 1);
-      // >=2 personas -> modo picker: selector arriba + acordeones sin summary
-      var pickerMode = pers.length > 1;
-      wrap.classList.toggle('picker-mode', pickerMode);
+      // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
+      var tabsMode = pers.length > 1;
+      wrap.classList.toggle('tabs-mode', tabsMode);
       var visibles = pers.filter(function(p) { return it['visible' + p.suffix] !== false; });
       var def = (visibles.filter(function(p) { return p.mine; })[0] || visibles[0] || pers[0]);
-      wrap.innerHTML = (pickerMode ?
-        '<div id="personas-picker" class="persona-picker" style="--pa:' + (def ? def.color : 'var(--accent)') + ';">' +
-          '<span class="pp-label">' + t('pa.persona') + '</span>' +
-          nexusCustomSelectWrap('persona-select', nexusPersonaOpts(it, pers), def ? def.key : pers[0].key) +
-        '</div>' : '') +
+      wrap.innerHTML = (tabsMode ?
+        '<div id="personas-tabbar" role="tablist">' +
+          pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' : '') +
         pers.map(function(p) {
-          return nexusPersonaAccordionHTML(p, esLectura, showProg);
+          return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
         }).join('');
       pers.forEach(function(p) {
         var k = p.key;
@@ -5290,14 +5298,8 @@
         actualizarResumenJugador(k, est, pts, wish, nota);
       });
       nexusSetAccordionVisibility(it);
-      // modo picker: sincronizar opciones con visibilidad, registrar el
-      // cambio y activar por defecto la persona propia (o la primera visible)
-      if (pickerMode) {
-        nexusPersonaPickerSync(it);
-        initCustomSelect('persona-select-dropdown', function(v) { nexusPersonaSwitch(v); });
-        var hid = document.getElementById('persona-select');
-        if (hid) nexusPersonaSwitch(hid.value);
-      }
+      // modo tabs: activar por defecto la persona propia (o la primera visible)
+      if (tabsMode && def) nexusPersonaSwitch(def.key);
     }
 
     function abrirModal(id) {
@@ -6984,6 +6986,8 @@
     function nexusCSAccSync(wrap) {
       var acc = wrap && wrap.closest ? wrap.closest('.player-accordion') : null;
       if (acc) acc.classList.toggle('cs-open', wrap.classList.contains('open'));
+      var cont = wrap && wrap.closest ? wrap.closest('#tracking-personas') : null;
+      if (cont) cont.classList.toggle('cs-open', wrap.classList.contains('open'));
     }
 
     function nexusCSBindGlobal() {
