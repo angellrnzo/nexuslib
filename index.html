@@ -1064,6 +1064,8 @@
       grid-area: body;
       min-width: 0;
     }
+    .modal-header-grid.collectibles .modal-subtitle { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .modal-header-grid.collectibles .modal-price { margin-top: 0; }
     .modal-header-info { flex: 1; min-width: 0; width: 100%; }
 
     .trailer-bar { margin-bottom: 14px; display: flex; flex-direction: column; gap: 0; position: relative; width: 100%; }
@@ -1354,7 +1356,7 @@
       font-size: 12px; color: var(--muted); margin-bottom: 10px; width: 100%;
     }
     .modal-subtitle span:first-child { overflow-wrap: break-word; min-width: 0; }
-    .modal-price { color: var(--price); font-weight: 800; font-size: 13px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .modal-price { color: var(--price); font-weight: 800; font-size: 13px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; }
 
     .version-badges { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .badge-ver { padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; }
@@ -1966,6 +1968,8 @@
         grid-area: body;
       }
       .modal-header-grid.poster .modal-title { padding-right: 0; justify-content: flex-start; font-size: 17px; }
+      .modal-header-grid.poster .modal-subtitle { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .modal-header-grid.poster .modal-price { margin-top: 0; }
       .modal-header-grid.poster .version-badges { justify-content: flex-start; }
       .modal-header-grid.poster .modal-genres { justify-content: flex-start; }
       .tab-btn { padding: 8px 10px; font-size: 11px; min-height: 44px; }
@@ -7469,7 +7473,7 @@
       if (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open')) { cerrarMenuPanel(); return; }
       nexusCloseLightbox();
     });
-    // focus trap ligero: al abrir un modal, foco al botón cerrar; Tab cicla dentro
+    // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
     ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
@@ -7477,7 +7481,7 @@
         if (el.style.display === 'flex') {
           setTimeout(function() {
             var c = el.querySelector('.modal-close');
-            if (c) c.focus();
+            if (c) c.blur(); // evitar reborde de focus-visible al abrir
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
