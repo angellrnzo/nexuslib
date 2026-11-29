@@ -1,14 +1,14 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `8f24bef` en `beta` (modal UX rediseño completo: tabs de persona, slide lateral, custom-select refinado — ver "Pendiente de deploy").
+Estado actual para la próxima sesión. Último commit: `bulk import` en `beta` (Phase 8 — bulk import CSV/JSON — ver "Pendiente de deploy").
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
-**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07; auth/email replicado 2026-11-29).
-**Último commit:** `8f24bef` (style: fix linea doble entre tabbar y panel).
+**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 11; auth/email replicado 2026-11-29).
+**Último commit:** `bulk import` (Phase 8 — bulk import CSV/JSON).
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -20,7 +20,10 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
-Commits en `beta` aún no en `main` (última tanda `8f24bef` y anteriores):
+Commits en `beta` aún no en `main` (última tanda `bulk import` y anteriores):
+
+- **Bulk import CSV/JSON** (`database/11_bulk_import.sql` + frontend): RPC `bulk_import_library_items` para importar items en lote desde CSV/JSON. Botón "Importar" en header + modal con dropzone + parser + chunking 50 items + feedback progreso. **Deploy DB:** aplicar `11_bulk_import.sql` en prod (ya en standby, verificado).
+- **Modal UX rediseño completo** (`8f24bef` series):
 
 - **Modal UX rediseño completo** (`8f24bef` series):
   - Tabs de persona enriquecidos (spec Gemini): avatar + nombre + mini-resumen en vivo (estado, estrellas, wish, nota) en la tabbar

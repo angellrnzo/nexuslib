@@ -1954,6 +1954,9 @@
             <button id="btn-add" class="btn btn-add-cta" onclick="manejarAgregar()" title="Buscar o añadir" data-i18n-title="tip.buscar">
               <span data-i18n="btn.add">Añadir</span>
             </button>
+            <button id="btn-import" class="btn btn-add-cta" onclick="abrirModalImport()" title="Importar CSV/JSON" data-i18n-title="tip.import" style="background:rgba(126,232,163,.15);border-color:rgba(126,232,163,.3);color:var(--links);">
+              <span data-i18n="btn.import">Importar</span>
+            </button>
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
         </div>
@@ -2280,6 +2283,29 @@
       <button class="modal-close" onclick="cerrarVinculosModal()"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-users"/></svg> <span data-i18n="modal.vinculos">Vínculos</span></h2>
       <div id="vinculos-body" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORT BULK -->
+  <div id="modal-import" role="presentation" onclick="cerrarModalImport()">
+    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:480px;">
+      <button class="modal-close" onclick="cerrarModalImport()"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
+      <div id="import-body" style="margin-top:14px;">
+        <div id="import-dropzone" style="border:2px dashed rgba(126,232,163,0.3);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:rgba(126,232,163,0.05);">
+          <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
+          <div style="font-size:13px;font-weight:700;color:var(--text);">Arrastra un archivo CSV/JSON aquí</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">o haz click para seleccionar</div>
+          <input type="file" id="import-file" accept=".csv,.json" style="display:none;">
+        </div>
+        <div id="import-preview" style="margin-top:12px;display:none;">
+          <div id="import-preview-info" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+          <div id="import-progress" style="width:100%;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin-bottom:8px;">
+            <div id="import-progress-bar" style="width:0%;height:100%;background:var(--links);transition:width 0.2s;"></div>
+          </div>
+          <div id="import-result" style="font-size:12px;font-weight:700;margin-top:8px;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3818,7 +3844,7 @@
         'menu.match': 'Match de Pareja', 'menu.random': 'Elección aleatoria', 'menu.sync': 'Sincronizar',
         'menu.papelera': 'Papelera', 'menu.vinculos': 'Vínculos', 'menu.perfil': 'Mi perfil',
         'menu.lang': 'English', 'menu.privacy': 'Privacidad',
-        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'btn.add': 'Añadir', 'st.global': 'Global',
+        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'tip.import': 'Importar CSV/JSON', 'btn.add': 'Añadir', 'btn.import': 'Importar', 'st.global': 'Global',
         'filter.deseados': 'Lista de Deseados', 'filter.ordenar': 'Ordenar por',
         'sort.az': 'Alfabético (A - Z)', 'sort.za': 'Alfabético (Z - A)', 'sort.recientes': 'Últimos añadidos', 'sort.puntuacion': 'Puntuación',
         'filter.limpiar': 'Limpiar Filtros', 'progress.init': 'Iniciando...',
@@ -3957,7 +3983,7 @@
         'menu.match': "Couple's Match", 'menu.random': 'Random pick', 'menu.sync': 'Sync',
         'menu.papelera': 'Trash', 'menu.vinculos': 'Links', 'menu.perfil': 'My profile',
         'menu.lang': 'Español', 'menu.privacy': 'Privacy',
-        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'btn.add': 'Add', 'st.global': 'Global',
+        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'tip.import': 'Import CSV/JSON', 'btn.add': 'Add', 'btn.import': 'Import', 'st.global': 'Global',
         'filter.deseados': 'Wishlist', 'filter.ordenar': 'Sort by',
         'sort.az': 'Alphabetical (A - Z)', 'sort.za': 'Alphabetical (Z - A)', 'sort.recientes': 'Recently added', 'sort.puntuacion': 'Rating',
         'filter.limpiar': 'Clear Filters', 'progress.init': 'Starting...',
@@ -7211,6 +7237,95 @@
       var r = e.reason;
       nexusReportError(r && r.message ? r.message : String(r), null, r && r.stack);
     });
+
+    // ==================== BULK IMPORT CSV/JSON ====================
+    function abrirModalImport() {
+      document.getElementById('modal-import').style.display = 'flex';
+      document.getElementById('modal-import').style.opacity = '1';
+      document.getElementById('import-preview').style.display = 'none';
+      document.getElementById('import-file').value = '';
+    }
+
+    function cerrarModalImport() {
+      var m = document.getElementById('modal-import');
+      m.style.opacity = '0';
+      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+    }
+
+    function parseCSV(text) {
+      var lines = text.split(/\r?\n/).filter(function(l) { return l.trim(); });
+      if (!lines.length) return [];
+      var headers = lines[0].split(',').map(function(h) { return h.trim().toLowerCase(); });
+      var items = [];
+      for (var i = 1; i < lines.length; i++) {
+        var vals = lines[i].split(',').map(function(v) { return v.trim().replace(/^"|"$/g, ''); });
+        var obj = {};
+        headers.forEach(function(h, idx) { obj[h] = vals[idx] || ''; });
+        items.push(obj);
+      }
+      return items;
+    }
+
+    function parseImportFile(file, cb) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var text = e.target.result;
+          var items;
+          if (file.name.endsWith('.json')) {
+            items = JSON.parse(text);
+            if (!Array.isArray(items)) items = [items];
+          } else {
+            items = parseCSV(text);
+          }
+          cb(null, items);
+        } catch (err) { cb(err, null); }
+      };
+      reader.readAsText(file);
+    }
+
+    async function processImportChunks(items) {
+      var sb = await nexusSb();
+      var CHUNK = 50;
+      var total = items.length;
+      var success = 0, errors = [];
+      for (var i = 0; i < total; i += CHUNK) {
+        var chunk = items.slice(i, i + CHUNK);
+        var { data, error } = await sb.rpc('bulk_import_library_items', {
+          p_library_id: _nexusLibId,
+          p_items: chunk
+        });
+        if (error) {
+          errors.push({ index: i, error: error.message });
+        } else {
+          success += data.success_count || 0;
+          if (data.errors && data.errors.length) errors.push(...data.errors);
+        }
+        document.getElementById('import-progress-bar').style.width = Math.round(((i + chunk.length) / total) * 100) + '%';
+      }
+      return { success, errors };
+    }
+
+    document.getElementById('import-dropzone').onclick = function() {
+      document.getElementById('import-file').click();
+    };
+
+    document.getElementById('import-file').onchange = function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      parseImportFile(file, async function(err, items) {
+        if (err) { showToast(t('err.prefix') + err.message, 'error'); return; }
+        if (!items || !items.length) { showToast('Archivo vacío o inválido', 'warning'); return; }
+        document.getElementById('import-preview').style.display = 'block';
+        document.getElementById('import-preview-info').textContent = items.length + ' items detectados';
+        document.getElementById('import-progress-bar').style.width = '0%';
+        document.getElementById('import-result').textContent = 'Procesando...';
+        var result = await processImportChunks(items);
+        document.getElementById('import-result').textContent = result.success + ' importados' + (result.errors.length ? ' | ' + result.errors.length + ' errores' : '');
+        document.getElementById('import-result').style.color = result.errors.length ? 'var(--warning)' : 'var(--positive)';
+        showToast(result.success + ' items importados', 'success');
+      });
+    };
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
