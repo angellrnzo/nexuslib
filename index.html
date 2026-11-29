@@ -1937,7 +1937,7 @@
     .card-reading-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--muted); }
 
     /* ---- Phase 5D: FAB + inbox de actividad + toques ---- */
-    .touch-fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-popover); z-index: var(--layer-fab); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
+    .touch-fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-popover); z-index: calc(var(--layer-fab) + 1); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
     .touch-fab:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
     .touch-fab:active { transform: scale(.94); }
     .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); }
@@ -1950,8 +1950,9 @@
     .touch-ico { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
     .touch-row.out .touch-ico { background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--muted); }
     .touch-main { flex: 1; min-width: 0; }
-    .touch-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .touch-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .touch-title { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .touch-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .touch-note { display: block; font-size: 11px; color: var(--text); opacity: .75; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .touch-time { font-size: 10px; color: var(--muted); flex-shrink: 0; margin-top: 3px; }
     .touch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 7px; }
     .touch-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -1960,6 +1961,10 @@
     .touch-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
     .touch-note-input { width: 100%; margin-top: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 45%, transparent); border: 1px solid var(--border); color: var(--bright); font-size: 12px; outline: none; box-sizing: border-box; }
     .touch-note-input:focus { border-color: var(--accent); }
+    .touch-chip:active { transform: scale(.95); }
+    @media (max-width: 640px) {
+      .touch-inbox { left: 0; right: 0; bottom: 0; width: 100%; max-height: 78vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-left: none; border-right: none; border-bottom: none; }
+    }
   </style>
 </head>
 <body>
@@ -4060,13 +4065,13 @@
         var d = TOUCH_TYPES[x.touch_type] || { icon: 'i-zap', key: 'touch.t.' + x.touch_type };
         var quien = x.dir === 'in' ? (x.from_name || t('vinc.someone')) : (x.to_names || t('vinc.someone'));
         var unread = x.dir === 'in' && !x.read_at;
-        var nota = x.note ? ' — ' + vinculosEsc(x.note) : '';
         h += '<div class="touch-row' + (x.dir === 'out' ? ' out' : '') + (unread ? ' unread' : '') + '" ' +
              'data-act="nexusTouchOpen" data-args="[&quot;' + vinculosEsc(x.category) + '&quot;,&quot;' + vinculosEsc(String(x.external_id)) + '&quot;]">' +
              '<span class="touch-ico"><svg class="ico ico-sm"><use href="#' + d.icon + '"/></svg></span>' +
              '<span class="touch-main">' +
                '<span class="touch-title">' + vinculosEsc(x.title || t('vinc.item')) + '</span>' +
-               '<span class="touch-sub">' + vinculosEsc(quien) + ' · ' + vinculosEsc(t(d.key)) + nota + '</span>' +
+               '<span class="touch-sub">' + vinculosEsc(quien) + ' · ' + vinculosEsc(t(d.key)) + '</span>' +
+               (x.note ? '<span class="touch-note">' + vinculosEsc(x.note) + '</span>' : '') +
              '</span>' +
              '<span class="touch-time">' + nexusTimeAgo(x.created_at) + '</span>' +
              (unread ? '<span class="touch-dot"></span>' : '') +
