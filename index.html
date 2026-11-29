@@ -1948,13 +1948,13 @@
     .touch-fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-popover); z-index: calc(var(--layer-fab) + 1); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
     .touch-fab:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
     .touch-fab:active { transform: scale(.94); }
-    .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+    .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); line-height: 16px; }
     .touch-inbox { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 32px)); max-height: min(62vh, 480px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); z-index: var(--layer-fab); overflow: hidden; }
     .touch-inbox-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .touch-tabs { display: flex; gap: 4px; background: color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--radius-pill); padding: 3px; }
     .touch-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: none; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out); }
     .touch-tab.active { background: var(--panel); color: var(--text); box-shadow: var(--shadow-sm); }
-    .touch-tab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; display: none; align-items: center; justify-content: center; }
+    .touch-tab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; display: none; align-items: center; justify-content: center; line-height: 18px; }
     .touch-tab-n.on { display: inline-flex; }
     .touch-sec { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; padding: 12px 14px 4px; }
     .touch-vinc-foot { position: sticky; bottom: 0; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border); }
@@ -4068,12 +4068,23 @@
     var _touchTab = 'act';
     var _touchInboxData = null;
 
+    function cerrarTouchInbox() {
+      var box = document.getElementById('touch-inbox');
+      if (box) box.style.display = 'none';
+      _touchInboxOpen = false;
+    }
+
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
       if (!box || !NEXUS_MODE) return;
       _touchInboxOpen = !_touchInboxOpen;
       box.style.display = _touchInboxOpen ? 'flex' : 'none';
       if (!_touchInboxOpen) return;
+      // reciproco: abrir notificaciones cierra los demas paneles
+      cerrarMenuPanel();
+      var fp = document.getElementById('panel-filtros');
+      if (fp) { fp.classList.remove('open'); var fb = document.getElementById('btn-toggle-filtros'); if (fb) fb.classList.remove('active'); }
+      cerrarBusquedaAgregar();
       nexusRefreshInbox();
     }
 
@@ -4156,9 +4167,7 @@
     }
 
     function touchOpenVinculos() {
-      var box = document.getElementById('touch-inbox');
-      if (box) box.style.display = 'none';
-      _touchInboxOpen = false;
+      cerrarTouchInbox();
       abrirVinculosModal();
     }
 
@@ -4224,9 +4233,7 @@
     }
 
     function nexusTouchOpen(cat, extId) {
-      var box = document.getElementById('touch-inbox');
-      if (box) box.style.display = 'none';
-      _touchInboxOpen = false;
+      cerrarTouchInbox();
       if (CATEGORY_ORDER.indexOf(cat) === -1) {
         showToast && showToast(t('touch.noitem'), 'warning');
         return;
@@ -5001,6 +5008,10 @@
         else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
+        else if (_touchInboxOpen) {
+          cerrarTouchInbox();
+          history.pushState(null, '', window.location.href);
+        }
         else if (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open')) {
           cerrarMenuPanel();
           history.pushState(null, '', window.location.href);
@@ -5034,6 +5045,11 @@
         if (mPanel && mPanel.classList.contains('open') && !mPanel.contains(e.target) && !(mBtn && mBtn.contains(e.target))) {
           cerrarMenuPanel();
         }
+        var tBox = document.getElementById('touch-inbox');
+        var tFab = document.getElementById('touch-fab');
+        if (_touchInboxOpen && tBox && !tBox.contains(e.target) && !(tFab && tFab.contains(e.target))) {
+          cerrarTouchInbox();
+        }
         var dd = document.getElementById('search-dropdown');
         var addWrap = document.querySelector('.add-wrapper');
         var addBox = document.getElementById('add-wrapper-box');
@@ -5047,6 +5063,7 @@
         if (e.key === 'Escape' && document.getElementById('add-wrapper-box').classList.contains('expanded')) {
           cerrarBusquedaAgregar();
         }
+        if (e.key === 'Escape' && _touchInboxOpen) cerrarTouchInbox();
       });
     };
 
@@ -5411,6 +5428,7 @@
       var open = !panel.classList.contains('open');
       cerrarMenuPanel();
       if (open) {
+        cerrarTouchInbox();
         var r = btn.getBoundingClientRect();
         panel.style.top = (r.bottom + 6) + 'px';
         panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
