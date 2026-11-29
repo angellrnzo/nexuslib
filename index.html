@@ -918,6 +918,11 @@
       justify-content: center; align-items: center; opacity: 0;
       transition: opacity var(--t-base) var(--ease-out); padding: 10px;
     }
+    .import-tab.active {
+      background: var(--accent) !important;
+      color: var(--bg) !important;
+      border-color: var(--accent) !important;
+    }
     .modal-content {
       background: #182332; padding: 20px; border-radius: 16px; width: 100%; max-width: 620px; min-width: 0;
       max-height: 90dvh; overflow-y: auto; overflow-x: hidden; position: relative;
@@ -2294,18 +2299,28 @@
       <button class="modal-close" onclick="cerrarModalImport()"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
       <div id="import-body" style="margin-top:14px;">
+        <!-- TABS DE CATEGORÍA -->
+        <div class="import-tabs" role="tablist" style="display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;">
+          <button type="button" class="import-tab active" data-cat="Juegos" role="tab" aria-selected="true" style="flex:0 0 auto;padding:8px 12px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">🎮 Juegos</button>
+          <button type="button" class="import-tab" data-cat="Peliculas_Series" role="tab" aria-selected="false" style="flex:0 0 auto;padding:8px 12px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">🎬 Películas</button>
+          <button type="button" class="import-tab" data-cat="Libros" role="tab" aria-selected="false" style="flex:0 0 auto;padding:8px 12px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">📚 Libros</button>
+          <button type="button" class="import-tab" data-cat="Mangas" role="tab" aria-selected="false" style="flex:0 0 auto;padding:8px 12px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">📖 Mangas</button>
+          <button type="button" class="import-tab" data-cat="Coleccionables" role="tab" aria-selected="false" style="flex:0 0 auto;padding:8px 12px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;">🧸 Coleccionables</button>
+        </div>
+        
+        <!-- INFO DE CAMPOS POR CATEGORÍA -->
+        <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;">
+          <strong style="color:var(--text);">Campos CSV (en orden):</strong><br>
+          <span id="import-fields-list">title, category, provider, external_id, status, rating, progress, notes</span><br><br>
+          <strong style="color:var(--text);">Ejemplo CSV:</strong><br>
+          <code id="import-example" style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
+          <strong style="color:var(--text);">Estados:</strong> backlog, in_progress, completed
+        </div>
+        
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
           <strong style="color:var(--text);">Formatos soportados:</strong><br>
           • <strong>CSV:</strong> columnas separadas por coma<br>
           • <strong>JSON:</strong> array de objetos
-        </div>
-        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;">
-          <strong style="color:var(--text);">Campos CSV (en orden):</strong><br>
-          title, category, provider, external_id, status, rating, progress, notes<br><br>
-          <strong style="color:var(--text);">Ejemplo CSV:</strong><br>
-          <code style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
-          <strong style="color:var(--text);">Categorías:</strong> Juegos, Peliculas_Series, Libros, Mangas<br>
-          <strong style="color:var(--text);">Estados:</strong> backlog, in_progress, completed
         </div>
         <div id="import-dropzone" style="border:2px dashed rgba(126,232,163,0.3);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:rgba(126,232,163,0.05);">
           <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
@@ -7262,12 +7277,65 @@
     });
 
     // ==================== BULK IMPORT CSV/JSON ====================
+    var _importCategory = 'Juegos';
+    var _importSchemas = {
+      'Juegos': {
+        fields: 'title, category, provider, external_id, status, rating, progress, notes',
+        example: '"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"',
+        required: ['title', 'category']
+      },
+      'Peliculas_Series': {
+        fields: 'title, category, provider, external_id, status, rating, progress, notes',
+        example: '"Inception",Peliculas_Series,tmdb,movie-27205,completed,9,1,"Obra maestra"',
+        required: ['title', 'category']
+      },
+      'Libros': {
+        fields: 'title, category, provider, external_id, status, rating, progress, notes',
+        example: '"Dune",Libros,openlibrary,OL267096W,in_progress,8,250,"Voy por el capítulo 12"',
+        required: ['title', 'category']
+      },
+      'Mangas': {
+        fields: 'title, category, provider, external_id, status, rating, progress, notes',
+        example: '"Chainsaw Man",Mangas,anilist,105778,in_progress,9,45,"Arco del Demonio Control"',
+        required: ['title', 'category']
+      },
+      'Coleccionables': {
+        fields: 'title, category, provider, external_id, status, rating, progress, notes',
+        example: '"LEGO Star Wars AT-AT",Coleccionables,rebrickable,75192,tengo,8,1,"Caja sellada"',
+        required: ['title', 'category']
+      }
+    };
+
     window.abrirModalImport = function() {
       document.getElementById('modal-import').style.display = 'flex';
       document.getElementById('modal-import').style.opacity = '1';
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
+      // Reset a primera categoría
+      _importCategory = 'Juegos';
+      updateImportSchema();
     };
+
+    function updateImportSchema() {
+      var schema = _importSchemas[_importCategory];
+      if (!schema) return;
+      document.getElementById('import-fields-list').textContent = schema.fields;
+      document.getElementById('import-example').textContent = schema.example;
+      // Actualizar tabs activos
+      document.querySelectorAll('.import-tab').forEach(function(tab) {
+        var isActive = tab.dataset.cat === _importCategory;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', isActive);
+      });
+    }
+
+    // Event listeners para tabs
+    document.querySelectorAll('.import-tab').forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        _importCategory = this.dataset.cat;
+        updateImportSchema();
+      });
+    });
 
     window.cerrarModalImport = function() {
       var m = document.getElementById('modal-import');
@@ -7313,7 +7381,11 @@
       var total = items.length;
       var success = 0, errors = [];
       for (var i = 0; i < total; i += CHUNK) {
-        var chunk = items.slice(i, i + CHUNK);
+        var chunk = items.slice(i, i + CHUNK).map(function(item) {
+          // Forzar category seleccionada si no está en el item
+          if (!item.category) item.category = _importCategory;
+          return item;
+        });
         var { data, error } = await sb.rpc('bulk_import_library_items', {
           p_library_id: _nexusLibId,
           p_items: chunk
