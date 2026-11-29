@@ -57,6 +57,11 @@ Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
 - **Auth standby = espejo real de prod (2026-11-29):** los `auth.users` de standby fueron migrados a los mismos ids de prod (`5f40cc6c` angellrnzo, `086bec26` talmai) con el mismo `encrypted_password` — **las claves de prod funcionan igual en standby**. Se usó `session_replication_role=replica` para romper el ciclo FK identities↔users. Ojo: `devin-test@nexuslib.dev` tiene ids distintos por proyecto (e86217a6 prod / 9efb9401 standby) — las cuentas de prueba NO comparten password entre entornos. Si se recrean usuarios en standby, repetir esta migración de ids.
 - **Cuenta de prueba standby:** `devin-test@nexuslib.dev` / `TestNexus2026!` (sigue válida solo en standby). La del prod es `devin-test@nexuslib.dev` con otro id — NO borrar ninguna, las usan las pruebas E2E. Registrado en `_local/supabase/TEST_ACCOUNT.txt`.
 - **Datos de prueba en standby:** `user_media_tracking.edition` de Анна Каренина tiene "Test Edition" — inocuo, es espejo de pruebas.
+- **Phase 5D social layer** (`6e652bc` + `database/13_phase5d_touches.sql`): toques sobre items + inbox de actividad.
+  RPCs `send_item_touch` (vínculo aceptado, allowlist por link_type — pareja 11/amigo 6/familia 2/custom 5 —, rate-limit **10/h por remitente**, efectos touch→`user_media_tracking`: interested/save/later→wishlist/status+`recommended_by`, note/miss_you_note→`shared_note`, watching_now/date_night→broadcast efímero 12h en tracking del remitente, react_*/inside→solo fila), `get_my_touches`, `mark_touches_read`, `get_unread_touches_count`.
+  Columnas nuevas: `user_media_tracking.recommended_by/watching_now/watching_now_by`, `item_touches.read_at` + policy `touches_sender`.
+  UI: FAB inferior-izquierda (`--layer-fab`, icono i-bell, badge no-leídos, polling 60s) → panel inbox con filas (icono por touch_type, item, quién, tiempo relativo, dot unread, click abre el item); panel "Toques" en modal de item junto a Compartir/Enviar con chips por link_type + input de nota.
+  **Deploy DB:** aplicar `13_phase5d_touches.sql` en prod (ya en standby, E2E verificado con devin-test↔talbetancourt).
 
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
