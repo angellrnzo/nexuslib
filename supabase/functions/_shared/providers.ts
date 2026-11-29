@@ -2,7 +2,7 @@
 // Misma lógica: búsqueda por categoría + metadata detallada por provider.
 // Secrets: STEAMGRIDDB_API_KEY, TMDB_API_KEY (Deno.env)
 
-export type Category = 'Juegos' | 'Peliculas_Series' | 'Libros' | 'Mangas';
+export type Category = 'Juegos' | 'Peliculas_Series' | 'Libros' | 'Mangas' | 'Coleccionables';
 
 export interface SearchResult {
   id: string;
@@ -51,6 +51,7 @@ const I18N_KEYS: Record<Category, string[]> = {
   Peliculas_Series: ['description', 'genres', 'platforms', 'seasons_episodes'],
   Libros: [],   // OpenLibrary no localiza
   Mangas: [],   // AniList no localiza description por idioma
+  Coleccionables: ['description'],
 };
 
 // Fetch en ambos idiomas (Steam/TMDB). null para providers sin localización
@@ -222,7 +223,54 @@ export async function buscarCatalogoExterno(category: Category, query: string, l
   if (category === 'Peliculas_Series') return buscarTmdb(q, lang);
   if (category === 'Libros') return buscarLibros(q, lang);
   if (category === 'Mangas') return buscarMangasAniList(q, lang);
+  if (category === 'Coleccionables') return buscarColeccionables(q, lang);
   return [];
+}
+
+async function buscarColeccionables(query: string, lang: Lang): Promise<SearchResult[]> {
+  // Rebrickable (lego) + BoardGameGeek (juegos de mesa)
+  const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+  const results: SearchResult[] = [];
+
+  // Rebrickable
+  if (REBRICKABLE_KEY) {
+    try {
+      const res = await fetch(`https://rebrickable.com/api/v3/lego/sets/?search=${encodeURIComponent(query)}&page_size=20`, {
+        headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: String(r.set_num),
+            titulo: r.name,
+            subtitulo: `LEGO · ${r.theme_name || ''}`,
+            portada: r.set_img_url || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // BoardGameGeek
+  try {
+    const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const r of (data.items || []).slice(0, 20)) {
+        results.push({
+          id: String(r.id),
+          titulo: r.name?.value || r.name || '',
+          subtitulo: `BGG · ${r.type || 'boardgame'}`,
+          portada: ''
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  return results;
 }
 
 // ---------------------------------------------------------------------------
@@ -751,6 +799,51 @@ export async function obtenerMetadataDetallada(category: Category, id: string, l
   if (category === 'Peliculas_Series') return obtenerMetadataTmdb(id, lang);
   if (category === 'Libros') return obtenerMetadataLibro(id, lang);
   if (category === 'Mangas') return obtenerMetadataManga(id, lang);
+  if (category === 'Coleccionables') return obtenerMetadataColeccionable(id, lang);
+  return null;
+}
+
+async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<FlatMeta | null> {
+  // Para coleccionables, el id puede ser 'rebrickable-123' o 'bgg-456' o 'manual-xxx'
+  const [provider, extId] = id.split('-', 2);
+  
+  if (provider === 'rebrickable') {
+    const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+    if (!REBRICKABLE_KEY) return null;
+    const res = await fetch(`https://rebrickable.com/api/v3/lego/sets/${extId}/`, {
+      headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      id: `rebrickable-${extId}`,
+      titulo: data.name,
+      subtitulo: `LEGO · ${data.theme_name || ''}`,
+      portada: data.set_img_url,
+      year: data.year,
+      pieces: data.num_parts,
+      theme: data.theme_name
+    };
+  }
+  
+  if (provider === 'bgg') {
+    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const item = data.items?.[0];
+    if (!item) return null;
+    return {
+      id: `bgg-${extId}`,
+      titulo: item.name?.value || item.name || '',
+      subtitulo: `BGG · ${item.type || 'boardgame'}`,
+      portada: null,
+      year: item.yearpublished?.value
+    };
+  }
+  
+  // Manual: no hay metadata externa
   return null;
 }
 
@@ -762,6 +855,7 @@ export async function obtenerMetadataDetallada(category: Category, id: string, l
 
 const PROVIDER: Record<Category, string> = {
   Juegos: 'steam', Peliculas_Series: 'tmdb', Libros: 'openlibrary', Mangas: 'anilist',
+  Coleccionables: 'manual', // se sobrescribe según el provider real del item
 };
 
 function csvToArray(v: unknown): string[] | undefined {
@@ -799,6 +893,7 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
   let externalId = String(meta.id || '');
   if (category === 'Libros') externalId = externalId.replace(/^OL/i, '');
   if (category === 'Mangas') externalId = externalId.replace(/^al-/i, '');
+  // Coleccionables: mantener prefijo provider- en external_id para identificar origen
 
   const m: Record<string, unknown> = {};
   const set = (k: string, v: unknown) => { if (v !== undefined && v !== null && v !== '') m[k] = v; };
@@ -863,6 +958,12 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     set('description', strOrUndef(meta.descripcion));
     const rel = parseIsoOrRaw(meta.fecha);
     set('release_date', rel.iso); set('release_date_raw', rel.raw);
+  } else if (category === 'Coleccionables') {
+    set('subtype', strOrUndef(meta.subtype));
+    set('year', numOrUndef(meta.year));
+    set('pieces', numOrUndef(meta.pieces));
+    set('theme', strOrUndef(meta.theme));
+    set('description', strOrUndef(meta.descripcion));
   }
 
   // metadata.i18n: subconjunto localizado por idioma (sin recursión: sin i18nPair)
@@ -885,7 +986,7 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
   }
 
   return {
-    provider: PROVIDER[category],
+    provider: category === 'Coleccionables' ? externalId.split('-')[0] : PROVIDER[category],
     external_id: externalId,
     title: String(meta.titulo || 'Sin título'),
     cover_url: strOrUndef(meta.portada) || null,

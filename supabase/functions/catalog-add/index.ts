@@ -4,7 +4,7 @@ import {
 } from '../_shared/providers.ts';
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
-const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
+const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 
 // libraries personales donde se inserta el item:
 //   - la mía
@@ -91,6 +91,87 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
   return (data || []).length > 0;
 }
 
+// Para coleccionables: si no hay metadata detallada, usar datos del search
+async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: string) {
+  // Buscar en collectibles-search
+  const { data: searchData } = await admin.rpc('exec_sql', {
+    query: `SELECT * FROM collectibles_search('${input.replace(/'/g, "''")}', '${lang}')`
+  });
+  
+  // Si no hay RPC, usar la Edge Function directamente
+  const sb = await admin;
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/collectibles-search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+    body: JSON.stringify({ query: input, lang })
+  });
+  
+  if (!res.ok) return json({ success: false, msg: 'Error buscando coleccionable.' });
+  
+  const data = await res.json();
+  const results = data.results || [];
+  
+  if (!results.length) {
+    // Fallback manual: crear item con provider='manual'
+    const externalId = 'manual-' + Date.now().toString(36);
+    const mediaItem = {
+      category: 'Coleccionables',
+      provider: 'manual',
+      external_id: externalId,
+      title: input,
+      cover_url: null,
+      metadata: { subtype: 'otro', manual: true }
+    };
+    
+    const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+    if (ins.error) throw new Error(ins.error.message);
+    
+    for (const libId of libIds) {
+      await ensureLibraryItem(admin, libId, ins.data.id, userId);
+    }
+    
+    return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
+  }
+  
+  // Usar el primer resultado
+  const primero = results[0];
+  if (await alreadyInLibrary(admin, libIds, primero.external_id, 'Coleccionables')) {
+    return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.title });
+  }
+  
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: primero.provider,
+    external_id: primero.external_id,
+    title: primero.title,
+    cover_url: primero.cover_url,
+    metadata: { subtype: primero.subtype, year: primero.year, pieces: primero.pieces, theme: primero.theme }
+  };
+  
+  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+  if (ins.error) {
+    // Race condition: re-leer
+    const { data: existing } = await admin.from('media_items')
+      .select('id, title')
+      .eq('category', 'Coleccionables')
+      .eq('provider', primero.provider)
+      .eq('external_id', primero.external_id)
+      .single();
+    if (!existing) throw new Error(ins.error.message);
+    
+    for (const libId of libIds) {
+      await ensureLibraryItem(admin, libId, existing.id, userId);
+    }
+    return json({ success: true, msg: '¡Añadido: ' + existing.title + '!' });
+  }
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+  }
+  
+  return json({ success: true, msg: '¡Añadido: ' + ins.data.title + '!' });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -111,6 +192,11 @@ Deno.serve(async (req: Request) => {
 
     const libIds = await targetLibraries(admin, userId);
     if (!libIds.length) return json({ success: false, msg: 'No tienes biblioteca personal.' });
+
+    // 0) Coleccionables: manejo especial con APIs + fallback manual
+    if (category === 'Coleccionables') {
+      return await handleCollectible(admin, userId, libIds, input, lang);
+    }
 
     // 1) ID/URL directo
     const idDirecto = extraerIdDirecto(category, input);

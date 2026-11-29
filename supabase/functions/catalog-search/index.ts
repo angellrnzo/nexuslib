@@ -14,7 +14,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const category = String(body.category || '') as Category;
     const query = String(body.query || '').slice(0, 200);
-    if (!['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].includes(category)) {
+    if (!['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].includes(category)) {
       return json({ error: 'categoría inválida' }, 400);
     }
     const lang = body.lang === 'en' ? 'en' : 'es';

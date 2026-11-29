@@ -2539,6 +2539,14 @@
       buscarCatalogoExterno: function(cat, query) {
         return this._exec((async function() {
           var sb = await nexusSb(); await nexusEnsureProfile();
+          if (cat === 'Coleccionables') {
+            var rc = await sb.functions.invoke('collectibles-search', { body: { query: query, lang: NEXUS_LANG } });
+            if (rc.error) throw new Error(rc.error.message);
+            var results = (rc.data && rc.data.results) || [];
+            return results.map(function(r) {
+              return { id: r.external_id, titulo: r.title, subtitulo: r.subtype || '', portada: r.cover_url || '' };
+            });
+          }
           var r = await sb.functions.invoke('catalog-search', { body: { category: cat, query: query, lang: NEXUS_LANG } });
           if (r.error) throw new Error(r.error.message);
           return r.data || [];

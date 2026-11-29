@@ -1,14 +1,14 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `bulk import` en `beta` (Phase 8 — bulk import CSV/JSON — ver "Pendiente de deploy").
+Estado actual para la próxima sesión. Último commit: `coleccionables` en `beta` (Phase 9 — coleccionables con Rebrickable + BoardGameGeek + fallback manual — ver "Pendiente de deploy").
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
-**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 11; auth/email replicado 2026-11-29).
-**Último commit:** `bulk import` (Phase 8 — bulk import CSV/JSON).
+**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 12; auth/email replicado 2026-11-29).
+**Último commit:** `coleccionables` (Phase 9 — coleccionables con APIs + fallback manual).
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -20,9 +20,10 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
-Commits en `beta` aún no en `main` (última tanda `bulk import` y anteriores):
+Commits en `beta` aún no en `main` (última tanda `coleccionables` y anteriores):
 
-- **Bulk import CSV/JSON** (`database/11_bulk_import.sql` + frontend): RPC `bulk_import_library_items` para importar items en lote desde CSV/JSON. Botón "Importar" en header + modal con dropzone + parser + chunking 50 items + feedback progreso. **Deploy DB:** aplicar `11_bulk_import.sql` en prod (ya en standby, verificado).
+- **Coleccionables** (`database/12_collectibles.sql` + Edge Functions): nueva categoría 'Coleccionables' con provider manual + Rebrickable (lego) + BoardGameGeek (juegos de mesa). Campos ownership_status/condition/value en user_media_tracking. **Deploy DB:** aplicar `12_collectibles.sql` en prod (ya en standby). **Deploy Functions:** `collectibles-search`, `catalog-search`, `catalog-add` ya desplegadas en standby.
+- **Bulk import CSV/JSON** (`database/11_bulk_import.sql` + frontend): RPC `bulk_import_library_items` para importar items en lote desde CSV/JSON. Botón "Importar" en menú hamburguesa + modal con dropzone + parser + chunking 50 items + feedback progreso. **Deploy DB:** aplicar `11_bulk_import.sql` en prod (ya en standby, verificado).
 - **Modal UX rediseño completo** (`8f24bef` series):
 
 - **Modal UX rediseño completo** (`8f24bef` series):

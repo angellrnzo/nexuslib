@@ -36,6 +36,7 @@ FILES = [
     "08_profile_locale.sql",
     "10_edition_visibility.sql",
     "11_bulk_import.sql",
+    "12_collectibles.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,
