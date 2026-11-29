@@ -2561,7 +2561,7 @@
             // Si no hay resultados de API, devolver opción manual
             if (!results.length) {
               return [{
-                id: 'manual-' + Date.now().toString(36),
+                id: 'manual:' + query,
                 titulo: query,
                 subtitulo: 'Manual (no encontrado en APIs)',
                 portada: ''
@@ -5222,7 +5222,7 @@
             return;
           }
           dd.innerHTML = resultados.map(r => `
-            <div class="search-result-item" onclick="ejecutarAgregarDirecto('${escaparHTML(r.id)}')">
+            <div class="search-result-item" data-id="${escaparHTML(r.id)}" onclick="ejecutarAgregarDirecto(this.dataset.id)">
               <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
