@@ -891,7 +891,6 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
   cover_url: string | null; trailer_url: string | null; metadata: Record<string, unknown>;
 } {
   let externalId = String(meta.id || '');
-  if (category === 'Libros') externalId = externalId.replace(/^OL/i, '');
   if (category === 'Mangas') externalId = externalId.replace(/^al-/i, '');
   // Coleccionables: mantener prefijo provider- en external_id para identificar origen
 

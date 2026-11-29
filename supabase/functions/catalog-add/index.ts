@@ -274,7 +274,7 @@ Deno.serve(async (req: Request) => {
     if (idDirecto) {
       // normalizar a external_id de almacenamiento para el check "ya existe"
       let probeId = idDirecto;
-      if (category === 'Libros' && !/^isbn:/i.test(probeId)) probeId = probeId.replace(/^OL/i, '');
+      if (category === 'Libros' && !/^isbn:/i.test(probeId)) probeId = probeId; // mantener formato OL completo
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
       if (await alreadyInLibrary(admin, libIds, probeId, category)) {
         return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
@@ -317,7 +317,6 @@ Deno.serve(async (req: Request) => {
     if (resultados && resultados.length > 0) {
       const primero = resultados[0];
       let probeId = primero.id;
-      if (category === 'Libros') probeId = probeId.replace(/^OL/i, '');
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
       if (await alreadyInLibrary(admin, libIds, probeId, category)) {
         return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.titulo });
