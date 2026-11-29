@@ -2678,10 +2678,16 @@
       try {
         nexusAuthCSS();
         var sb = await nexusSb();
-        // PKCE recovery: el email de reset llega con ?token_hash=...&type=recovery
+        // Recovery: el email de reset llega con ?token=&email=&type=recovery (o token_hash en PKCE)
         var _sp = new URLSearchParams(window.location.search);
-        if (_sp.get('type') === 'recovery' && _sp.get('token_hash')) {
-          var _vr = await sb.auth.verifyOtp({ token_hash: _sp.get('token_hash'), type: 'recovery' });
+        var _isRec = _sp.get('type') === 'recovery';
+        var _vr = null;
+        if (_isRec && _sp.get('token_hash')) {
+          _vr = await sb.auth.verifyOtp({ token_hash: _sp.get('token_hash'), type: 'recovery' });
+        } else if (_isRec && _sp.get('token') && _sp.get('email')) {
+          _vr = await sb.auth.verifyOtp({ email: _sp.get('email'), token: _sp.get('token'), type: 'recovery' });
+        }
+        if (_vr) {
           history.replaceState(null, '', window.location.pathname);
           if (!_vr.error && _vr.data && _vr.data.session) {
             nexusShowPasswordReset(function() {
