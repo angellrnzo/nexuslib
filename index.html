@@ -73,6 +73,7 @@
       --layer-modal: 10000;
       --layer-tooltip: 700;
       --layer-sticky: 600;
+      --layer-fab: 950;
       --accent-text: #9fd0f7;
       --mods-text: #e6d4ff;
       --warning-text: #f4d03f;
@@ -1934,6 +1935,31 @@
     .reading-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); width: 0%; transition: width var(--t-slow) var(--ease-out); }
     .card-reading-bar { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
     .card-reading-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--muted); }
+
+    /* ---- Phase 5D: FAB + inbox de actividad + toques ---- */
+    .touch-fab { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-popover); z-index: var(--layer-fab); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
+    .touch-fab:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+    .touch-fab:active { transform: scale(.94); }
+    .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+    .touch-inbox { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 32px)); max-height: min(62vh, 480px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); z-index: var(--layer-fab); overflow: hidden; }
+    .touch-inbox-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    .touch-inbox-list { overflow-y: auto; flex: 1; }
+    .touch-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); cursor: pointer; }
+    .touch-row:hover { background: color-mix(in srgb, var(--bright) 4%, transparent); }
+    .touch-row.unread { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+    .touch-ico { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+    .touch-row.out .touch-ico { background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--muted); }
+    .touch-main { flex: 1; min-width: 0; }
+    .touch-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .touch-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .touch-time { font-size: 10px; color: var(--muted); flex-shrink: 0; margin-top: 3px; }
+    .touch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 7px; }
+    .touch-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .touch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .touch-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: color-mix(in srgb, var(--bright) 4%, transparent); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
+    .touch-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .touch-note-input { width: 100%; margin-top: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 45%, transparent); border: 1px solid var(--border); color: var(--bright); font-size: 12px; outline: none; box-sizing: border-box; }
+    .touch-note-input:focus { border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -1949,6 +1975,8 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
     <symbol id="i-heart-fill" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
     <symbol id="i-sync" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
@@ -2413,6 +2441,20 @@
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-users"/></svg> <span data-i18n="modal.vinculos">Vínculos</span></h2>
       <div id="vinculos-body" style="margin-top:10px;"></div>
     </div>
+  </div>
+
+  <!-- FAB + INBOX DE ACTIVIDAD (Phase 5D) -->
+  <button id="touch-fab" class="touch-fab" data-act="toggleTouchInbox" title="Actividad">
+    <svg class="ico"><use href="#i-bell"/></svg>
+    <span id="touch-fab-badge" class="touch-fab-badge"></span>
+  </button>
+  <div id="touch-inbox" class="touch-inbox" style="display:none;">
+    <div class="touch-inbox-head">
+      <svg class="ico"><use href="#i-bell"/></svg>
+      <span data-i18n="touch.title">Actividad</span>
+      <button class="btn btn-circle" style="margin-left:auto;" data-act="toggleTouchInbox" title="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="touch-inbox-list" class="touch-inbox-list"></div>
   </div>
 
   <!-- MODAL IMPORT BULK -->
@@ -3622,6 +3664,8 @@
       if (!panel) return;
       var sendPanel = nexusSendPanel(k);
       if (sendPanel) sendPanel.style.display = 'none';
+      var touchPanel = nexusTouchPanel(k);
+      if (touchPanel) touchPanel.style.display = 'none';
       if (panel.style.display !== 'none' && panel.innerHTML) {
         panel.style.display = 'none';
         return;
@@ -3781,6 +3825,8 @@
       var panel = nexusSendPanel(k);
       var sharePanel = nexusSharePanel(k);
       if (sharePanel) sharePanel.style.display = 'none';
+      var touchPanel = nexusTouchPanel(k);
+      if (touchPanel) touchPanel.style.display = 'none';
       if (panel.style.display !== 'none' && panel.innerHTML) {
         panel.style.display = 'none';
         return;
@@ -3836,6 +3882,221 @@
       } catch (e) {
         if (msg) { msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)'; }
       }
+    }
+
+    // ---- toques sobre items (Phase 5D: item_touches) ----
+    // Espejo del allowlist de send_item_touch (13_phase5d_touches.sql) — el
+    // servidor es la fuente de verdad; esto solo decide qué chips se pintan.
+    var TOUCH_TYPES = {
+      interested:    { icon: 'i-heart',      key: 'touch.t.interested',    needNote: false },
+      save:          { icon: 'i-save',       key: 'touch.t.save',          needNote: false },
+      note:          { icon: 'i-note',       key: 'touch.t.note',          needNote: true },
+      later:         { icon: 'i-star',       key: 'touch.t.later',         needNote: false },
+      react_good:    { icon: 'i-check',      key: 'touch.t.react_good',    needNote: false },
+      react_funny:   { icon: 'i-dice',       key: 'touch.t.react_funny',   needNote: false },
+      react_love:    { icon: 'i-heart-fill', key: 'touch.t.react_love',    needNote: false },
+      watching_now:  { icon: 'i-play',       key: 'touch.t.watching_now',  needNote: false },
+      date_night:    { icon: 'i-camera',     key: 'touch.t.date_night',    needNote: false },
+      inside:        { icon: 'i-lock',       key: 'touch.t.inside',        needNote: false },
+      miss_you_note: { icon: 'i-chat',       key: 'touch.t.miss_you_note', needNote: true }
+    };
+    var TOUCH_ALLOWED = {
+      pareja:  ['interested','save','note','later','react_good','react_funny','react_love','watching_now','date_night','inside','miss_you_note'],
+      amigo:   ['interested','save','note','later','react_good','react_funny'],
+      familia: ['save','note'],
+      custom:  ['interested','save','note','later','react_good']
+    };
+
+    function nexusTouchPanel(k) { return document.getElementById('touch-panel-' + k); }
+
+    async function toggleTouchPanel(k) {
+      if (!NEXUS_MODE || !currentItemId) return;
+      var panel = nexusTouchPanel(k);
+      if (!panel) return;
+      var sp1 = nexusSharePanel(k), sp2 = nexusSendPanel(k);
+      if (sp1) sp1.style.display = 'none';
+      if (sp2) sp2.style.display = 'none';
+      if (panel.style.display !== 'none' && panel.innerHTML) {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+      panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
+      try {
+        var d = await nexusMisVinculos();
+        if (!nexusTouchPanel(k) || nexusTouchPanel(k).style.display === 'none') return;
+        renderTouchPanel(k, d.links || []);
+      } catch (e) {
+        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    function renderTouchPanel(k, links) {
+      var panel = nexusTouchPanel(k);
+      var vistos = {}, personas = [];
+      (links || []).forEach(function(x) {
+        if (x.status !== 'accepted' || !x.other || !x.other.profile_id) return;
+        var pid = x.other.profile_id;
+        if (!vistos[pid]) { vistos[pid] = true; personas.push(x); }
+      });
+      var h = '<div class="sp-label">' + svgIcon('i-zap', 'ico-sm') + ' ' + t('touch.sendto') + '</div>';
+      if (!personas.length) {
+        h += '<div class="sp-empty">' + t('send.nolink') + '</div>';
+      }
+      personas.forEach(function(x) {
+        var pid = x.other.profile_id;
+        var allowed = TOUCH_ALLOWED[x.link_type] || TOUCH_ALLOWED.custom;
+        var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
+        var needNote = allowed.some(function(tt) { return TOUCH_TYPES[tt] && TOUCH_TYPES[tt].needNote; });
+        h += '<div class="sp-row" style="flex-direction:column;align-items:stretch;padding:8px 10px;">' +
+             '<div style="display:flex;align-items:center;gap:8px;">' +
+               nexusAvatar(vinculosNombre(x.other), col) +
+               '<span class="sp-name" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+               nexusLinkBadge(x.link_type, x.link_label) +
+             '</div>' +
+             '<div class="touch-chips">' +
+               allowed.map(function(tt) {
+                 var d = TOUCH_TYPES[tt];
+                 if (!d) return '';
+                 return '<button type="button" class="touch-chip" data-act="nexusSendTouch" data-args="[&quot;' + k + '&quot;,&quot;' + pid + '&quot;,&quot;' + tt + '&quot;]">' +
+                        svgIcon(d.icon, 'ico-sm') + vinculosEsc(t(d.key)) + '</button>';
+               }).join('') +
+             '</div>' +
+             (needNote ? '<input type="text" id="touch-note-' + k + '-' + pid + '" class="touch-note-input" placeholder="' + t('touch.noteph') + '" maxlength="280">' : '') +
+             '</div>';
+      });
+      h += '<div class="sp-hint">' + t('touch.hint') + '</div>';
+      h += '<div id="touch-msg-' + k + '" class="sp-msg"></div>';
+      panel.innerHTML = h;
+    }
+
+    async function nexusSendTouch(k, pid, tt) {
+      var d = TOUCH_TYPES[tt];
+      if (!d || !currentItemId) return;
+      var note = null;
+      if (d.needNote) {
+        var inp = document.getElementById('touch-note-' + k + '-' + pid);
+        note = inp ? (inp.value || '').trim() : null;
+        if (!note) {
+          showToast && showToast(t('touch.neednote'), 'warning');
+          if (inp) inp.focus();
+          return;
+        }
+      }
+      var msg = document.getElementById('touch-msg-' + k);
+      if (msg) { msg.textContent = t('vinc.sending'); msg.style.color = 'var(--muted)'; }
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('send_item_touch', {
+          p_category: currentCategory,
+          p_external_id: String(currentItemId),
+          p_to_profile_id: pid,
+          p_touch_type: tt,
+          p_note: note
+        });
+        if (r.error) throw new Error(r.error.message);
+        if (msg) { msg.textContent = t('touch.sent'); msg.style.color = 'var(--links)'; }
+        showToast && showToast(t('touch.toast'), 'success');
+        if (inp) inp.value = '';
+        nexusRefreshTouchBadge();
+      } catch (e) {
+        if (msg) { msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)'; }
+      }
+    }
+
+    // ---- inbox global de actividad (FAB) ----
+    var _touchInboxOpen = false;
+
+    async function nexusRefreshTouchBadge() {
+      var b = document.getElementById('touch-fab-badge');
+      if (!b || !NEXUS_MODE) return;
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('get_unread_touches_count');
+        if (r.error) return;
+        var n = (typeof r.data === 'number') ? r.data : 0;
+        b.style.display = n > 0 ? 'flex' : 'none';
+        b.textContent = n > 9 ? '9+' : String(n);
+      } catch (e) {}
+    }
+
+    async function toggleTouchInbox() {
+      var box = document.getElementById('touch-inbox');
+      if (!box || !NEXUS_MODE) return;
+      _touchInboxOpen = !_touchInboxOpen;
+      box.style.display = _touchInboxOpen ? 'flex' : 'none';
+      if (!_touchInboxOpen) return;
+      var list = document.getElementById('touch-inbox-list');
+      list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
+      try {
+        var sb = await nexusSb();
+        await sb.rpc('mark_touches_read');
+        var r = await sb.rpc('get_my_touches');
+        if (!_touchInboxOpen) return;
+        nexusRefreshTouchBadge();
+        renderTouchInbox(r.data || []);
+      } catch (e) {
+        list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    function nexusTimeAgo(ts) {
+      var s = (Date.now() - new Date(ts).getTime()) / 1000;
+      if (s < 60) return t('touch.now');
+      if (s < 3600) return tf('touch.min', { n: Math.floor(s / 60) });
+      if (s < 86400) return tf('touch.hours', { n: Math.floor(s / 3600) });
+      return tf('touch.days', { n: Math.floor(s / 86400) });
+    }
+
+    function renderTouchInbox(rows) {
+      var list = document.getElementById('touch-inbox-list');
+      if (!list) return;
+      if (!rows.length) {
+        list.innerHTML = '<div class="touch-empty">' + t('touch.empty') + '</div>';
+        return;
+      }
+      var h = '';
+      rows.forEach(function(x) {
+        var d = TOUCH_TYPES[x.touch_type] || { icon: 'i-zap', key: 'touch.t.' + x.touch_type };
+        var quien = x.dir === 'in' ? (x.from_name || t('vinc.someone')) : (x.to_names || t('vinc.someone'));
+        var unread = x.dir === 'in' && !x.read_at;
+        var nota = x.note ? ' — ' + vinculosEsc(x.note) : '';
+        h += '<div class="touch-row' + (x.dir === 'out' ? ' out' : '') + (unread ? ' unread' : '') + '" ' +
+             'data-act="nexusTouchOpen" data-args="[&quot;' + vinculosEsc(x.category) + '&quot;,&quot;' + vinculosEsc(String(x.external_id)) + '&quot;]">' +
+             '<span class="touch-ico"><svg class="ico ico-sm"><use href="#' + d.icon + '"/></svg></span>' +
+             '<span class="touch-main">' +
+               '<span class="touch-title">' + vinculosEsc(x.title || t('vinc.item')) + '</span>' +
+               '<span class="touch-sub">' + vinculosEsc(quien) + ' · ' + vinculosEsc(t(d.key)) + nota + '</span>' +
+             '</span>' +
+             '<span class="touch-time">' + nexusTimeAgo(x.created_at) + '</span>' +
+             (unread ? '<span class="touch-dot"></span>' : '') +
+             '</div>';
+      });
+      list.innerHTML = h;
+    }
+
+    function nexusTouchOpen(cat, extId) {
+      var box = document.getElementById('touch-inbox');
+      if (box) box.style.display = 'none';
+      _touchInboxOpen = false;
+      if (CATEGORY_ORDER.indexOf(cat) === -1) {
+        showToast && showToast(t('touch.noitem'), 'warning');
+        return;
+      }
+      if (currentCategory !== cat) cambiarCategoria(cat);
+      var tries = 0;
+      var iv = setInterval(function() {
+        tries++;
+        var arr = itemsByCategory[cat] || [];
+        var it = arr.find(function(x) { return String(x.id) === String(extId); });
+        if (it) {
+          clearInterval(iv);
+          abrirModal(extId);
+        } else if (tries > 60) {
+          clearInterval(iv);
+          showToast && showToast(t('touch.noitem'), 'warning');
+        }
+      }, 150);
     }
 
     async function guardarSharePanel(k, persona) {
@@ -4125,6 +4386,16 @@
         'vis.fields': 'Campos visibles', 'vis.you': 'lo que tú compartes', 'vis.them': 'lo que te comparte',
         'vis.hint': 'Aplica a todas las personas de ese tipo de vínculo según su propia matriz — esto edita solo esta relación.',
         'vis.owneronly': 'Solo {n} puede cambiar lo que comparte contigo.',
+        'touch.title': 'Actividad', 'touch.btn': 'Toques', 'touch.sendto': 'Reacciona a este item',
+        'touch.hint': 'Los toques aparecen en la actividad de la otra persona; algunos actualizan su biblioteca.',
+        'touch.noteph': 'Nota opcional…', 'touch.neednote': 'Escribe una nota para este toque.',
+        'touch.sent': 'Toque enviado.', 'touch.toast': 'Toque enviado.', 'touch.empty': 'Sin actividad todavía. Cuando alguien reaccione a tus items, aparecerá aquí.',
+        'touch.now': 'ahora', 'touch.min': 'hace {n} min', 'touch.hours': 'hace {n} h', 'touch.days': 'hace {n} d',
+        'touch.noitem': 'No se pudo abrir el item.',
+        'touch.t.interested': 'Me interesa', 'touch.t.save': 'Guardar', 'touch.t.note': 'Nota', 'touch.t.later': 'Luego',
+        'touch.t.react_good': 'Buena elección', 'touch.t.react_funny': 'Divertido', 'touch.t.react_love': 'Te quiero',
+        'touch.t.watching_now': 'La estoy viendo', 'touch.t.date_night': 'Cita', 'touch.t.inside': 'Entre nosotros',
+        'touch.t.miss_you_note': 'Te echo de menos',
         'sh.privacy': 'Privacidad de tu tracking', 'sh.private': 'Privado — nadie ve esto', 'sh.visible': 'Visible para',
         'sh.all': 'Todos mis vínculos', 'sh.nolink': 'Sin vínculos aceptados — solo tú verás esto.',
         'sh.hint': 'El candado es solo para ti — los demás nunca ven que existe.', 'sh.privatebtn': 'Privado',
@@ -4264,6 +4535,16 @@
         'vis.fields': 'Visible fields', 'vis.you': 'what you share', 'vis.them': 'what they share',
         'vis.hint': 'Applies to everyone of that link type per their own matrix — this edits only this relationship.',
         'vis.owneronly': 'Only {n} can change what they share with you.',
+        'touch.title': 'Activity', 'touch.btn': 'Reacts', 'touch.sendto': 'React to this item',
+        'touch.hint': 'Touches show up in the other person\'s activity; some update their library.',
+        'touch.noteph': 'Optional note…', 'touch.neednote': 'Write a note for this touch.',
+        'touch.sent': 'Touch sent.', 'touch.toast': 'Touch sent.', 'touch.empty': 'No activity yet. When someone reacts to your items, it will show up here.',
+        'touch.now': 'now', 'touch.min': '{n} min ago', 'touch.hours': '{n} h ago', 'touch.days': '{n} d ago',
+        'touch.noitem': 'Could not open the item.',
+        'touch.t.interested': 'Interested', 'touch.t.save': 'Save', 'touch.t.note': 'Note', 'touch.t.later': 'Later',
+        'touch.t.react_good': 'Good pick', 'touch.t.react_funny': 'Funny', 'touch.t.react_love': 'Love you',
+        'touch.t.watching_now': 'Watching now', 'touch.t.date_night': 'Date night', 'touch.t.inside': 'Just us',
+        'touch.t.miss_you_note': 'Miss you',
         'sh.privacy': 'Your tracking privacy', 'sh.private': 'Private — nobody sees this', 'sh.visible': 'Visible to',
         'sh.all': 'All my links', 'sh.nolink': 'No accepted links — only you will see this.',
         'sh.hint': 'The lock is just for you — others never see it exists.', 'sh.privatebtn': 'Private',
@@ -4527,6 +4808,13 @@
       if (NEXUS_MODE) {
         nexusRefreshVinculosBadge();
         setInterval(nexusRefreshVinculosBadge, 60000);
+        var fab = document.getElementById('touch-fab');
+        if (fab) fab.title = t('touch.title');
+        nexusRefreshTouchBadge();
+        setInterval(nexusRefreshTouchBadge, 60000);
+      } else {
+        var fabOff = document.getElementById('touch-fab');
+        if (fabOff) fabOff.style.display = 'none';
       }
       configurarFiltrosCategoria('Juegos');
       applyStaticI18n();
@@ -5536,9 +5824,11 @@
             '<div style="display:flex;gap:8px;">' +
               '<button type="button" id="btn-share-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--bright) 6%, transparent);color:var(--text);border:1px solid var(--border);" data-act="toggleSharePanel" data-args="[&quot;' + k + '&quot;]"></button>' +
               '<button type="button" id="btn-send-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);" data-act="toggleSendPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-send"/></svg> ' + t('btn.send') + '</button>' +
+              '<button type="button" id="btn-touch-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--mods) 10%, transparent);color:var(--mods);border:1px solid color-mix(in srgb, var(--mods) 30%, transparent);" data-act="toggleTouchPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-zap"/></svg> ' + t('touch.btn') + '</button>' +
             '</div>' +
             '<div class="sp-panel" id="share-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
             '<div class="sp-panel" id="send-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
+            '<div class="sp-panel" id="touch-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
           '</div>' +
         '</div></div>' +
       '</div>';
