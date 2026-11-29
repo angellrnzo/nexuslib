@@ -1379,16 +1379,16 @@
        (spec Gemini: barra con avatar+nombre+mini-resumen en vivo, panel unico) */
     #tracking-personas.tabs-mode {
       grid-template-columns: 1fr !important; gap: 0;
-      background: rgba(102,192,244,0.06);
+      background: rgba(27, 40, 56, 0.85);
       border: 1px solid rgba(255,255,255,0.10);
       border-radius: var(--radius-base); overflow: hidden;
       margin-bottom: 14px;
       transition: border-color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
     }
-    /* card "abierta" (algun panel activo): borde cyan + glow, como .mods-accordion.open */
+    /* card "abierta" (algun panel activo): borde cyan + glow, fondo panel mas oscuro */
     #tracking-personas.tabs-mode:has(.player-accordion.active) {
       border-color: rgba(102,192,244,0.55);
-      background: rgba(102,192,244,0.10);
+      background: rgba(27, 40, 56, 0.95);
       box-shadow: 0 0 0 1px rgba(102,192,244,0.12), 0 8px 24px rgba(0,0,0,0.35);
     }
     /* ---- slide lateral de paneles (track con :has()) ---- */
