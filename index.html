@@ -90,8 +90,6 @@
     }
 
     /* scrollbar del viewport oculta (convencion: scroll funcional, barra invisible) */
-    html { scrollbar-width: none; }
-    html::-webkit-scrollbar { display: none; }
 
     body {
       background: radial-gradient(circle at top left, var(--panel), var(--bg) 80%);
@@ -138,24 +136,14 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: #2a475e; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    /* scrollbars ocultos (convencion visual) */
-    .search-results-dropdown { scrollbar-width: none; }
-    .search-results-dropdown::-webkit-scrollbar { display: none; }
-    .custom-select-menu { scrollbar-width: none; }
-    .custom-select-menu::-webkit-scrollbar { display: none; }
-    .updates-box { scrollbar-width: none; }
-    .updates-box::-webkit-scrollbar { display: none; }
-    .mods-panel-inner { scrollbar-width: none; }
-    .mods-panel-inner::-webkit-scrollbar { display: none; }
-    .match-grid { scrollbar-width: none; }
-    .match-grid::-webkit-scrollbar { display: none; }
 
-    #app-screen { max-width: 1400px; margin: 0 auto; width: 100%; }
+        /* NORMA: scrollbar siempre oculta en toda la app — el scroll sigue
+       funcional (rueda, touch, drag); PROHIBIDO re-añadir por elemento */
+    * { scrollbar-width: none; }
+    ::-webkit-scrollbar { display: none; }
+
+#app-screen { max-width: 1400px; margin: 0 auto; width: 100%; }
 
     .top-header {
       position: fixed;
@@ -183,9 +171,8 @@
       border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
       box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 50%, transparent);
       overflow-x: auto;
-      scrollbar-width: none;
+
     }
-    .category-tabs::-webkit-scrollbar { display: none; }
 
     .tab-btn {
       flex: 1;
@@ -650,7 +637,7 @@
       gap: 10px;
       max-height: calc(100dvh - 172px - env(safe-area-inset-top, 0px));
       overflow-y: auto;
-      scrollbar-width: none;
+
       opacity: 0;
       visibility: hidden;
       transform: translateY(-8px) scale(0.985);
@@ -658,7 +645,6 @@
       transition: opacity var(--t-slow) var(--ease-out), visibility var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
     }
     .filter-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
-    .filter-panel::-webkit-scrollbar { display: none; }
     .filter-panel-head {
       display: flex; align-items: center; justify-content: space-between;
       padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 8%, transparent);
@@ -836,14 +822,13 @@
       border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
       box-shadow: 0 4px 20px color-mix(in srgb, var(--ink) 50%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 5%, transparent);
       overflow-x: auto;
-      scrollbar-width: none;
+
       transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
     }
     .stats-selectors-row:hover {
       border-color: color-mix(in srgb, var(--accent) 45%, transparent);
       box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 8%, transparent);
     }
-    .stats-selectors-row::-webkit-scrollbar { display: none; }
 
     .stat-prof-name { display: inline-block; max-width: 14ch; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
     .stats-prof-btn, .stats-cat-btn {
@@ -987,13 +972,13 @@
       background: var(--panel); padding: 20px; border-radius: 16px; width: 100%; max-width: 620px; min-width: 0;
       max-height: 90dvh; overflow-y: auto; overflow-x: hidden; position: relative;
       overscroll-behavior: contain; touch-action: pan-x pan-y;
-      scrollbar-width: none; /* Firefox */
+ /* Firefox */
       border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
       box-shadow: var(--shadow-popover);
       transform: translateY(10px) scale(0.985); opacity: 0;
       transition: transform var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out);
     }
-    .modal-content::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+/* Chrome/Safari */
     #modal[style*="opacity: 1"] .modal-content,
     #modal-papelera[style*="opacity: 1"] .modal-content,
     #modal-match[style*="opacity: 1"] .modal-content,
@@ -1071,9 +1056,9 @@
       margin-top: 0; border-top: none; border-radius: 0 0 8px 8px;
       border-color: color-mix(in srgb, var(--mods) 35%, transparent); background: color-mix(in srgb, var(--mods) 6%, transparent);
       padding: 10px 12px; z-index: 1; box-sizing: border-box;
-      scrollbar-width: none; /* Firefox */
+ /* Firefox */
     }
-    #m-editions-box::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+/* Chrome/Safari */
     #m-editions-box.active, #m-editions-box.open { display: flex !important; flex-direction: column; gap: 8px; }
     #btn-toggle-editions {
       background: color-mix(in srgb, var(--mods) 8%, transparent); border-color: color-mix(in srgb, var(--mods) 25%, transparent);
@@ -1367,9 +1352,8 @@
     .carousel {
       display: flex; gap: 10px; overflow-x: auto;
       scroll-snap-type: x mandatory; scroll-behavior: smooth;
-      scrollbar-width: none; padding: 4px 2px;
+ padding: 4px 2px;
     }
-    .carousel::-webkit-scrollbar { display: none; }
     .carousel img {
       flex: 0 0 85%; max-width: 420px; height: 180px;
       object-fit: cover; border-radius: 6px; cursor: pointer;
@@ -1531,10 +1515,9 @@
       display: flex; gap: 4px; padding: 6px;
       background: color-mix(in srgb, var(--ink) 28%, transparent); border-bottom: 1px solid transparent;
       border-radius: var(--radius-base) var(--radius-base) 0 0;
-      overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+      overflow-x: auto;
       -webkit-overflow-scrolling: touch; grid-column: 1 / -1;
     }
-    #personas-tabbar::-webkit-scrollbar { display: none; }
     .persona-tab {
       flex: 1 0 150px; min-height: 44px; display: flex; align-items: center; gap: 8px;
       padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer;
@@ -1656,8 +1639,7 @@
     .mods-accordion.open .mods-panel-inner { opacity: 1; border-top-color: color-mix(in srgb, var(--mods) 22%, transparent); }
 
     /* busqueda externa: chips scrolleables */
-    .mods-search-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
-    .mods-search-row::-webkit-scrollbar { display: none; }
+    .mods-search-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
     .mods-search-btn {
       flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
       background: color-mix(in srgb, var(--mods) 8%, transparent); border: 1px solid color-mix(in srgb, var(--mods) 20%, transparent);
@@ -1763,8 +1745,7 @@
     .papelera-item-title { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .match-container { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-    .match-tabs { display: flex; gap: 5px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 10%, transparent); padding-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
-    .match-tabs::-webkit-scrollbar { display: none; }
+    .match-tabs { display: flex; gap: 5px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 10%, transparent); padding-bottom: 8px; overflow-x: auto; }
     .match-tab {
       background: color-mix(in srgb, var(--bright) 5%, transparent); border: none; color: var(--muted); padding: 6px 10px;
       border-radius: 12px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
@@ -1835,9 +1816,8 @@
         border-radius: 16px; max-height: 85dvh; width: 100%; max-width: 100%;
         padding: 12px 14px;
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-        scrollbar-width: none;
+
       }
-      .modal-content::-webkit-scrollbar { display: none; }
       .modal-content::before {
         content: ''; display: block; width: 36px; height: 4px; border-radius: 2px;
         background: color-mix(in srgb, var(--bright) 28%, transparent); margin: 0 auto 8px; flex-shrink: 0;

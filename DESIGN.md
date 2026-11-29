@@ -110,12 +110,11 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 
 ## Scrollbar
 
-### Scrollbar Oculto (visual)
+### Scrollbar Siempre Oculto (norma global)
 
-- `scrollbar-width: none` (Firefox)
-- `::-webkit-scrollbar { display: none }` (Chrome/Safari)
-- Aplicar a: `.modal-content`, `#m-editions-box`, otros contenedores con scroll
-- Scroll funcional pero barra oculta visualmente
+- **Regla global en `:root` del `<style>`:** `* { scrollbar-width: none; }` + `::-webkit-scrollbar { display: none; }`
+- Aplica a TODA la app (viewport incluido) — **PROHIBIDO** re-añadir `scrollbar-width`/`::-webkit-scrollbar` por elemento; el scroll sigue funcional (rueda, touch, drag)
+- Si un contenedor necesita scroll: `overflow(-y/-x): auto` y ya está — sin reglas extra de scrollbar
 
 ## Colores
 
@@ -225,7 +224,7 @@ Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEM
 - `.modal-content`: fondo #182332, border-radius 16px, max-height 90dvh, overflow-y auto
 - `.modal-close`: position absolute, top 12px, right 12px, z-index 50
 - `.modal-title`: padding-right 52px para espacio del botón cerrar
-- Scrollbar oculto: scrollbar-width none + ::-webkit-scrollbar display none
+- Scrollbar: ya cubierto por regla global (no re-añadir por elemento)
 
 ### Custom-Selects en Modales
 
@@ -306,6 +305,6 @@ function toggle() {
 - Mantener consistencia con tema dark mode + cyan accents
 - Usar variables CSS globales para colores, transiciones, z-index
 - i18n: todas las claves deben existir en ES y EN
-- Scrollbar oculto: aplicar scrollbar-width:none + ::-webkit-scrollbar display:none
+- Scrollbar: cubierto por regla global del proyecto
 - Botones circulares: siempre display:inline-flex para centrar iconos
 - Inputs: height fija + padding horizontal (padding vertical 0)
