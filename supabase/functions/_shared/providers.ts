@@ -522,11 +522,84 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
       if (res.ok) {
         const data = await res.json();
         for (const c of (data.data?.items || []).slice(0, 20)) {
+          const meta = {
+            slug: c.slug,
+            collectorNumber: c.collectorNumber,
+            rarity: c.rarity,
+            attributes: c.attributes,
+            expansion: c.expansion
+          };
           results.push({
             id: `vendortools-${c.slug || c.id}`,
             titulo: c.name,
-            subtitulo: `Funko Pop · ${c.attributes?.series || c.expansion?.name || ''}`,
-            portada: c.images?.[0]?.large || c.images?.[0]?.medium || ''
+            subtitulo: `Funko Pop · ${c.attributes?.genre || c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — Pokémon TCG (alternativa a pokemontcg.io deprecated)
+    try {
+      const res = await fetch(`https://api.vendortools.net/v1/pokemon/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-pokemon-${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Pokémon TCG · ${c.attributes?.setCode || c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — LEGO (complemento a Rebrickable)
+    try {
+      const res = await fetch(`https://api.vendortools.net/v1/lego/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-lego-${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `LEGO · ${c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — Comic Books (complemento a Comic Vine)
+    try {
+      const res = await fetch(`https://api.vendortools.net/v1/comic-books/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-comic-${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Comic · ${c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
           });
         }
       }
@@ -1342,6 +1415,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
     const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
     if (!VT_KEY || !VT_SECRET) return null;
+    // Buscar en funko-pop por slug
     const res = await fetch(`https://api.vendortools.net/v1/funko-pop/cards/${encodeURIComponent(extId)}`, {
       headers: {
         'X-Vendor-Tools-Key': VT_KEY,
@@ -1355,11 +1429,18 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     return {
       id: `vendortools-${extId}`,
       titulo: r.name,
-      subtitulo: `Funko Pop · ${r.attributes?.series || r.expansion?.name || ''}`,
-      portada: r.images?.[0]?.large || r.images?.[0]?.medium || null,
+      subtitulo: `Funko Pop · ${r.attributes?.genre || r.expansion?.name || ''}`,
+      portada: r.imageUrl || null,
       subtype: 'funko',
-      year: r.releaseDate ? Number(String(r.releaseDate).slice(0, 4)) : undefined,
-      theme: r.attributes?.series || r.expansion?.name
+      year: r.expansion?.releaseDate ? Number(String(r.expansion.releaseDate).slice(0, 4)) : undefined,
+      theme: r.expansion?.name,
+      metadata: {
+        slug: r.slug,
+        collectorNumber: r.collectorNumber,
+        rarity: r.rarity,
+        attributes: r.attributes,
+        expansion: r.expansion
+      }
     };
   }
 
