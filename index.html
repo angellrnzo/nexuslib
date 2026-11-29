@@ -7254,18 +7254,18 @@
     });
 
     // ==================== BULK IMPORT CSV/JSON ====================
-    function abrirModalImport() {
+    window.abrirModalImport = function() {
       document.getElementById('modal-import').style.display = 'flex';
       document.getElementById('modal-import').style.opacity = '1';
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
-    }
+    };
 
-    function cerrarModalImport() {
+    window.cerrarModalImport = function() {
       var m = document.getElementById('modal-import');
       m.style.opacity = '0';
       setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
-    }
+    };
 
     function parseCSV(text) {
       var lines = text.split(/\r?\n/).filter(function(l) { return l.trim(); });
