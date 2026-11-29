@@ -1408,6 +1408,12 @@
       transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
     .mods-accordion > #btn-mods:hover { background: rgba(187,134,252,0.08); }
+    .mods-accordion > #btn-mods:active {
+      transform: none;
+      background: rgba(187,134,252,0.12);
+      border-color: rgba(187,134,252,0.7);
+      box-shadow: 0 0 0 1px rgba(187,134,252,0.35);
+    }
     .mods-accordion.open > #btn-mods { color: #e6d4ff; }
     .mods-btn-l, .mods-btn-r { display: flex; align-items: center; gap: 7px; }
     .mods-count {
