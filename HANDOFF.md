@@ -12,10 +12,10 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Regla de trabajo (2026-11-29, usuario)
 
-- **Todo el trabajo nuevo va a `beta`.**
-- **Para probar cambios que toquen la base de datos, usar el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`) mientras beta esté en desarrollo.
-- **Prod (`vkmgnwnlceycauleluwl`) solo cuando el cambio no pueda afectar el funcionamiento de `main`** — o con autorización expresa para promover.
-- Standby = espejo de prod en auth/email (SMTP + templates + rate limits); cualquier cambio de config auth se aplica en ambos.
+- **Todo el trabajo nuevo va a `beta`** (rama + pruebas).
+- **Las pruebas que toquen la base de datos se hacen contra el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`).
+- **Deploy:** lo hecho en beta se replica a prod (`vkmgnwnlceycauleluwl` + rama `main`) de forma que **nada rompa el funcionamiento de main** — prod solo recibe cambios ya validados en standby.
+- **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
 hermana `master_nexuslib/_local/` (los scripts `database/*.py` la
