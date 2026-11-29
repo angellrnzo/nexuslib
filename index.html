@@ -1763,6 +1763,8 @@
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
     <symbol id="i-prof-male" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5"/></symbol>
     <symbol id="i-prof-female" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2"/><path d="M12 2.8c-1.6 0-2.8.7-3.3 2"/><circle cx="12" cy="4.2" r="1.1"/><path d="M5.5 21c0-4.4 2.9-7.3 6.5-7.3s6.5 2.9 6.5 7.3"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
       </svg>
 
   <div id="app-screen">
@@ -2490,39 +2492,86 @@
       st.id = 'nexus-auth-css';
       st.textContent =
         '.na-wrap{width:100%;max-width:380px;text-align:center;}' +
-        '.na-hero{margin-bottom:22px;}' +
-        '.na-logo{font-size:34px;font-weight:900;color:var(--accent,#66c0f4);letter-spacing:-0.5px;}' +
-        '.na-tag{color:var(--text,#c7d5e0);font-size:13px;margin-top:6px;line-height:1.5;}' +
-        '.na-card{background:var(--panel,#1b2838);border:1px solid var(--border,rgba(255,255,255,.1));border-radius:16px;padding:22px 20px;text-align:left;}' +
-        '.na-tabs{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:10px;padding:4px;margin-bottom:18px;}' +
-        '.na-tab{flex:1;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all var(--t-fast) var(--ease-out);}' +
-        '.na-tab.active{background:var(--accent,#66c0f4);color:var(--on-accent);}' +
-        '.na-in{width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);margin-bottom:10px;font-size:16px;box-sizing:border-box;font-family:inherit;}' +
-        '.na-in:focus{outline:none;border-color:var(--accent,#66c0f4);}' +
-        '.na-btn{width:100%;padding:12px;border:none;border-radius:8px;background:var(--accent,#66c0f4);color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;}' +
-        '.na-btn:hover{filter:brightness(1.1);}' +
-        '.na-btn:disabled{opacity:.6;cursor:default;}' +
-        '.na-alt{width:100%;padding:10px;margin-top:8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font-size:13px;cursor:pointer;font-family:inherit;}' +
+        '.na-page{width:100%;max-width:460px;margin:0 auto;text-align:center;position:relative;z-index:1;animation:naRise var(--t-slow) var(--ease-out) both;}' +
+        '.na-hero{margin-bottom:14px;}' +
+        '.na-logo{font-size:30px;font-weight:900;color:var(--text);letter-spacing:-0.5px;}' +
+        '.na-logo b{color:var(--accent);text-shadow:0 0 18px rgba(102,192,244,.45);}' +
+        '.na-tag{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.5;}' +
+        '.na-tagline{color:var(--muted);font-size:clamp(14px,3.8vw,18px);font-weight:600;letter-spacing:0;line-height:1.3;margin-top:6px;}' +
+        '.na-tagline b{color:var(--text);}' +
+        '.na-emblem{width:64px;height:64px;color:var(--accent);margin:0 auto 8px;display:block;animation:naFloat 6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(102,192,244,.25));}' +
+        '@keyframes naFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}' +
+        '.na-lang{position:absolute;top:14px;right:16px;z-index:2;padding:7px 14px;border:1px solid var(--border);border-radius:20px;background:rgba(0,0,0,.3);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;font-family:inherit;transition:color var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '.na-lang:hover{color:var(--accent);border-color:var(--accent);}' +
+        '.na-features{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}' +
+        '.na-fcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:naRise .5s var(--ease-out) both;animation-delay:calc(.15s + var(--i,0)*60ms);transition:transform var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '@media (hover:hover) and (pointer:fine){.na-fcard:hover{transform:translateY(-2px);border-color:rgba(102,192,244,.35);}}' +
+        '.na-fcard .fi{width:26px;height:26px;border-radius:8px;background:rgba(102,192,244,.1);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}' +
+        '.na-ft{font-size:10px;font-weight:700;color:var(--text);line-height:1.2;text-align:center;}' +
+        '.na-card{background:linear-gradient(145deg,rgba(27,40,56,.92),rgba(13,20,30,.96));border:1px solid var(--border);border-radius:20px;padding:20px 18px;text-align:left;box-shadow:0 24px 48px -12px rgba(0,0,0,.6),0 0 0 1px rgba(102,192,244,.05) inset;position:relative;overflow:hidden;}' +
+        '.na-orb{position:absolute;border-radius:50%;filter:blur(46px);pointer-events:none;z-index:0;animation:naFade .6s var(--ease-out) both;}' +
+        '.na-orb-a{width:170px;height:170px;background:rgba(102,192,244,.14);top:-60px;left:-50px;}' +
+        '.na-orb-b{width:150px;height:150px;background:rgba(187,134,252,.09);bottom:-55px;right:-45px;animation-delay:.08s;}' +
+        '.na-tabs{display:flex;background:rgba(0,0,0,.28);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:18px;position:relative;}' +
+        '.na-tab-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);background:var(--accent);border-radius:9px;box-shadow:0 2px 10px rgba(102,192,244,.35);transition:transform var(--t-base) var(--ease-spring);}' +
+        '.na-tab{position:relative;z-index:1;flex:1;padding:9px;border:none;border-radius:9px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:color var(--t-base) var(--ease-out);}' +
+        '.na-tab.active{color:var(--on-accent);}' +
+        '.na-pane{animation:naPane var(--t-base) var(--ease-out) both;}' +
+        '.na-in{width:100%;height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:rgba(11,14,20,.6);color:var(--text);margin-bottom:10px;font-size:16px;box-sizing:border-box;font-family:inherit;transition:border-color var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out);}' +
+        '.na-in::placeholder{color:var(--muted);opacity:.75;}' +
+        '.na-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(102,192,244,.15);}' +
+        '.na-btn{width:100%;height:48px;padding:0;border:none;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px rgba(102,192,244,.22);transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),opacity var(--t-fast) var(--ease-out);}' +
+        '.na-btn:hover{box-shadow:0 6px 20px rgba(102,192,244,.35);}' +
+        '.na-btn:active{transform:scale(.98);}' +
+        '.na-btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none;}' +
+        '.na-alt{width:100%;height:44px;padding:0;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:13px;cursor:pointer;font-family:inherit;transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '.na-alt:hover{background:rgba(255,255,255,.04);border-color:var(--text);}' +
         '.na-msg{margin-top:12px;font-size:12px;text-align:center;min-height:16px;}' +
         '.na-msg:empty{display:none;}' +
-        '.na-feats{text-align:center;margin-top:20px;}' +
+        '.na-feats{text-align:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);animation:naFade .4s var(--ease-out) .15s both;}' +
         '.na-feat{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin:0 8px;}' +
-        '.na-feat .ico{color:var(--accent,#66c0f4);}' +
-        '@media(max-width:420px){.na-logo{font-size:28px;}}';
+        '.na-feat .ico{color:var(--accent);}' +
+        '@keyframes naRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}' +
+        '@keyframes naFade{from{opacity:0}to{opacity:1}}' +
+        '@keyframes naPane{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
+        '@keyframes naShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}' +
+        '.na-card.na-shake{animation:naShake .3s var(--ease-inout);}' +
+        '@media (prefers-reduced-motion:reduce){.na-page,.na-wrap,.na-pane,.na-orb,.na-feats,.na-fcard,.na-emblem,.na-card.na-shake{animation:none!important}.na-tab-ind,.na-tab,.na-in,.na-btn,.na-alt,.na-fcard{transition-duration:var(--t-fast)!important}}' +
+        '@media(max-width:400px){.na-features{grid-template-columns:repeat(2,1fr);}.na-logo{font-size:28px;}}' +
+        '@media(min-width:960px){.na-page{max-width:560px;}.na-tagline{font-size:20px;}.na-features{max-width:480px;margin-left:auto;margin-right:auto;}}';
       document.head.appendChild(st);
     }
+
+    var NEXUS_EMBLEM_SVG =
+      '<svg class="na-emblem" viewBox="0 0 96 96" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<ellipse cx="48" cy="48" rx="38" ry="16" transform="rotate(-30 48 48)"/>' +
+      '<ellipse cx="48" cy="48" rx="38" ry="16" transform="rotate(30 48 48)"/>' +
+      '<line x1="48" y1="20" x2="48" y2="30"/><line x1="48" y1="66" x2="48" y2="76"/>' +
+      '<line x1="22" y1="48" x2="32" y2="48"/><line x1="64" y1="48" x2="74" y2="48"/>' +
+      '<circle cx="48" cy="48" r="16" fill="#0b0e14"/>' +
+      '<path d="M42 42 L48 45 L54 42 M42 48 L48 51 L54 48 M42 54 L48 57 L54 54"/>' +
+      '<circle cx="48" cy="14" r="5" fill="#0b0e14"/><circle cx="48" cy="82" r="5" fill="#0b0e14"/>' +
+      '<circle cx="16" cy="48" r="5" fill="#0b0e14"/><circle cx="80" cy="48" r="5" fill="#0b0e14"/>' +
+      '<polygon points="48,11 50.5,15 45.5,15" fill="currentColor" stroke="none"/>' +
+      '<rect x="45.5" y="79.5" width="5" height="5" rx="1"/>' +
+      '<circle cx="16" cy="48" r="2" fill="currentColor" stroke="none"/>' +
+      '<path d="M77 46 h6 v4 h-6 z"/></svg>';
 
     function nexusShowLogin(onReady) {
       if (document.getElementById('nexus-login')) return;
       nexusAuthCSS();
       var ov = document.createElement('div');
       ov.id = 'nexus-login';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(60% 50% at 50% -10%,rgba(102,192,244,.13),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
       ov.innerHTML =
-        '<div class="na-wrap">' +
-        '<div class="na-hero"><div class="na-logo">NexusLib</div></div>' +
+        '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
+        '<button class="na-lang" id="na-lang">' + (NEXUS_LANG === 'en' ? 'ES' : 'EN') + '</button>' +
+        '<div class="na-page">' +
+        '<div class="na-hero">' + NEXUS_EMBLEM_SVG + '<div class="na-logo">Nexus<b>Lib</b></div>' +
+        '<div class="na-tagline">' + t('land.tagline') + '</div></div>' +
         '<div class="na-card">' +
         '<div class="na-tabs">' +
+        '<div class="na-tab-ind"></div>' +
         '<button class="na-tab active" data-na="login">' + t('auth.login') + '</button>' +
         '<button class="na-tab" data-na="signup">' + t('auth.signup') + '</button>' +
         '<button class="na-tab" data-na="recover">' + t('auth.recover') + '</button>' +
@@ -2546,6 +2595,12 @@
         '</div>' +
         '<div class="na-msg" id="na-msg"></div>' +
         '</div>' +
+        '<div class="na-features">' +
+        '<div class="na-fcard" style="--i:0"><div class="fi"><svg class="ico ico-sm"><use href="#i-users"/></svg></div><div class="na-ft">' + t('land.f1t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:1"><div class="fi"><svg class="ico ico-sm"><use href="#i-star"/></svg></div><div class="na-ft">' + t('land.f2t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:2"><div class="fi"><svg class="ico ico-sm"><use href="#i-trophy"/></svg></div><div class="na-ft">' + t('land.f3t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:3"><div class="fi"><svg class="ico ico-sm"><use href="#i-download"/></svg></div><div class="na-ft">' + t('land.f4t') + '</div></div>' +
+        '</div>' +
         '<div class="na-feats">' +
         '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-gamepad"/></svg> ' + t('cat.Juegos') + '</span>' +
         '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-film"/></svg> ' + t('cat.Peliculas_Series') + '</span>' +
@@ -2555,22 +2610,34 @@
         '</div>' +
         '</div>';
       document.body.appendChild(ov);
+      ov.querySelector('#na-lang').onclick = function() { cambiarIdioma(); };
 
       var msg = ov.querySelector('#na-msg');
-      function setMsg(t, ok) { msg.textContent = t || ''; msg.style.color = ok ? 'var(--positive)' : 'var(--danger-text)'; }
+      var card = ov.querySelector('.na-card');
+      var tabInd = ov.querySelector('.na-tab-ind');
+      var naOrder = { login: 0, signup: 1, recover: 2 };
+      function setMsg(t, ok) {
+        msg.textContent = t || ''; msg.style.color = ok ? 'var(--positive)' : 'var(--danger-text)';
+        if (t && !ok) { card.classList.remove('na-shake'); void card.offsetWidth; card.classList.add('na-shake'); }
+      }
       function val(id) { return ov.querySelector(id).value.trim(); }
 
       ov.querySelectorAll('.na-tab').forEach(function(tab) {
         tab.onclick = function() {
           ov.querySelectorAll('.na-tab').forEach(function(t) { t.classList.toggle('active', t === tab); });
+          tabInd.style.transform = 'translateX(' + (naOrder[tab.dataset.na] * 100) + '%)';
           ['login', 'signup', 'recover'].forEach(function(k) {
-            ov.querySelector('#na-pane-' + k).style.display = (tab.dataset.na === k) ? 'block' : 'none';
+            var p = ov.querySelector('#na-pane-' + k);
+            p.style.display = (tab.dataset.na === k) ? 'block' : 'none';
+            if (tab.dataset.na === k) { p.classList.remove('na-pane'); void p.offsetWidth; p.classList.add('na-pane'); }
           });
           setMsg('');
         };
       });
 
       async function finishLogin(user) {
+        var sb = await nexusSb();
+        if (await nexusSyncLocale(sb, user)) return; // reload con idioma del perfil
         _nexusUser = user;
         ov.remove();
         if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2595,7 +2662,7 @@
         var sb = await nexusSb();
         var r = await sb.auth.signUp({
           email: email, password: pass,
-          options: { data: { display_name: name || email.split('@')[0] } }
+          options: { data: { display_name: name || email.split('@')[0], locale: NEXUS_LANG } }
         });
         if (r.error) { setMsg(r.error.message); return; }
         if (r.data.session && r.data.session.user) { await finishLogin(r.data.session.user); return; }
@@ -2623,10 +2690,17 @@
         setMsg(r.error ? r.error.message : t('auth.msg.recover'), !r.error);
       }
 
-      ov.querySelector('#na-btn-login').onclick = doLogin;
-      ov.querySelector('#na-btn-signup').onclick = doSignup;
-      ov.querySelector('#na-btn-recover').onclick = doRecover;
-      ov.querySelector('#na-btn-magic').onclick = doMagic;
+      function busy(btn, fn) {
+        return async function() {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          try { await fn(); } finally { btn.disabled = false; }
+        };
+      }
+      ov.querySelector('#na-btn-login').onclick = busy(ov.querySelector('#na-btn-login'), doLogin);
+      ov.querySelector('#na-btn-signup').onclick = busy(ov.querySelector('#na-btn-signup'), doSignup);
+      ov.querySelector('#na-btn-recover').onclick = busy(ov.querySelector('#na-btn-recover'), doRecover);
+      ov.querySelector('#na-btn-magic').onclick = busy(ov.querySelector('#na-btn-magic'), doMagic);
       ov.querySelector('#na-pass').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
       ov.querySelector('#na-spass').addEventListener('keydown', function(e) { if (e.key === 'Enter') doSignup(); });
     }
@@ -2641,9 +2715,10 @@
       nexusAuthCSS();
       var ov = document.createElement('div');
       ov.id = 'nexus-reset';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(60% 50% at 50% -10%,rgba(102,192,244,.13),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;';
       ov.innerHTML =
-        '<div class="na-wrap"><div class="na-hero"><div class="na-logo">NexusLib</div>' +
+        '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
+        '<div class="na-wrap"><div class="na-hero">' + NEXUS_EMBLEM_SVG + '<div class="na-logo">Nexus<b>Lib</b></div>' +
         '<div class="na-tag">' + t('auth.reset.title') + '</div></div>' +
         '<div class="na-card">' +
         '<input class="na-in" id="nr-pass1" type="password" placeholder="' + t('auth.reset.pass1') + '" autocomplete="new-password">' +
@@ -2653,17 +2728,22 @@
         '</div></div>';
       document.body.appendChild(ov);
       var msg = ov.querySelector('#nr-msg');
-      ov.querySelector('#nr-btn').onclick = async function() {
-        var p1 = ov.querySelector('#nr-pass1').value, p2 = ov.querySelector('#nr-pass2').value;
-        msg.textContent = ''; msg.style.color = 'var(--danger-text)';
-        if (p1.length < 6) { msg.textContent = t('auth.err.min6'); return; }
-        if (p1 !== p2) { msg.textContent = t('auth.err.mismatch'); return; }
-        var sb = await nexusSb();
-        var r = await sb.auth.updateUser({ password: p1 });
-        if (r.error) { msg.textContent = r.error.message; return; }
-        history.replaceState(null, '', window.location.pathname);
-        ov.remove();
-        if (onDone) onDone();
+      var nrBtn = ov.querySelector('#nr-btn');
+      nrBtn.onclick = async function() {
+        if (nrBtn.disabled) return;
+        nrBtn.disabled = true;
+        try {
+          var p1 = ov.querySelector('#nr-pass1').value, p2 = ov.querySelector('#nr-pass2').value;
+          msg.textContent = ''; msg.style.color = 'var(--danger-text)';
+          if (p1.length < 6) { msg.textContent = t('auth.err.min6'); return; }
+          if (p1 !== p2) { msg.textContent = t('auth.err.mismatch'); return; }
+          var sb = await nexusSb();
+          var r = await sb.auth.updateUser({ password: p1 });
+          if (r.error) { msg.textContent = r.error.message; return; }
+          history.replaceState(null, '', window.location.pathname);
+          ov.remove();
+          if (onDone) onDone();
+        } finally { nrBtn.disabled = false; }
       };
     }
 
@@ -2710,13 +2790,15 @@
           return;
         }
         if (s.data && s.data.session) {
+          if (await nexusSyncLocale(sb, s.data.session.user)) return;
           _nexusUser = s.data.session.user;
           boot();
         } else {
           nexusShowLogin(boot);
           // race: magic link / session que llega despues del primer getSession
-          sb.auth.onAuthStateChange(function(ev, sess) {
+          sb.auth.onAuthStateChange(async function(ev, sess) {
             if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && sess && sess.session) {
+              if (await nexusSyncLocale(sb, sess.session.user)) return;
               _nexusUser = sess.session.user;
               var ov = document.getElementById('nexus-login');
               if (ov) ov.remove();
@@ -3616,6 +3698,11 @@
         'auth.reset.title': 'Elige tu nueva contraseña', 'auth.reset.pass1': 'Nueva contraseña (mín. 6)',
         'auth.reset.pass2': 'Repite la contraseña', 'auth.reset.save': 'Guardar y entrar',
         'auth.err.min6': 'Mínimo 6 caracteres.', 'auth.err.mismatch': 'Las contraseñas no coinciden.',
+        'land.tagline': 'Entretenimiento <b>compartido</b>',
+        'land.f1t': 'Zona de Coincidencia', 'land.f1d': 'Une tu biblioteca con la de otra persona y mira al instante qué ver, jugar o leer juntos.',
+        'land.f2t': 'Catálogo Todo en Uno', 'land.f2d': 'Juegos, pelis, series, libros y manga en un solo lugar rapidísimo.',
+        'land.f3t': 'Progreso y Estadísticas', 'land.f3d': 'Capítulos, horas jugadas y temporadas terminadas, sin fricción.',
+        'land.f4t': 'PWA 100% Offline', 'land.f4d': 'Instálala en tu pantalla de inicio. Funciona perfecto sin conexión.',
         'modal.papelera': 'Papelera de Reciclaje', 'modal.match': 'Match de Pareja', 'modal.vinculos': 'Vínculos',
         'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
@@ -3749,6 +3836,11 @@
         'auth.reset.title': 'Choose your new password', 'auth.reset.pass1': 'New password (min. 6)',
         'auth.reset.pass2': 'Repeat password', 'auth.reset.save': 'Save & log in',
         'auth.err.min6': 'Minimum 6 characters.', 'auth.err.mismatch': "Passwords don't match.",
+        'land.tagline': 'Entertainment, <b>shared</b>',
+        'land.f1t': 'Shared Match Zone', 'land.f1d': 'Merge your library with someone else and instantly see what to watch, play, or read together.',
+        'land.f2t': 'All-in-One Catalog', 'land.f2d': 'Games, movies, series, books and manga in one lightning-fast place.',
+        'land.f3t': 'Progress & Stats', 'land.f3d': 'Chapters, hours played and finished seasons, friction-free.',
+        'land.f4t': 'Offline-First PWA', 'land.f4d': 'Install it on your home screen. Works perfectly with zero signal.',
         'modal.papelera': 'Trash', 'modal.match': "Couple's Match", 'modal.vinculos': 'Links',
         'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
@@ -3930,7 +4022,34 @@
     function cambiarIdioma() {
       NEXUS_LANG = NEXUS_LANG === 'en' ? 'es' : 'en';
       try { localStorage.setItem('nexus_lang', NEXUS_LANG); } catch (e) {}
+      try {
+        nexusSb().then(function(sb) {
+          return sb.auth.getUser().then(function(r) {
+            if (r.data && r.data.user) return sb.from('profiles').update({ locale: NEXUS_LANG }).eq('id', r.data.user.id);
+          });
+        }).catch(function() {});
+      } catch (e) {}
       location.reload();
+    }
+
+    // Sincroniza idioma: profiles.locale es la fuente de verdad (cross-device).
+    // Devuelve true si disparó reload (el caller debe abortar el boot).
+    async function nexusSyncLocale(sb, user) {
+      try {
+        var r = await sb.from('profiles').select('locale').eq('id', user.id).maybeSingle();
+        var pl = r.data && r.data.locale;
+        if (pl === 'es' || pl === 'en') {
+          if (pl !== NEXUS_LANG) {
+            NEXUS_LANG = pl;
+            try { localStorage.setItem('nexus_lang', pl); } catch (e) {}
+            location.reload();
+            return true;
+          }
+        } else {
+          await sb.from('profiles').update({ locale: NEXUS_LANG }).eq('id', user.id);
+        }
+      } catch (e) {}
+      return false;
     }
     function applyStaticI18nTitles() {
       document.querySelectorAll('[data-i18n-title]').forEach(function(el) { el.setAttribute('title', t(el.getAttribute('data-i18n-title'))); });
