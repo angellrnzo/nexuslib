@@ -768,6 +768,9 @@
       border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent);
     }
     #grid.poster-mode .img-container { aspect-ratio: 2 / 3; }
+    /* coleccionables: arte mixto (cartas verticales, cajas LEGO cuadradas,
+       portadas horizontales) — contain muestra la imagen completa */
+    #grid.cat-coleccionables .img-container img { object-fit: contain; }
     .img-container img { width: 100%; height: 100%; object-fit: cover; display: block; background-color: var(--bg); transition: transform var(--t-slow) var(--ease-out); }
 
     .top-badge {
@@ -1036,6 +1039,28 @@
       object-position: center top;
     }
     .modal-header-grid.poster .modal-header-info {
+      grid-area: body;
+      min-width: 0;
+    }
+    /* coleccionables: arte de orientación mixta — contain nunca recorta;
+       columna algo más ancha que poster porque la imagen ES el contenido */
+    .modal-header-grid.collectibles {
+      display: grid;
+      grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+      grid-template-areas: "media body";
+      align-items: start;
+      gap: 16px;
+    }
+    .modal-header-grid.collectibles .modal-img {
+      grid-area: media;
+      width: 100%;
+      max-width: 220px;
+      margin: 0;
+      aspect-ratio: 2 / 3;
+      object-fit: contain;
+      object-position: center;
+    }
+    .modal-header-grid.collectibles .modal-header-info {
       grid-area: body;
       min-width: 0;
     }
@@ -1923,6 +1948,22 @@
       .modal-header-grid.poster .modal-header-info {
         grid-area: body;
         padding-right: 0;
+      }
+      .modal-header-grid.collectibles {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        grid-template-areas: "media" "body";
+        gap: 12px;
+      }
+      .modal-header-grid.collectibles .modal-img {
+        grid-area: media;
+        width: 100%;
+        max-width: 210px;
+        margin: 0 auto;
+      }
+      .modal-header-grid.collectibles .modal-header-info {
+        grid-area: body;
       }
       .modal-header-grid.poster .modal-title { padding-right: 0; justify-content: flex-start; font-size: 17px; }
       .modal-header-grid.poster .version-badges { justify-content: flex-start; }
@@ -3278,29 +3319,38 @@
     }
 
     // vínculos aceptados cacheados — el color de cada persona se deriva
-    // del link_type (pareja/familia/amigo/custom), no de la paleta posicional
+    // del vínculo + género (ver nexusPersonaColorFor)
     var _vinculosLinks = [];
-    function nexusLinkColorFor(key) {
+    // color de persona: perfil principal y pareja aceptada toman color por
+    // genero (hombre azul / mujer rojo); el resto siempre verde
+    var PERSONA_GENDER_COLORS = { m: '#66c0f4', f: '#ff8fa3' };
+    function nexusPersonaGender(p) {
+      return String((p && (p.gender || p.sexo)) || NEXUS_PROF_GENDER[p && p.key] || 'u').toLowerCase();
+    }
+    function nexusPersonaIsPareja(key) {
       var k = String(key || '').toLowerCase();
       for (var i = 0; i < _vinculosLinks.length; i++) {
         var x = _vinculosLinks[i];
-        if (!x || x.status !== 'accepted') continue;
+        if (!x || x.status !== 'accepted' || x.link_type !== 'pareja') continue;
         var o = x.other || {};
         var names = [o.username, o.display_name, x.link_label]
           .filter(Boolean).map(function(s) { return String(s).toLowerCase(); });
-        if (names.indexOf(k) !== -1) {
-          var c = VINCULOS_BADGE_COLORS[x.link_type];
-          if (c) return c.bg;
-        }
+        if (names.indexOf(k) !== -1) return true;
       }
-      return null;
+      return false;
+    }
+    function nexusPersonaColorFor(p) {
+      var yo = String(nexusPersona() || '').toLowerCase();
+      var isCore = p && (p.key === yo || nexusPersonaIsPareja(p.key));
+      if (!isCore) return PERSONA_DEFAULT_COLOR;
+      return PERSONA_GENDER_COLORS[nexusPersonaGender(p)] || PERSONA_DEFAULT_COLOR;
     }
     function nexusRecolorPersonasByLink() {
       if (!(_personas || []).length) return;
       var changed = false;
       _personas.forEach(function(p) {
-        var lc = nexusLinkColorFor(p.key);
-        if (lc && p.color !== lc) { p.color = lc; changed = true; }
+        var nc = nexusPersonaColorFor(p);
+        if (p.color !== nc) { p.color = nc; changed = true; }
       });
       if (!changed) return;
       nexusRenderFilterPersonas();
@@ -4378,6 +4428,7 @@
         return { suffix: suf, key: suf.toLowerCase(), color: PERSONA_DEFAULT_COLOR,
                  label: nexusPersonaDisplay(labels[suf]) || suf.toLowerCase() };
       });
+      nexusRecolorPersonasByLink();
     }
 
     // handle visible de persona: siempre con inicial minúscula (norma username)
@@ -4421,7 +4472,7 @@
     // cuando el registro guarde sexo (muchos usuarios)
     var NEXUS_PROF_GENDER = { angellrnzo: 'm', talbetancourt: 'f' };
     function nexusProfGenderId(p) {
-      var g = (p && (p.gender || p.sexo)) || NEXUS_PROF_GENDER[p && p.key] || 'u';
+      var g = nexusPersonaGender(p);
       return g === 'f' ? 'i-prof-female' : (g === 'm' ? 'i-prof-male' : 'i-user');
     }
     function nexusProfIcon(p, cls) {
@@ -4943,7 +4994,7 @@
       Peliculas_Series: { label: 'Cine y Series', icon: 'i-film', searchPlaceholder: 'Filtrar películas, series y animes...', addPlaceholder: 'Buscar película, serie o URL...', poster: true },
       Libros: { label: 'Libros', icon: 'i-book', searchPlaceholder: 'Filtrar libros por título, autor o género...', addPlaceholder: 'Buscar libro, autor o ISBN...', poster: true },
       Mangas: { label: 'Mangas', icon: 'i-manga', searchPlaceholder: 'Filtrar mangas por título, mangaka o género...', addPlaceholder: 'Buscar manga o URL...', poster: true },
-      Coleccionables: { label: 'Coleccionables', icon: 'i-star', searchPlaceholder: '', addPlaceholder: '', poster: false },
+      Coleccionables: { label: 'Coleccionables', icon: 'i-star', searchPlaceholder: '', addPlaceholder: '', poster: true },
       Estadisticas: { label: 'Perfil', icon: 'i-user', searchPlaceholder: '', addPlaceholder: '', poster: false }
     };
 
@@ -5264,6 +5315,7 @@
       if (btnManual) btnManual.style.display = (cat === 'Coleccionables') ? 'inline-flex' : 'none';
 
       grid.classList.toggle('poster-mode', cfg.poster);
+      grid.classList.toggle('cat-coleccionables', cat === 'Coleccionables');
       if (window._pendingGridDir) {
         grid.classList.remove('grid-in-next', 'grid-in-prev');
         void grid.offsetWidth;
@@ -6170,7 +6222,7 @@
       detenerTrailer();
 
       var headerGrid = document.getElementById('m-header-grid');
-      headerGrid.className = 'modal-header-grid ' + (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape');
+      headerGrid.className = 'modal-header-grid ' + (currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape'));
 
       var mImg = document.getElementById('m-img');
       mImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
