@@ -251,8 +251,9 @@ Steam Reviews breakdown (Phase 3.5 item 5): fetched on modal open, never at cata
   texto libre al pie (`ed-custom`) para ediciones fuera de OL.
 - Valor almacenado = label legible (`Título · Traductores · Año`, vía `edLabel()`); el toggle apaga el estado si se vuelve a clicar (`edition = null`).
 - Funciones: `nexusFetchMyEdition()` (select edition), `nexusSetMyEdition()` (upsert vía `nexusTrackingUpsert`), `nexusRenderEditionMine()` (estado ★ + handlers).
-- **Pendiente (Phase 5A synergy):** `edition` aún no es campo de la visibility matrix — `get_items_merged` debe emitir `edicion{Persona}` y la matriz debe exponerlo cuando se implemente
-  (ver línea ~703).
+- **Synergy con Phase 5A — IMPLEMENTADA** (`10_edition_visibility.sql`, standby 2026-11-29): `edition` es campo de la visibility matrix (`default_visibility` = false en todas partes,
+  opt-in por vínculo desde el editor de vínculos — `vf.edition` ES/EN). `get_items_merged` emite `edicion{Sufijo}` (propio siempre; vinculado solo si `can_see` + matrix on).
+  `v_cross_library_matches` gana `owner_edition` con el mismo gate. Front: el panel de ediciones muestra "Edición de {nombre}: {label}" para vinculados visibles.
 - Community "best translation" ratings → out of scope (would need per-edition social layer; revisit only if editions get heavy use).
 
 ---
@@ -702,8 +703,7 @@ E2E (ambos sufijos, privacidad, is_private). Aplicado en principal + standby.
 Schema ya cubre casi todo lo que Phase 3+ necesita — **no hay SQL nuevo urgente**:
 
 - `mods` tabla + RLS + `mod_source` enum: listos para Mods Tracker (solo Edge Function + UI).
-- `user_media_tracking.edition text`: existe ("mi edición" libros). **Pendiente menor:** cuando se implemente Book Editions Half B, `get_items_merged` debe emitir `edicion{Persona}` para
-  mostrarla/compartirla — delta SQL chico en `05_phase5h` o archivo `06_` nuevo.
+- `user_media_tracking.edition text`: existe ("mi edición" libros). `get_items_merged` ya emite `edicion{Sufijo}` — ver `10_edition_visibility.sql` (Half B completo).
 - `item_touches`: lista para Phase 5D social layer.
 - Game Update History / Steam Reviews / Book Editions Half A: lazy-fetch, cero storage.
 - Visibilidad: la matriz `visibility` ya incluye campo `mods` por defecto en todas las categorías.

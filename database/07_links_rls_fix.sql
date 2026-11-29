@@ -20,6 +20,9 @@
 begin;
 
 drop policy if exists "links_owner" on public.library_links;
+drop policy if exists "links_select" on public.library_links;
+drop policy if exists "links_update" on public.library_links;
+drop policy if exists "links_delete" on public.library_links;
 
 create policy "links_select" on public.library_links
   for select using (

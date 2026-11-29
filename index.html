@@ -1127,6 +1127,8 @@
     .ed-mine { margin-top: 5px; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(255,215,0,0.35); background: transparent; color: var(--gold); font-size: 10px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); }
     .ed-mine:hover { background: rgba(255,215,0,0.10); }
     .ed-mine.on { background: rgba(255,215,0,0.16); border-color: var(--gold); box-shadow: 0 0 8px rgba(255,215,0,0.25); }
+    .ed-partner { padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 11px; color: var(--muted); }
+    .ed-partner b { color: var(--text); font-weight: 600; }
     .ed-custom { display: flex; gap: 6px; margin-top: 10px; }
     .ed-custom input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(11,14,20,0.6); color: var(--text); font-size: 12px; font-family: inherit; }
     .ed-custom input:focus { outline: none; border-color: #d9c2ff; }
@@ -3109,7 +3111,7 @@
     ];
     var VINCULOS_FIELDS = [
       ['status', 'vf.status'], ['rating', 'vf.rating'], ['wishlist', 'vf.wishlist'],
-      ['progress', 'vf.progress'], ['notes', 'vf.notes']
+      ['progress', 'vf.progress'], ['notes', 'vf.notes'], ['edition', 'vf.edition']
     ];
 
     function visSel(pid) {
@@ -3768,7 +3770,7 @@
         'vinc.sentok': 'Solicitud enviada.', 'vinc.user': 'Usuario', 'vinc.visib': 'Visibilidad',
         'vinc.item': 'Item', 'vinc.someone': 'alguien', 'vinc.inprofile': 'Añadir vínculo',
         'lt.pareja': 'Pareja', 'lt.familia': 'Familia', 'lt.amigo': 'Amigo', 'lt.custom': 'Personalizado',
-        'vf.status': 'Estado', 'vf.rating': 'Valoración', 'vf.wishlist': 'Deseado', 'vf.progress': 'Progreso', 'vf.notes': 'Notas',
+        'vf.status': 'Estado', 'vf.rating': 'Valoración', 'vf.wishlist': 'Deseado', 'vf.progress': 'Progreso', 'vf.notes': 'Notas', 'vf.edition': 'Edición',
         'vis.none': 'Sin vínculo activo.', 'vis.dir': 'Dirección', 'vis.cat': 'Categoría',
         'vis.you_to': 'Yo → {n}', 'vis.them_to': '{n} → yo',
         'vis.fields': 'Campos visibles', 'vis.you': 'lo que tú compartes', 'vis.them': 'lo que te comparte',
@@ -3907,7 +3909,7 @@
         'vinc.sentok': 'Request sent.', 'vinc.user': 'User', 'vinc.visib': 'Visibility',
         'vinc.item': 'Item', 'vinc.someone': 'someone', 'vinc.inprofile': 'Add link',
         'lt.pareja': 'Partner', 'lt.familia': 'Family', 'lt.amigo': 'Friend', 'lt.custom': 'Custom',
-        'vf.status': 'Status', 'vf.rating': 'Rating', 'vf.wishlist': 'Wishlist', 'vf.progress': 'Progress', 'vf.notes': 'Notes',
+        'vf.status': 'Status', 'vf.rating': 'Rating', 'vf.wishlist': 'Wishlist', 'vf.progress': 'Progress', 'vf.notes': 'Notes', 'vf.edition': 'Edition',
         'vis.none': 'No active link.', 'vis.dir': 'Direction', 'vis.cat': 'Category',
         'vis.you_to': 'Me → {n}', 'vis.them_to': '{n} → me',
         'vis.fields': 'Visible fields', 'vis.you': 'what you share', 'vis.them': 'what they share',
@@ -6518,7 +6520,16 @@
         _editionsLoaded = true;
         if (!editions.length) { box.innerHTML = '<div class="upd-empty">' + escaparHTML((r.data && r.data.error) || t('ed.none')) + '</div>'; return; }
         var myEdition = it ? await nexusFetchMyEdition(currentCategory, it.id) : null;
-        box.innerHTML = editions.map(function(e) {
+        // ediciones de vinculados visibles via matriz (edicion{Suf} del merge)
+        var pedHtml = '';
+        if (it) {
+          nexusItemPersonas(it).forEach(function(p) {
+            if (p.mine) return;
+            var v = it['edicion' + p.suffix];
+            if (v) pedHtml += '<div class="ed-partner"><b>' + escaparHTML(nexusPersonaLabel(it, p.suffix)) + ':</b> ' + escaparHTML(v) + '</div>';
+          });
+        }
+        box.innerHTML = pedHtml + editions.map(function(e) {
           var meta = [];
           if (e.translators && e.translators.length) meta.push(t('ed.transl') + e.translators.join(', '));
           if (e.publishers && e.publishers.length) meta.push(e.publishers[0]);
