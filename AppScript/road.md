@@ -759,7 +759,7 @@ re-auditar el shell — solo lo listado aquí.
 - [ ] **Error logging/monitoring** — Supabase logs + Edge Function logging; decidir si se añade beacon de errores del cliente.
 - [ ] **Backups DB** — Sheet semanal ya existe; en Supabase configurar backups del proyecto (free tier: daily; evaluar PITR si se paga).
 - [ ] **Cookies/consentimiento** — revisar qué cookies deja Supabase Auth; banner solo si se añade analytics o se abre a más usuarios.
-- [ ] **Email templates custom** — Supabase ahora exige SMTP propio para editar templates (bloqueado con mailer default). Templates HTML listos en `supabase/email-templates/` (confirm-signup, magic-link, reset-password, email-change — branding NexusLib ES/EN). Falta: SMTP dedicado (Brevo u otro, NO Gmail personal) → pegar templates en dashboard prod + standby → tanda de prueba. Umami analytics ya conectado (sin cookies).
+- [ ] **Email templates custom** — ✅ **RESUELTO 2026-11-29 (prod)**: SMTP Gmail dedicado (`nexuslib.noreply@gmail.com`, app password) configurado en Supabase tras descartar Brevo (pide teléfono, Venezuela no disponible) → templates HTML de `supabase/email-templates/` aplicados vía Management API (`mailer_templates_*_content`) → tanda de prueba enviada y verificada (magic link con diseño NexusLib OK). **Pendiente:** replicar SMTP+templates en standby (`uxixiwrvobkulkjkicjm`); fix del bug PKCE del reset (template recovery con `{{ .TokenHash }}` + `verifyOtp` en front — el link actual entra sin pedir clave). Umami analytics ya conectado (sin cookies). `rate_limit_email_sent` quedó en 30.
 
 ### 🔶 Phase 5/5E — antes de abrir a terceros
 
