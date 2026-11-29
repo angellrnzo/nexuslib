@@ -1391,6 +1391,11 @@
     /* custom-selects dentro de modal-collectible-manual: liberar overflow para menú */
     #modal-collectible-manual .modal-content.cs-open { overflow: visible; }
     #modal-collectible-manual .custom-select-menu { z-index: 200; }
+    /* close button del modal coleccionable: posición fija arriba-derecha */
+    #modal-collectible-manual .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      margin-left: 0; margin-bottom: 0;
+    }
     body.offline .player-details .custom-select-trigger { pointer-events: none; opacity: 0.45; }
 
     /* ---- selector de persona (>=2): tabs enriquecidos dentro de una card ----
