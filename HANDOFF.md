@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `1c3120e` (main/beta sincronizadas, web launch cerrado).
+Estado actual para la próxima sesión. Último commit: `1154ff8` en `beta` (landing redesign, locale por usuario, pg_cron TTL, Book Editions Half B, selector de entorno — ver "Pendiente de deploy").
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -16,6 +16,19 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 - **Las pruebas que toquen la base de datos se hacen contra el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`).
 - **Deploy:** lo hecho en beta se replica a prod (`vkmgnwnlceycauleluwl` + rama `main`) de forma que **nada rompa el funcionamiento de main** — prod solo recibe cambios ya validados en standby.
 - **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
+
+## Pendiente de deploy (beta → main + prod) — revisar al promover
+
+Commits en `beta` aún no en `main` (`3b74dda`, `1154ff8` y anteriores de la tanda):
+
+- **Landing/auth redesign + landing bilingüe** (`6f04f45`, `5082b77`): overlay rediseñado, chips ES/EN, selector de idioma pre-login, emblema SVG inline.
+- **Locale por usuario** (`6f04f45` + `database/08_profile_locale.sql`): signup manda `locale` en metadata; `handle_new_user` lo persiste en `profiles.locale`. **Deploy DB:** aplicar `08_profile_locale.sql` en prod (ya está en standby). Sin él, el front funciona igual pero no persiste el idioma del registro.
+- **pg_cron TTL refresh** (`cfa3851`): `catalog-ttl-refresh` Edge Function + `09_ttl_refresh_cron.sql` + vault secrets. **Deploy:** redeploy function a prod, `supabase secrets set` del cron secret en prod, aplicar SQL + vault en prod. Secret en `_local/ttl_cron_secret.txt`.
+- **Book Editions Half B** (`3b74dda`): "mi edición" en `user_media_tracking.edition` (columna ya existía, sin migración).
+- **Selector de entorno** (`1154ff8`): `?env=standby` solo funciona en localhost (hostname check); en GitHub Pages siempre prod. Las publishable keys de ambos proyectos van en el bundle — es el mismo modelo que ya tenía prod (RLS protege).
+- **Cuenta de prueba standby:** `devin-test@nexuslib.dev` / `TestNexus2026!` (creada vía admin API; la del prod es `devin-test@nexuslib.dev` con otro id — NO borrar ninguna, las usan las pruebas E2E). Guardar también en `TEST_ACCOUNT.txt` si se quiere trazabilidad.
+- **Datos de prueba en standby:** `user_media_tracking.edition` de Анна Каренина tiene "Test Edition" — inocuo, es espejo de pruebas.
+
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
 hermana `master_nexuslib/_local/` (los scripts `database/*.py` la
