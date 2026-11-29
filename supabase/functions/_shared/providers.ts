@@ -363,6 +363,8 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
   const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
   const DISCOGS_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
+  const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
+  const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
   const results: SearchResult[] = [];
 
   // Rebrickable
@@ -470,11 +472,28 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
     } catch (e) { /* ignore */ }
   }
 
-  // Discogs — vinilos (token)
-  if (DISCOGS_TOKEN) {
+  // Discogs — vinilos (OAuth 1.0a)
+  const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
+  const DISCOGS_SECRET = (Deno.env.get('DISCOGS_CONSUMER_SECRET') || '').trim();
+  if (DISCOGS_KEY && DISCOGS_SECRET) {
     try {
-      const res = await fetch(`https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`, {
-        headers: { 'Authorization': `Discogs token=${DISCOGS_TOKEN}`, 'Accept': 'application/json' }
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const nonce = crypto.randomUUID();
+      const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`;
+      const params = {
+        oauth_consumer_key: DISCOGS_KEY,
+        oauth_nonce: nonce,
+        oauth_signature_method: 'PLAINTEXT',
+        oauth_signature: `${DISCOGS_SECRET}&`,
+        oauth_timestamp: timestamp,
+        oauth_version: '1.0'
+      };
+      const authHeader = Object.entries(params)
+        .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
+        .join(', ');
+
+      const res = await fetch(url, {
+        headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
       });
       if (res.ok) {
         const data = await res.json();
@@ -484,6 +503,30 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
             titulo: r.title,
             subtitulo: `Discogs · ${(r.format || [])[0] || 'release'}`,
             portada: r.cover_image || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // Vendor Tools — Funko Pop (key + secret)
+  if (VT_KEY && VT_SECRET) {
+    try {
+      const res = await fetch(`https://api.vendortools.net/v1/funko-pop/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Funko Pop · ${c.attributes?.series || c.expansion?.name || ''}`,
+            portada: c.images?.[0]?.large || c.images?.[0]?.medium || ''
           });
         }
       }
@@ -1259,10 +1302,28 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   }
 
   if (provider === 'discogs') {
-    const DG_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
-    if (!DG_TOKEN) return null;
-    const res = await fetch(`https://api.discogs.com/releases/${encodeURIComponent(extId)}`, {
-      headers: { 'Authorization': `Discogs token=${DG_TOKEN}`, 'Accept': 'application/json' }
+    const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
+    const DISCOGS_SECRET = (Deno.env.get('DISCOGS_CONSUMER_SECRET') || '').trim();
+    if (!DISCOGS_KEY || !DISCOGS_SECRET) return null;
+
+    // OAuth 1.0a signature simple para Discogs
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const nonce = crypto.randomUUID();
+    const url = `https://api.discogs.com/releases/${encodeURIComponent(extId)}`;
+    const params = {
+      oauth_consumer_key: DISCOGS_KEY,
+      oauth_nonce: nonce,
+      oauth_signature_method: 'PLAINTEXT',
+      oauth_signature: `${DISCOGS_SECRET}&`,
+      oauth_timestamp: timestamp,
+      oauth_version: '1.0'
+    };
+    const authHeader = Object.entries(params)
+      .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
+      .join(', ');
+
+    const res = await fetch(url, {
+      headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
     });
     if (!res.ok) return null;
     const r: any = await res.json();
@@ -1277,6 +1338,31 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     };
   }
   
+  if (provider === 'vendortools') {
+    const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
+    const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
+    if (!VT_KEY || !VT_SECRET) return null;
+    const res = await fetch(`https://api.vendortools.net/v1/funko-pop/cards/${encodeURIComponent(extId)}`, {
+      headers: {
+        'X-Vendor-Tools-Key': VT_KEY,
+        'X-Vendor-Tools-Secret': VT_SECRET,
+        'Accept': 'application/json'
+      }
+    });
+    if (!res.ok) return null;
+    const r: any = (await res.json())?.data;
+    if (!r) return null;
+    return {
+      id: `vendortools-${extId}`,
+      titulo: r.name,
+      subtitulo: `Funko Pop · ${r.attributes?.series || r.expansion?.name || ''}`,
+      portada: r.images?.[0]?.large || r.images?.[0]?.medium || null,
+      subtype: 'funko',
+      year: r.releaseDate ? Number(String(r.releaseDate).slice(0, 4)) : undefined,
+      theme: r.attributes?.series || r.expansion?.name
+    };
+  }
+
   // Manual: no hay metadata externa
   return null;
 }
