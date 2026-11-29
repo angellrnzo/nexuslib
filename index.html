@@ -3345,6 +3345,15 @@
       if (!isCore) return PERSONA_DEFAULT_COLOR;
       return PERSONA_GENDER_COLORS[nexusPersonaGender(p)] || PERSONA_DEFAULT_COLOR;
     }
+    // orden de personas: yo -> pareja -> resto (para barras/pills)
+    function nexusPersonasOrdered() {
+      var yo = String(nexusPersona() || '').toLowerCase();
+      return (_personas || []).slice().sort(function(a, b) {
+        var ra = a.key === yo ? 0 : (nexusPersonaIsPareja(a.key) ? 1 : 2);
+        var rb = b.key === yo ? 0 : (nexusPersonaIsPareja(b.key) ? 1 : 2);
+        return ra - rb;
+      });
+    }
     function nexusRecolorPersonasByLink() {
       if (!(_personas || []).length) return;
       var changed = false;
@@ -5751,7 +5760,7 @@
       if (!total) { bar.style.display = 'none'; return; }
       var lista = itemsByCategory[currentCategory] || [];
       var pills = '';
-      (_personas || []).forEach(function(p) {
+      nexusPersonasOrdered().forEach(function(p) {
         var cN = lista.filter(function(x) {
           return x['estado' + p.suffix] === 'Completado' && x['visible' + p.suffix] !== false;
         }).length;
