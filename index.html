@@ -1554,6 +1554,14 @@
     .stars { display: flex; gap: 3px; cursor: pointer; justify-content: center; padding-bottom: 8px; }
     .star { font-size: 20px; color: #333; user-select: none; }
     .star.active { color: var(--gold); }
+    .star-clear {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      padding: 4px 6px; border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+    }
+    .star-clear:hover { color: var(--mods-text); background: color-mix(in srgb, var(--mods) 15%, transparent); }
+    .star-clear:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--mods); }
 
     .player-note {
       width: 100%; max-width: 100%; min-height: 48px; padding: 8px; border-radius: 8px;
@@ -1624,6 +1632,7 @@
     .mods-accordion.open .mods-count { color: var(--mods-text); }
     .mods-chev { transition: transform var(--t-base) var(--ease-out); flex-shrink: 0; }
     .mods-accordion.open .mods-chev { transform: rotate(180deg); }
+    .mods-accordion.mods-busy > #btn-mods .mods-chev { transform: rotate(180deg); }
 
     /* panel: grid-rows 0fr->1fr (sin saltos) + inner clip/scroll */
     .mods-panel {
@@ -5894,15 +5903,42 @@
     async function toggleModsPanel() {
       if (!NEXUS_MODE || currentCategory !== 'Juegos') return;
       var acc = document.getElementById('mods-accordion');
-      var showing = !acc.classList.contains('open');
-      acc.classList.toggle('open', showing);
-      if (showing) {
-        acc._modsOpenT = Date.now();
+      if (!acc.classList.contains('open')) {
+        if (acc.classList.contains('mods-busy')) return;
         var inner = acc.querySelector('.mods-panel-inner');
         if (inner) inner.scrollTop = 0;
         modsSwitchTab('list');
-        await nexusLoadMods();
+        // espera la respuesta antes de abrir: si el fetch es rapido el panel
+        // abre directo al estado final (sin skeleton ni compactacion);
+        // si tarda >300ms abre con skeleton como feedback
+        var openedByUs = false;
+        var openNow = function() {
+          if (openedByUs || acc.classList.contains('open')) return;
+          openedByUs = true;
+          acc._modsOpenT = Date.now();
+          acc.classList.add('open');
+        };
+        var slowTimer = setTimeout(openNow, 300);
+        acc.classList.add('mods-busy');
+        try {
+          var cached = _modsCtx && _modsCtx.cat === currentCategory
+            && String(_modsCtx.extId) === String(currentItemId) && _modsCtx.loaded;
+          if (cached) {
+            nexusRenderMods();
+            nexusRenderModsSearch();
+            openNow();
+            await nexusLoadMods(true);
+          } else {
+            await nexusLoadMods();
+          }
+        } finally {
+          clearTimeout(slowTimer);
+          acc.classList.remove('mods-busy');
+          openNow();
+        }
+        return;
       }
+      acc.classList.remove('open');
     }
 
     function modsSetLoading(on) {
@@ -5944,10 +5980,9 @@
       });
     }
 
-    async function nexusLoadMods() {
+    async function nexusLoadMods(silent) {
       var list = document.getElementById('mods-list');
-      modsSetLoading(true);
-      list.innerHTML = '';
+      if (!silent) { modsSetLoading(true); list.innerHTML = ''; }
       try {
         await nexusEnsureProfile();
         var mediaId = await nexusModsMediaId();
@@ -5959,6 +5994,7 @@
         _modsList = r.data || [];
         nexusRenderMods();
         nexusRenderModsSearch();
+        if (_modsCtx) _modsCtx.loaded = true;
         document.getElementById('mod-nombre').oninput = nexusValidarFormMods;
         document.getElementById('mod-url').oninput = nexusValidarFormMods;
         initCustomSelect('fuente-dropdown', nexusValidarFormMods);
@@ -6123,6 +6159,20 @@
         `${svgIcon('i-heart', 'ico-sm')} ${t('pa.wish')}`;
     }
 
+    function nexusStarPick(containerId, persona, idx) {
+      // clicar la misma estrella limpia la valoracion (patron allowClear de Mantine/W3C)
+      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var cur = it ? (Number(it['estrellas' + persona]) || 0) : 0;
+      var v = (idx === cur) ? 0 : idx;
+      renderEstrellas(containerId, v, persona);
+      guardarTracking(persona, v);
+    }
+
+    function limpiarEstrellasRating(containerId, persona) {
+      renderEstrellas(containerId, 0, persona);
+      guardarTracking(persona, 0);
+    }
+
     function renderEstrellas(containerId, valor, persona) {
       var c = document.getElementById(containerId);
       c.innerHTML = '';
@@ -6130,13 +6180,20 @@
         var s = document.createElement('span');
         s.className = 'star ' + (i <= valor ? 'active' : '');
         s.innerHTML = '&#9733;';
-        s.onclick = (function(idx) {
-          return function() {
-            renderEstrellas(containerId, idx, persona);
-            guardarTracking(persona, idx);
-          };
-        })(i);
+        s.dataset.act = 'nexusStarPick';
+        s.dataset.args = JSON.stringify([containerId, persona, i]);
         c.appendChild(s);
+      }
+      if (valor > 0) {
+        var clr = document.createElement('button');
+        clr.type = 'button';
+        clr.className = 'star-clear';
+        clr.title = t('tip.limpiar');
+        clr.setAttribute('aria-label', t('tip.limpiar'));
+        clr.innerHTML = svgIcon('i-x', 'ico-sm');
+        clr.dataset.act = 'limpiarEstrellasRating';
+        clr.dataset.args = JSON.stringify([containerId, persona]);
+        c.appendChild(clr);
       }
     }
 
