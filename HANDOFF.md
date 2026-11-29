@@ -16,6 +16,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 - **Las pruebas que toquen la base de datos se hacen contra el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`).
 - **Deploy:** lo hecho en beta se replica a prod (`vkmgnwnlceycauleluwl` + rama `main`) de forma que **nada rompa el funcionamiento de main** — prod solo recibe cambios ya validados en standby.
 - **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
+- **Usuarios también son espejo (regla 2026-11-29):** alta/baja/cambio de usuarios o passwords en prod → replicar en standby (mismo `id` en `auth.users` — ver procedimiento en la sección "Pendiente de deploy"). Sin esto, un usuario nuevo de prod no podría probar en beta y los ids divergirían.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
