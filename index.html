@@ -246,12 +246,13 @@
       column-gap: 6px;
       background: rgba(0, 0, 0, 0.45);
       border-radius: 14px;
-      padding: 0 4px 0 12px;
+      padding: 0 6px 0 12px;
       height: 34px;
       border: 1.5px solid rgba(255, 255, 255, 0.08);
       position: relative;
       flex-grow: 1;
       min-width: 0;
+      box-sizing: border-box;
       transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
     }
     .add-wrapper.expanded {
@@ -263,16 +264,18 @@
     .menu-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; }
 
     .add-wrapper .add-ico {
-      margin-right: 2px; color: var(--muted); flex-shrink: 0;
+      width: 16px; height: 16px; margin-right: 2px; color: var(--muted); flex-shrink: 0;
       transition: color var(--t-fast) var(--ease-out);
     }
     .add-wrapper.expanded .add-ico { color: var(--accent); }
     .btn-add-cta {
       width: 28px; height: 28px; padding: 0; border-radius: 8px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.2px; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; font-family: inherit;
       background: rgba(102, 192, 244, 0.14); color: var(--accent);
       border: 1px solid rgba(102, 192, 244, 0.32);
-      flex-shrink: 0; white-space: nowrap;
+      flex-shrink: 0; cursor: pointer;
+      transition: all var(--t-fast) var(--ease-out);
     }
     .btn-add-cta:hover { background: rgba(102, 192, 244, 0.24); border-color: rgba(102, 192, 244, 0.55); }
     .add-wrapper.has-text .btn-add-cta {
@@ -281,12 +284,15 @@
     }
     .add-wrapper.has-text .btn-add-cta:hover { filter: brightness(1.1); }
     .add-wrapper.has-text { padding-left: 10px; }
+    .add-wrapper .ico-sm { width: 14px; height: 14px; flex-shrink: 0; }
     .btn-add-manual {
       width: 28px; height: 28px; padding: 0; border-radius: 8px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.2px; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; font-family: inherit;
       background: rgba(255,255,255,0.06); color: var(--muted);
       border: 1px solid rgba(255,255,255,0.12);
-      margin-left: 6px; flex-shrink: 0; white-space: nowrap;
+      margin-left: 2px; flex-shrink: 0; cursor: pointer;
+      transition: all var(--t-fast) var(--ease-out);
     }
     .btn-add-manual:hover { background: rgba(255,255,255,0.1); color: var(--text); border-color: rgba(255,255,255,0.2); }
     
