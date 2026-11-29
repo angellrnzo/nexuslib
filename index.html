@@ -20,6 +20,7 @@
   <meta name="twitter:description" content="Biblioteca personal de películas, series, libros y juegos.">
   <meta name="twitter:image" content="https://angellrnzo.github.io/nexuslib/icons/icon-512.png">
   <link rel="manifest" href="manifest.json">
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="557836aa-a945-48f5-82a6-baf3cf6530db"></script>
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -465,6 +466,7 @@
       cursor: pointer; text-align: left; transition: background var(--t-fast) var(--ease-out);
     }
     .menu-item:hover { background: rgba(102,192,244,.12); }
+    a.menu-item { text-decoration: none; }
     .menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
     .menu-badge {
       display: none; margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
@@ -1824,6 +1826,9 @@
               <button class="menu-item" onclick="menuRun(function(){ cambiarCategoria('Estadisticas'); })">
                 <svg class="ico ico-sm"><use href="#i-user"/></svg> <span data-i18n="menu.perfil">Mi perfil</span>
               </button>
+              <a class="menu-item" href="privacy.html" target="_blank" rel="noopener noreferrer">
+                <svg class="ico ico-sm"><use href="#i-note"/></svg> <span data-i18n="menu.privacy">Privacidad</span>
+              </a>
             </div>
           </div>
         </div>
@@ -3570,7 +3575,7 @@
         'cat.Mangas': 'Mangas', 'cat.Coleccionables': 'Coleccionables', 'cat.Estadisticas': 'Perfil',
         'menu.match': 'Match de Pareja', 'menu.random': 'Elección aleatoria', 'menu.sync': 'Sincronizar',
         'menu.papelera': 'Papelera', 'menu.vinculos': 'Vínculos', 'menu.perfil': 'Mi perfil',
-        'menu.lang': 'English',
+        'menu.lang': 'English', 'menu.privacy': 'Privacidad',
         'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'btn.add': 'Añadir', 'st.global': 'Global',
         'filter.deseados': 'Lista de Deseados', 'filter.ordenar': 'Ordenar por',
         'sort.az': 'Alfabético (A - Z)', 'sort.za': 'Alfabético (Z - A)', 'sort.recientes': 'Últimos añadidos', 'sort.puntuacion': 'Puntuación',
@@ -3703,7 +3708,7 @@
         'cat.Mangas': 'Manga', 'cat.Coleccionables': 'Collectibles', 'cat.Estadisticas': 'Profile',
         'menu.match': "Couple's Match", 'menu.random': 'Random pick', 'menu.sync': 'Sync',
         'menu.papelera': 'Trash', 'menu.vinculos': 'Links', 'menu.perfil': 'My profile',
-        'menu.lang': 'Español',
+        'menu.lang': 'Español', 'menu.privacy': 'Privacy',
         'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'btn.add': 'Add', 'st.global': 'Global',
         'filter.deseados': 'Wishlist', 'filter.ordenar': 'Sort by',
         'sort.az': 'Alphabetical (A - Z)', 'sort.za': 'Alphabetical (Z - A)', 'sort.recientes': 'Recently added', 'sort.puntuacion': 'Rating',
