@@ -1930,6 +1930,9 @@
                 <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
                 <span id="vinc-badge" class="menu-badge">0</span>
               </button>
+              <button class="menu-item" onclick="menuRun(abrirModalImport)">
+                <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
+              </button>
               <div class="menu-sep"></div>
               <button class="menu-item" onclick="menuRun(cambiarIdioma)">
                 <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="menu.lang">English</span>
@@ -1953,9 +1956,6 @@
             </button>
             <button id="btn-add" class="btn btn-add-cta" onclick="manejarAgregar()" title="Buscar o añadir" data-i18n-title="tip.buscar">
               <span data-i18n="btn.add">Añadir</span>
-            </button>
-            <button id="btn-import" class="btn btn-add-cta" onclick="abrirModalImport()" title="Importar CSV/JSON" data-i18n-title="tip.import" style="background:rgba(126,232,163,.15);border-color:rgba(126,232,163,.3);color:var(--links);">
-              <span data-i18n="btn.import">Importar</span>
             </button>
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
@@ -2292,6 +2292,19 @@
       <button class="modal-close" onclick="cerrarModalImport()"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
       <div id="import-body" style="margin-top:14px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+          <strong style="color:var(--text);">Formatos soportados:</strong><br>
+          • <strong>CSV:</strong> columnas separadas por coma<br>
+          • <strong>JSON:</strong> array de objetos
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;">
+          <strong style="color:var(--text);">Campos CSV (en orden):</strong><br>
+          title, category, provider, external_id, status, rating, progress, notes<br><br>
+          <strong style="color:var(--text);">Ejemplo CSV:</strong><br>
+          <code style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
+          <strong style="color:var(--text);">Categorías:</strong> Juegos, Peliculas_Series, Libros, Mangas<br>
+          <strong style="color:var(--text);">Estados:</strong> backlog, in_progress, completed
+        </div>
         <div id="import-dropzone" style="border:2px dashed rgba(126,232,163,0.3);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:rgba(126,232,163,0.05);">
           <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
           <div style="font-size:13px;font-weight:700;color:var(--text);">Arrastra un archivo CSV/JSON aquí</div>
@@ -3844,7 +3857,7 @@
         'menu.match': 'Match de Pareja', 'menu.random': 'Elección aleatoria', 'menu.sync': 'Sincronizar',
         'menu.papelera': 'Papelera', 'menu.vinculos': 'Vínculos', 'menu.perfil': 'Mi perfil',
         'menu.lang': 'English', 'menu.privacy': 'Privacidad',
-        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'tip.import': 'Importar CSV/JSON', 'btn.add': 'Añadir', 'btn.import': 'Importar', 'st.global': 'Global',
+        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'tip.import': 'Importar CSV/JSON', 'btn.add': 'Añadir', 'btn.import': 'Importar', 'menu.import': 'Importar', 'st.global': 'Global',
         'filter.deseados': 'Lista de Deseados', 'filter.ordenar': 'Ordenar por',
         'sort.az': 'Alfabético (A - Z)', 'sort.za': 'Alfabético (Z - A)', 'sort.recientes': 'Últimos añadidos', 'sort.puntuacion': 'Puntuación',
         'filter.limpiar': 'Limpiar Filtros', 'progress.init': 'Iniciando...',
@@ -3983,7 +3996,7 @@
         'menu.match': "Couple's Match", 'menu.random': 'Random pick', 'menu.sync': 'Sync',
         'menu.papelera': 'Trash', 'menu.vinculos': 'Links', 'menu.perfil': 'My profile',
         'menu.lang': 'Español', 'menu.privacy': 'Privacy',
-        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'tip.import': 'Import CSV/JSON', 'btn.add': 'Add', 'btn.import': 'Import', 'st.global': 'Global',
+        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'tip.import': 'Import CSV/JSON', 'btn.add': 'Add', 'btn.import': 'Import', 'menu.import': 'Import', 'st.global': 'Global',
         'filter.deseados': 'Wishlist', 'filter.ordenar': 'Sort by',
         'sort.az': 'Alphabetical (A - Z)', 'sort.za': 'Alphabetical (Z - A)', 'sort.recientes': 'Recently added', 'sort.puntuacion': 'Rating',
         'filter.limpiar': 'Clear Filters', 'progress.init': 'Starting...',
