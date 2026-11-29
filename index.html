@@ -1030,7 +1030,7 @@
     .updates-box { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); max-height: 340px; overflow-y: auto; }
     /* ediciones: mismo efecto "sale de debajo" que mods — acento morado */
     #m-editions-box {
-      display: none; width: 100%; max-height: 250px; overflow-y: auto;
+      display: none; width: 100%;
       margin-top: 0; border-top: none; border-radius: 0 0 8px 8px;
       border-color: rgba(187,134,252,0.35); background: rgba(187,134,252,0.06);
       padding: 10px 12px; z-index: 1; box-sizing: border-box;
@@ -1152,19 +1152,19 @@
       position: absolute; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
       font-size: 12px; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.4); padding: 3px 12px; border-radius: 20px;
     }
-    .ed-row { padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .ed-row { padding: 8px 2px; border-bottom: 1px solid rgba(187,134,252,0.15); }
     .ed-row:last-child { border-bottom: none; }
-    .ed-title { font-size: 12px; font-weight: 600; color: var(--text); }
-    .ed-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 10px; color: var(--muted); }
-    .ed-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 1px 6px; border-radius: 20px; background: rgba(102,192,244,0.12); color: var(--accent); border: 1px solid rgba(102,192,244,0.3); }
+    .ed-title { font-size: 12px; font-weight: 600; color: #d9c2ff; }
+    .ed-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 10px; color: rgba(187,134,252,0.7); }
+    .ed-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 1px 6px; border-radius: 20px; background: rgba(187,134,252,0.15); color: #d9c2ff; border: 1px solid rgba(187,134,252,0.3); }
     .ed-actions { display: inline-flex; gap: 6px; margin-top: 4px; }
-    .ed-actions a { font-size: 10px; color: var(--accent); text-decoration: none; }
+    .ed-actions a { font-size: 10px; color: #d9c2ff; text-decoration: none; }
     .ed-actions a:hover { text-decoration: underline; }
-    .ed-mine { margin-top: 5px; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(255,215,0,0.35); background: transparent; color: var(--gold); font-size: 10px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); float: right; }
-    .ed-mine:hover { background: rgba(255,215,0,0.10); }
-    .ed-mine.on { background: rgba(255,215,0,0.16); border-color: var(--gold); box-shadow: 0 0 8px rgba(255,215,0,0.25); }
-    .ed-partner { padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 11px; color: var(--muted); }
-    .ed-partner b { color: var(--text); font-weight: 600; }
+    .ed-mine { margin-top: 5px; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(187,134,252,0.35); background: transparent; color: #d9c2ff; font-size: 10px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out); float: right; }
+    .ed-mine:hover { background: rgba(187,134,252,0.15); }
+    .ed-mine.on { background: rgba(187,134,252,0.2); border-color: #d9c2ff; box-shadow: 0 0 8px rgba(187,134,252,0.25); }
+    .ed-partner { padding: 7px 2px; border-bottom: 1px solid rgba(187,134,252,0.15); font-size: 11px; color: rgba(187,134,252,0.7); }
+    .ed-partner b { color: #d9c2ff; font-weight: 600; }
     .ed-custom { display: flex; gap: 6px; margin-top: 10px; }
     .ed-custom input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(11,14,20,0.6); color: var(--text); font-size: 12px; font-family: inherit; }
     .ed-custom input:focus { outline: none; border-color: #d9c2ff; }
