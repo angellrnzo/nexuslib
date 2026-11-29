@@ -245,12 +245,14 @@ Steam Reviews breakdown (Phase 3.5 item 5): fetched on modal open, never at cata
   translations first.
 - Edge cases: works with 1 edition → show section anyway (confirms no alternatives); `translators` often empty → show "sin dato"; non-OL books (manual entries) → section hidden.
 
-**Half B — "My edition" ownership (✂️ right of the cut):**
+**Half B — "My edition" ownership (✂️ right of the cut) — IMPLEMENTADO en beta:**
 
-- Each user marks which edition they own (dropdown populated from Half A + free-text fallback). Needs a stored field → `user_media_tracking.edition jsonb` (or `edition_id` + `edition_label`) in Phase
-  4 schema.
-- **Synergy with Phase 5A:** edition becomes a visibility-matrix field — Angel can expose "tengo la edición de Enrique de Juan" to `pareja` while hiding it from `amigo`. Same mechanism, one more
-  field.
+- Usó `user_media_tracking.edition text` (ya existía en schema, sin migración). Cada usuario marca su edición: botón `☆/★` por fila en `#m-editions-box` (ediciones OpenLibrary) + input de
+  texto libre al pie (`ed-custom`) para ediciones fuera de OL.
+- Valor almacenado = label legible (`Título · Traductores · Año`, vía `edLabel()`); el toggle apaga el estado si se vuelve a clicar (`edition = null`).
+- Funciones: `nexusFetchMyEdition()` (select edition), `nexusSetMyEdition()` (upsert vía `nexusTrackingUpsert`), `nexusRenderEditionMine()` (estado ★ + handlers).
+- **Pendiente (Phase 5A synergy):** `edition` aún no es campo de la visibility matrix — `get_items_merged` debe emitir `edicion{Persona}` y la matriz debe exponerlo cuando se implemente
+  (ver línea ~703).
 - Community "best translation" ratings → out of scope (would need per-edition social layer; revisit only if editions get heavy use).
 
 ---
