@@ -6725,11 +6725,34 @@
   </script>
 
   <script>
+    // beacon de errores a Supabase (tabla client_errors) — dedup por mensaje,
+    // máx 10 reportes por sesión, nunca bloquea ni rompe la app
+    var _nexusErrSent = {}, _nexusErrCount = 0;
+    function nexusReportError(message, source, stack) {
+      try {
+        if (_nexusErrCount >= 10) return;
+        var key = String(message).slice(0, 120);
+        if (_nexusErrSent[key]) return;
+        _nexusErrSent[key] = 1; _nexusErrCount++;
+        nexusSb().then(function(sb) {
+          sb.functions.invoke('client-errors', { body: {
+            message: String(message).slice(0, 1000),
+            source: source || location.href,
+            stack: stack ? String(stack).slice(0, 8000) : null,
+            userAgent: navigator.userAgent,
+            path: location.pathname + location.search
+          }}).catch(function() {});
+        }).catch(function() {});
+      } catch (e) {}
+    }
     window.addEventListener('error', (e) => {
       console.error('[NexusLib] Error:', e.message, e.filename, e.lineno);
+      nexusReportError(e.message, e.filename + ':' + e.lineno, e.error && e.error.stack);
     });
     window.addEventListener('unhandledrejection', (e) => {
       console.error('[NexusLib] Promesa rechazada:', e.reason);
+      var r = e.reason;
+      nexusReportError(r && r.message ? r.message : String(r), null, r && r.stack);
     });
 
     if ('serviceWorker' in navigator) {
