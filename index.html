@@ -3305,11 +3305,7 @@
       h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.addlink') + '</div>';
       h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
            '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field" style="flex:1;min-width:110px;font-size:14px;text-transform:uppercase;">' +
-           '<select id="vinc-tipo" data-change="vinculosToggleLabel" class="vinc-field">';
-      Object.keys(VINCULOS_LINK_TYPES).forEach(function(k) {
-        h += '<option value="' + k + '">' + t(VINCULOS_LINK_TYPES[k]) + '</option>';
-      });
-      h += '</select>' +
+           '<span id="vinc-tipo-slot" style="flex:1;min-width:110px;"></span>' +
            '<button class="btn btn-text" data-act="vinculosSolicitar">' + t('btn.send') + '</button></div>' +
            '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field" ' +
            'style="display:none;width:100%;margin-top:8px;">';
@@ -3410,25 +3406,48 @@
       }
 
       body.innerHTML = h;
-      nexusRefreshVinculosBadge();
+      var tipoSlot = document.getElementById('vinc-tipo-slot');
+      if (tipoSlot) {
+        var tipoOpts = Object.keys(VINCULOS_LINK_TYPES).map(function(k) {
+          return { v: k, text: t(VINCULOS_LINK_TYPES[k]) };
+        });
+        tipoSlot.innerHTML = nexusCustomSelectWrap('vinc-tipo', tipoOpts, 'pareja');
+        initCustomSelect('vinc-tipo-dropdown', vinculosToggleLabel);
+      }
+      nexusRefreshSocialBadges();
     }
 
-    // badge de notificaciones en el botón Vínculos: solicitudes de vínculo
-    // entrantes + items compartidos pendientes de aceptar
-    async function nexusRefreshVinculosBadge() {
-      var badge = document.getElementById('vinc-badge');
-      if (!badge || !NEXUS_MODE) return;
+    // badges sociales unificados:
+    //  - vinc-badge (menu Vínculos) = solicitudes de vínculo + items
+    //    compartidos pendientes de aceptar
+    //  - FAB badge (inbox actividad) = lo anterior + toques no leidos
+    async function nexusRefreshSocialBadges() {
+      var pending = 0, unread = 0;
       try {
         var d = await nexusMisVinculos();
-        var n = (d.links || []).filter(function(x) {
+        pending = (d.links || []).filter(function(x) {
           return x.direction === 'incoming' && x.status === 'pending';
         }).length;
-        n += (d.shares || []).filter(function(x) {
+        pending += (d.shares || []).filter(function(x) {
           return x.direction === 'incoming' && x.status === 'pending';
         }).length;
-        badge.style.display = n > 0 ? 'block' : 'none';
-        badge.textContent = n > 9 ? '9+' : String(n);
+        var vb = document.getElementById('vinc-badge');
+        if (vb && NEXUS_MODE) {
+          vb.style.display = pending > 0 ? 'block' : 'none';
+          vb.textContent = pending > 9 ? '9+' : String(pending);
+        }
       } catch (e) {}
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('get_unread_touches_count');
+        if (!r.error && typeof r.data === 'number') unread = r.data;
+      } catch (e) {}
+      var b = document.getElementById('touch-fab-badge');
+      if (b && NEXUS_MODE) {
+        var n = pending + unread;
+        b.style.display = n > 0 ? 'flex' : 'none';
+        b.textContent = n > 9 ? '9+' : String(n);
+      }
     }
 
     function vinculosCopiar() {
@@ -4003,7 +4022,7 @@
         if (msg) { msg.textContent = t('touch.sent'); msg.style.color = 'var(--links)'; }
         showToast && showToast(t('touch.toast'), 'success');
         if (inp) inp.value = '';
-        nexusRefreshTouchBadge();
+        nexusRefreshSocialBadges();
       } catch (e) {
         if (msg) { msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)'; }
       }
@@ -4011,19 +4030,6 @@
 
     // ---- inbox global de actividad (FAB) ----
     var _touchInboxOpen = false;
-
-    async function nexusRefreshTouchBadge() {
-      var b = document.getElementById('touch-fab-badge');
-      if (!b || !NEXUS_MODE) return;
-      try {
-        var sb = await nexusSb();
-        var r = await sb.rpc('get_unread_touches_count');
-        if (r.error) return;
-        var n = (typeof r.data === 'number') ? r.data : 0;
-        b.style.display = n > 0 ? 'flex' : 'none';
-        b.textContent = n > 9 ? '9+' : String(n);
-      } catch (e) {}
-    }
 
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
@@ -4038,7 +4044,7 @@
         await sb.rpc('mark_touches_read');
         var r = await sb.rpc('get_my_touches');
         if (!_touchInboxOpen) return;
-        nexusRefreshTouchBadge();
+        nexusRefreshSocialBadges();
         renderTouchInbox(r.data || []);
       } catch (e) {
         list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
@@ -4811,12 +4817,14 @@
 
     function nexusInitApp() {
       if (NEXUS_MODE) {
-        nexusRefreshVinculosBadge();
-        setInterval(nexusRefreshVinculosBadge, 60000);
         var fab = document.getElementById('touch-fab');
         if (fab) fab.title = t('touch.title');
-        nexusRefreshTouchBadge();
-        setInterval(nexusRefreshTouchBadge, 60000);
+        nexusRefreshSocialBadges();
+        setInterval(nexusRefreshSocialBadges, 30000);
+        document.addEventListener('visibilitychange', function() {
+          if (!document.hidden) nexusRefreshSocialBadges();
+        });
+        window.addEventListener('focus', nexusRefreshSocialBadges);
       } else {
         var fabOff = document.getElementById('touch-fab');
         if (fabOff) fabOff.style.display = 'none';
