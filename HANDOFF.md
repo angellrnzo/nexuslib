@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `1154ff8` en `beta` (landing redesign, locale por usuario, pg_cron TTL, Book Editions Half B, selector de entorno — ver "Pendiente de deploy").
+Estado actual para la próxima sesión. Último commit: `8f24bef` en `beta` (modal UX rediseño completo: tabs de persona, slide lateral, custom-select refinado — ver "Pendiente de deploy").
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
 **DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07; auth/email replicado 2026-11-29).
-**Último commit:** `1c3120e` (docs: standby espejo).
+**Último commit:** `8f24bef` (style: fix linea doble entre tabbar y panel).
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -20,8 +20,15 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
-Commits en `beta` aún no en `main` (`3b74dda`, `1154ff8` y anteriores de la tanda):
+Commits en `beta` aún no en `main` (última tanda `8f24bef` y anteriores):
 
+- **Modal UX rediseño completo** (`8f24bef` series):
+  - Tabs de persona enriquecidos (spec Gemini): avatar + nombre + mini-resumen en vivo (estado, estrellas, wish, nota) en la tabbar
+  - Slide lateral al cambiar de persona (track con `:has()` y `--active-index`, cero JS extra, 60fps GPU)
+  - Card unificada con borde/glow estilo Mods, fondo oscuro coherente
+  - Toggle: click en tab activo repliega panel; modal abre colapsado (un click siempre abre)
+  - Custom-select refinado: bordes más limpios, contraste mejorado, menú pegado al trigger, alineado en panel
+  - Fix línea doble entre tabbar y panel (border-bottom transparent, border-top sutil)
 - **Landing/auth redesign + landing bilingüe** (`6f04f45`, `5082b77`): overlay rediseñado, chips ES/EN, selector de idioma pre-login, emblema SVG inline.
 - **Locale por usuario** (`6f04f45` + `database/08_profile_locale.sql`): signup manda `locale` en metadata; `handle_new_user` lo persiste en `profiles.locale`. **Deploy DB:** aplicar `08_profile_locale.sql` en prod (ya está en standby). Sin él, el front funciona igual pero no persiste el idioma del registro.
 - **pg_cron TTL refresh** (`cfa3851`): `catalog-ttl-refresh` Edge Function + `09_ttl_refresh_cron.sql` + vault secrets. **Deploy:** redeploy function a prod, `supabase secrets set` del cron secret en prod, aplicar SQL + vault en prod. Secret en `_local/ttl_cron_secret.txt`.
