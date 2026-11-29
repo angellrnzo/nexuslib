@@ -279,6 +279,14 @@
       box-shadow: 0 0 12px rgba(102, 192, 244, 0.35);
     }
     .add-wrapper.has-text .btn-add-cta:hover { filter: brightness(1.1); }
+    .btn-add-manual {
+      height: 26px; padding: 0 10px; border-radius: 10px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.2px; font-family: inherit;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.12);
+      margin-left: 6px; flex-shrink: 0;
+    }
+    .btn-add-manual:hover { background: rgba(255,255,255,0.1); color: var(--text); border-color: rgba(255,255,255,0.2); }
     
     .btn-clear-add {
       background: transparent; border: none; color: var(--muted); cursor: pointer;
@@ -1968,7 +1976,7 @@
             <button id="btn-add" class="btn btn-add-cta" onclick="manejarAgregar()" title="Buscar o añadir" data-i18n-title="tip.buscar">
               <span data-i18n="btn.add">Añadir</span>
             </button>
-            <button id="btn-add-manual" class="btn btn-add-cta" onclick="abrirModalCollectibleManual()" title="Añadir manualmente" style="display:none;background:rgba(255,255,255,0.06);border:1px solid var(--border);">
+            <button id="btn-add-manual" class="btn btn-add-manual" onclick="abrirModalCollectibleManual()" title="Añadir manualmente" style="display:none;">
               <svg class="ico ico-sm"><use href="#i-edit"/></svg>
               <span>Manual</span>
             </button>
