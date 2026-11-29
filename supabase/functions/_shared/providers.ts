@@ -229,11 +229,10 @@ export async function buscarCatalogoExterno(category: Category, query: string, l
 
 async function buscarColeccionables(query: string, lang: Lang): Promise<SearchResult[]> {
   // Rebrickable (lego) + BoardGameGeek (juegos de mesa)
-  // REBRICKABLE_API_KEY opcional; BGG exige BGG_TOKEN+BGG_USERNAME
-  // (xmlapi2 pide auth desde 2024; sin credenciales devuelve [])
+  // REBRICKABLE_API_KEY y BGG_TOKEN (Bearer de app registrada en
+  // boardgamegeek.com/applications) — sin credenciales devuelve []
   const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
   const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
-  const BGG_USERNAME = (Deno.env.get('BGG_USERNAME') || '').trim();
   const results: SearchResult[] = [];
 
   // Rebrickable
@@ -257,10 +256,10 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   }
 
   // BoardGameGeek (XML — extraccion minima, sin dependencia de parser)
-  if (BGG_TOKEN && BGG_USERNAME) {
+  if (BGG_TOKEN) {
     try {
-      const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory&token=${encodeURIComponent(BGG_TOKEN)}&username=${encodeURIComponent(BGG_USERNAME)}`, {
-        headers: { 'Accept': 'application/xml' }
+      const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+        headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
       });
       if (res.ok) {
         const xml = await res.text();
@@ -843,10 +842,9 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   
   if (provider === 'bgg') {
     const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
-    const BGG_USERNAME = (Deno.env.get('BGG_USERNAME') || '').trim();
-    if (!BGG_TOKEN || !BGG_USERNAME) return null;
-    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory&token=${encodeURIComponent(BGG_TOKEN)}&username=${encodeURIComponent(BGG_USERNAME)}`, {
-      headers: { 'Accept': 'application/xml' }
+    if (!BGG_TOKEN) return null;
+    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
     });
     if (!res.ok) return null;
     const xml = await res.text();
