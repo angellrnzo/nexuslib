@@ -1067,6 +1067,9 @@
     .modal-header-grid.collectibles .modal-subtitle { flex-direction: column; align-items: flex-start; gap: 4px; }
     .modal-header-grid.collectibles .modal-price { margin-top: 0; }
     .modal-header-info { flex: 1; min-width: 0; width: 100%; }
+    .modal-badges-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .modal-badges-row .version-badges { flex: 1; min-width: 0; }
+    .modal-badges-row .modal-price { flex-shrink: 0; }
 
     .trailer-bar { margin-bottom: 14px; display: flex; flex-direction: column; gap: 0; position: relative; width: 100%; }
     .btn-trailer {
@@ -1969,8 +1972,6 @@
       }
       .modal-header-grid.poster .modal-title { padding-right: 0; justify-content: flex-start; font-size: 17px; }
       .modal-header-grid.poster .modal-subtitle { flex-direction: column; align-items: flex-start; gap: 4px; }
-      .modal-header-grid.poster .modal-price { margin-top: 0; }
-      .modal-header-grid.poster .version-badges { justify-content: flex-start; }
       .modal-header-grid.poster .modal-genres { justify-content: flex-start; }
       .tab-btn { padding: 8px 10px; font-size: 11px; min-height: 44px; }
       .tab-btn .ico { width: 16px; height: 16px; }
@@ -2336,9 +2337,11 @@
           <h2 id="m-titulo" class="modal-title"></h2>
           <div class="modal-subtitle">
             <span id="m-dev"></span>
+          </div>
+          <div class="modal-badges-row">
+            <div id="m-badges" class="version-badges"></div>
             <span id="m-price" class="modal-price"></span>
           </div>
-          <div id="m-badges" class="version-badges"></div>
           <div id="m-genres" class="modal-genres"></div>
         </div>
       </div>
