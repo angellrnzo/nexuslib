@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusLib — Privacidad</title>
+<meta name="description" content="Política de privacidad de NexusLib.">
+<style>
+  :root { --bg:#0b0e14; --panel:#182332; --text:#c7d5e0; --muted:#a0aec0; --accent:#66c0f4; --border:rgba(255,255,255,.08); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; line-height:1.65; padding:40px 20px; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { color:#fff; font-size:26px; margin-bottom:6px; }
+  h2 { color:var(--accent); font-size:17px; margin:28px 0 8px; }
+  p, li { font-size:14px; color:var(--muted); }
+  ul { padding-left:20px; margin:8px 0; }
+  a { color:var(--accent); }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:24px 28px; margin-top:24px; }
+  .meta { font-size:12px; color:var(--muted); margin-top:24px; }
+  .lang { margin-bottom:24px; font-size:13px; }
+  .lang a { margin-right:14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang"><a href="#es">Español</a><a href="#en">English</a></div>
+
+  <section id="es">
+    <h1>Privacidad — NexusLib</h1>
+    <div class="card">
+      <h2>Qué datos guardamos</h2>
+      <ul>
+        <li><strong>Cuenta:</strong> email, nombre de usuario y contraseña (gestionada por Supabase Auth — nunca vemos tu contraseña en texto plano).</li>
+        <li><strong>Biblioteca:</strong> los items que añades, tu tracking (estado, valoración, progreso, notas) y tus Mods.</li>
+        <li><strong>Vínculos:</strong> las conexiones que aceptas con otros usuarios y la matriz de visibilidad que configuras por vínculo.</li>
+      </ul>
+      <h2>Qué NO hacemos</h2>
+      <ul>
+        <li>No vendemos ni compartimos tus datos con terceros.</li>
+        <li>No usamos cookies de seguimiento ni anuncios.</li>
+        <li>No leemos tu biblioteca privada: lo que marques como privado solo lo ves tú.</li>
+      </ul>
+      <h2>Servicios externos</h2>
+      <p>La app consulta metadatos públicos (portadas, sinopsis, trailers) a Steam, TMDB, Open Library y AniList usando las URLs de las portadas que tú ves. Esas peticiones las hace Supabase, no tu navegador directamente.</p>
+      <h2>Eliminación</h2>
+      <p>Puedes borrar tu cuenta y todos tus datos desde la app (ajustes de perfil) o escribiendo a <a href="mailto:angellrnzo@gmail.com">angellrnzo@gmail.com</a>.</p>
+      <h2>Errores técnicos</h2>
+      <p>Si la app encuentra un error, enviamos un reporte técnico anónimo (mensaje de error, página y navegador) para poder arreglarlo. No incluye contraseñas, emails ni contenido de tu biblioteca.</p>
+      <p class="meta">Última actualización: noviembre 2026</p>
+    </div>
+  </section>
+
+  <section id="en" style="margin-top:40px">
+    <h1>Privacy — NexusLib</h1>
+    <div class="card">
+      <h2>What we store</h2>
+      <ul>
+        <li><strong>Account:</strong> email, username and password (handled by Supabase Auth — we never see your plaintext password).</li>
+        <li><strong>Library:</strong> the items you add, your tracking (status, rating, progress, notes) and your Mods.</li>
+        <li><strong>Links:</strong> connections you accept with other users and the visibility matrix you configure per link.</li>
+      </ul>
+      <h2>What we do NOT do</h2>
+      <ul>
+        <li>We do not sell or share your data with third parties.</li>
+        <li>We do not use tracking cookies or ads.</li>
+        <li>We do not read your private library: anything you mark private is only visible to you.</li>
+      </ul>
+      <h2>External services</h2>
+      <p>The app fetches public metadata (covers, synopses, trailers) from Steam, TMDB, Open Library and AniList. Those requests go through Supabase, not directly from your browser.</p>
+      <h2>Deletion</h2>
+      <p>You can delete your account and all your data from the app (profile settings) or by emailing <a href="mailto:angellrnzo@gmail.com">angellrnzo@gmail.com</a>.</p>
+      <h2>Technical errors</h2>
+      <p>If the app hits an error, we send an anonymous technical report (error message, page and browser) so we can fix it. It never includes passwords, emails or your library content.</p>
+      <p class="meta">Last updated: November 2026</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
