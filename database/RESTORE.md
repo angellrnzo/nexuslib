@@ -29,7 +29,8 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    python database/apply_schema.py --project-ref <ref>
    ```
 
-   Aplica en orden numerico `00` a `06` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`).
+   Aplica en orden numerico `00` a `08` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`).
+   `09_ttl_refresh_cron.sql` NO va en apply_schema (requiere prerequisitos por proyecto: deploy de `catalog-ttl-refresh` con `--no-verify-jwt`, secret `CRON_SECRET`, y 2 secretos en vault `ttl_refresh_url`/`ttl_refresh_secret` — ver header del archivo).
    Manual (SQL Editor): mismo orden — `database/legacy/` (phase5b/5f/5g)
    queda subsumido por `05_phase5h_username.sql`, NO correrlo.
 

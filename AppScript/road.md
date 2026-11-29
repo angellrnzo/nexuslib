@@ -548,7 +548,7 @@ See [AppScript/BETA.md](BETA.md) — one entry per working session: what was don
   (`phase4_5.sql` consolidado + `schema.sql` corregido).
 - [x] **Batería de pruebas Phase 4 completa — VERDE** (2026-11-25, JWT real vía admin generate_link): library_members/items/libraries/links GET 200, ciclo papelera soft-delete→restore OK,
   catalog-search ×4 categorías, item-refresh ×4 con shape v1 completa (37-42 keys), `set_media_total_chapters` RPC OK.
-- [ ] **Pendiente no-bloqueante Phase 4:** scheduler refresh TTL (pg_cron vs Edge Function scheduled — decidir), verificar backups diarios en dashboard, parity checklist `doGet`→actions, deploy formal
+- [ ] **Pendiente no-bloqueante Phase 4:** ~~scheduler refresh TTL~~ **RESUELTO 2026-11-30 (standby)**: Edge Function `catalog-ttl-refresh` (batch 20, TTL 30d, secret `x-cron-secret`) + pg_cron `nexuslib-ttl-refresh` diario 06:00 UTC vía pg_net; secretos en vault (`ttl_refresh_url`/`ttl_refresh_secret`); verificado E2E (20 items, 21s). **Prod en deploy.** Resta: verificar backups diarios en dashboard, parity checklist `doGet`→actions, deploy formal
   `/exec` (esperando `Confirmar deploy`).
 - [ ] Google Apps Script → Edge Function parity checklist (every `doGet` action mapped to a function or dropped).
 - [ ] **Web launch checklist Phase 4 items** — security headers/rate limiting, auth E2E flows, error monitoring, DB backups, cookies review → see "Web Launch Checklist" section.
