@@ -1975,19 +1975,19 @@
   <div id="app-screen">
     <div class="top-header">
       <div class="category-tabs">
-        <button class="tab-btn active" data-cat="Juegos" title="Juegos" onclick="cambiarCategoria('Juegos')">
+        <button class="tab-btn active" data-cat="Juegos" title="Juegos" data-act="cambiarCategoria" data-args='["Juegos"]'>
           <svg class="ico"><use href="#i-gamepad"/></svg> <span class="tab-text" data-i18n="cat.Juegos">Juegos</span>
         </button>
-        <button class="tab-btn" data-cat="Peliculas_Series" title="Cine y Series" onclick="cambiarCategoria('Peliculas_Series')">
+        <button class="tab-btn" data-cat="Peliculas_Series" title="Cine y Series" data-act="cambiarCategoria" data-args='["Peliculas_Series"]'>
           <svg class="ico"><use href="#i-film"/></svg> <span class="tab-text" data-i18n="cat.Peliculas_Series">Cine y Series</span>
         </button>
-        <button class="tab-btn" data-cat="Libros" title="Libros" onclick="cambiarCategoria('Libros')">
+        <button class="tab-btn" data-cat="Libros" title="Libros" data-act="cambiarCategoria" data-args='["Libros"]'>
           <svg class="ico"><use href="#i-book"/></svg> <span class="tab-text" data-i18n="cat.Libros">Libros</span>
         </button>
-        <button class="tab-btn" data-cat="Mangas" title="Mangas" onclick="cambiarCategoria('Mangas')">
+        <button class="tab-btn" data-cat="Mangas" title="Mangas" data-act="cambiarCategoria" data-args='["Mangas"]'>
           <svg class="ico"><use href="#i-manga"/></svg> <span class="tab-text" data-i18n="cat.Mangas">Mangas</span>
         </button>
-        <button class="tab-btn" data-cat="Coleccionables" title="Coleccionables" onclick="cambiarCategoria('Coleccionables')">
+        <button class="tab-btn" data-cat="Coleccionables" title="Coleccionables" data-act="cambiarCategoria" data-args='["Coleccionables"]'>
           <svg class="ico"><use href="#i-star"/></svg> <span class="tab-text" data-i18n="cat.Coleccionables">Coleccionables</span>
         </button>
 
@@ -1998,42 +1998,42 @@
           <div class="search-wrapper" id="search-wrapper-box">
             <svg class="ico"><use href="#i-search"/></svg>
             <input type="text" id="inputBuscar" data-i18n-ph="cfg.Juegos.search" placeholder="Filtrar juegos por título, dev, género o tag..." oninput="filtrarItemsDebounced(); syncSearchClearBtn()">
-            <button type="button" class="btn-clear-search" id="btn-clear-search" onclick="limpiarBusquedaFiltro()" title="Limpiar" data-i18n-title="tip.limpiar">
+            <button type="button" class="btn-clear-search" id="btn-clear-search" data-act="limpiarBusquedaFiltro" title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
           </div>
-          <button id="btn-toggle-filtros" class="btn btn-circle" onclick="toggleFiltros(event)" title="Filtros y Orden" data-i18n-title="tip.filtros">
+          <button id="btn-toggle-filtros" class="btn btn-circle" data-act="toggleFiltros" title="Filtros y Orden" data-i18n-title="tip.filtros">
             <svg class="ico"><use href="#i-filter"/></svg>
           </button>
           <div class="menu-wrap">
-            <button class="btn btn-circle" id="btn-menu" onclick="toggleMenu(event)" title="Menú" data-i18n-title="tip.menu">
+            <button class="btn btn-circle" id="btn-menu" data-act="toggleMenu" title="Menú" data-i18n-title="tip.menu">
               <svg class="ico"><use href="#i-menu"/></svg>
             </button>
             <div id="menu-panel" class="menu-panel">
-              <button class="menu-item" onclick="menuRun(abrirMatchModal)">
+              <button class="menu-item" data-act="menuRun" data-args='["abrirMatchModal"]'>
                 <svg class="ico ico-sm" style="color:var(--wish-text);"><use href="#i-heart-fill"/></svg> <span data-i18n="menu.match">Match de Pareja</span>
               </button>
-              <button class="menu-item" onclick="menuRun(elegirAleatorio)">
+              <button class="menu-item" data-act="menuRun" data-args='["elegirAleatorio"]'>
                 <svg class="ico ico-sm"><use href="#i-dice"/></svg> <span data-i18n="menu.random">Elección aleatoria</span>
               </button>
-              <button class="menu-item" onclick="menuRun(forzarSincronizacion)">
+              <button class="menu-item" data-act="menuRun" data-args='["forzarSincronizacion"]'>
                 <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="menu.sync">Sincronizar</span>
               </button>
-              <button class="menu-item" onclick="menuRun(abrirPapelera)">
+              <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
                 <svg class="ico ico-sm" style="color:var(--danger-text);"><use href="#i-trash"/></svg> <span data-i18n="menu.papelera">Papelera</span>
               </button>
-              <button class="menu-item" onclick="menuRun(abrirVinculosModal)">
+              <button class="menu-item" data-act="menuRun" data-args='["abrirVinculosModal"]'>
                 <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
                 <span id="vinc-badge" class="menu-badge">0</span>
               </button>
-              <button class="menu-item" onclick="menuRun(abrirModalImport)">
+              <button class="menu-item" data-act="menuRun" data-args='["abrirModalImport"]'>
                 <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
               </button>
               <div class="menu-sep"></div>
-              <button class="menu-item" onclick="menuRun(cambiarIdioma)">
+              <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
                 <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="menu.lang">English</span>
               </button>
-              <button class="menu-item" onclick="menuRun(function(){ cambiarCategoria('Estadisticas'); })">
+              <button class="menu-item" data-act="menuRun" data-args='["menuIrEstadisticas"]'>
                 <svg class="ico ico-sm"><use href="#i-user"/></svg> <span data-i18n="menu.perfil">Mi perfil</span>
               </button>
               <a class="menu-item" href="privacy.html" target="_blank" rel="noopener noreferrer">
@@ -2047,16 +2047,16 @@
           <div class="add-wrapper" id="add-wrapper-box">
             <svg class="ico add-ico"><use href="#i-plus"/></svg>
             <input type="text" id="inputAgregar" data-i18n-ph="cfg.Juegos.add" placeholder="AppID, URL o nombre..." onfocus="activarModoBusquedaAgregar(true)" oninput="syncAddClearBtn(); autocompletarAgregarInput()" onkeydown="if(event.key==='Enter') manejarAgregar()">
-            <button type="button" class="btn-clear-add" onclick="cerrarBusquedaAgregar(true)" title="Limpiar" data-i18n-title="tip.limpiar">
+            <button type="button" class="btn-clear-add" data-act="cerrarBusquedaAgregar" data-args='[true]' title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
           <div class="action-bar">
-            <button id="btn-add" class="btn-circle" onclick="manejarAgregar()" title="Buscar o añadir" data-i18n-title="tip.buscar">
+            <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Buscar o añadir" data-i18n-title="tip.buscar">
               <svg class="ico"><use href="#i-add"/></svg>
             </button>
-            <button id="btn-add-manual" class="btn-circle" onclick="abrirModalCollectibleManual()" title="Añadir manualmente" style="display:none;">
+            <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" style="display:none;">
               <svg class="ico"><use href="#i-edit"/></svg>
             </button>
           </div>
@@ -2070,7 +2070,7 @@
     </div>
 
     <!-- PANEL DE FILTROS -->
-    <div id="panel-filtros" class="filter-panel" onclick="event.stopPropagation()">
+    <div id="panel-filtros" class="filter-panel" data-stop="1">
       <div class="filter-panel-head">
         <span class="filter-panel-title"><svg class="ico ico-sm"><use href="#i-filter"/></svg> <span data-i18n="tip.filtros">Filtros y Orden</span></span>
       </div>
@@ -2139,7 +2139,7 @@
         <div class="filter-group" id="extra-filter-3"></div>
       </div>
 
-      <button class="filter-reset" onclick="resetFiltros()"><svg class="ico ico-sm"><use href="#i-x"/></svg> <span data-i18n="filter.limpiar">Limpiar Filtros</span></button>
+      <button class="filter-reset" data-act="resetFiltros"><svg class="ico ico-sm"><use href="#i-x"/></svg> <span data-i18n="filter.limpiar">Limpiar Filtros</span></button>
     </div>
 
     <div id="stats-bar" class="stats-bar" style="display:none;"></div>
@@ -2166,14 +2166,14 @@
             <div class="pf-sub" data-i18n="pf.invite">Código de vinculación</div>
             <div class="pf-invite-row" style="margin-top:6px;">
               <input id="pf-invite" class="na-in" type="text" readonly>
-              <button class="btn btn-circle" onclick="copiarInvitePerfil()" title="Copiar" data-i18n-title="pf.copy"><svg class="ico"><use href="#i-copy"/></svg></button>
+              <button class="btn btn-circle" data-act="copiarInvitePerfil" title="Copiar" data-i18n-title="pf.copy"><svg class="ico"><use href="#i-copy"/></svg></button>
             </div>
           </div>
           <div class="pf-actions-row">
-            <button class="pf-btn pf-btn-danger" onclick="nexusSignOut()">
+            <button class="pf-btn pf-btn-danger" data-act="nexusSignOut">
               <svg class="ico ico-sm"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
             </button>
-            <button class="pf-btn pf-btn-save" onclick="guardarPerfil()">
+            <button class="pf-btn pf-btn-save" data-act="guardarPerfil">
               <svg class="ico ico-sm"><use href="#i-save"/></svg> <span data-i18n="pf.save">Guardar cambios</span>
             </button>
           </div>
@@ -2182,19 +2182,19 @@
       </div>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
       <div class="stats-selectors-row">
-        <button class="stats-cat-btn active" data-statcat="todas" onclick="cambiarCategoriaStats('todas')">
+        <button class="stats-cat-btn active" data-statcat="todas" data-act="cambiarCategoriaStats" data-args='["todas"]'>
           <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="st.global">Global</span>
         </button>
-        <button class="stats-cat-btn" data-statcat="Juegos" onclick="cambiarCategoriaStats('Juegos')">
+        <button class="stats-cat-btn" data-statcat="Juegos" data-act="cambiarCategoriaStats" data-args='["Juegos"]'>
           <svg class="ico ico-sm"><use href="#i-gamepad"/></svg> <span data-i18n="cat.Juegos">Juegos</span>
         </button>
-        <button class="stats-cat-btn" data-statcat="Peliculas_Series" onclick="cambiarCategoriaStats('Peliculas_Series')">
+        <button class="stats-cat-btn" data-statcat="Peliculas_Series" data-act="cambiarCategoriaStats" data-args='["Peliculas_Series"]'>
           <svg class="ico ico-sm"><use href="#i-film"/></svg> <span data-i18n="cat.Peliculas_Series">Cine y Series</span>
         </button>
-        <button class="stats-cat-btn" data-statcat="Libros" onclick="cambiarCategoriaStats('Libros')">
+        <button class="stats-cat-btn" data-statcat="Libros" data-act="cambiarCategoriaStats" data-args='["Libros"]'>
           <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="cat.Libros">Libros</span>
         </button>
-        <button class="stats-cat-btn" data-statcat="Mangas" onclick="cambiarCategoriaStats('Mangas')">
+        <button class="stats-cat-btn" data-statcat="Mangas" data-act="cambiarCategoriaStats" data-args='["Mangas"]'>
           <svg class="ico ico-sm"><use href="#i-manga"/></svg> <span data-i18n="cat.Mangas">Mangas</span>
         </button>
       </div>
@@ -2203,9 +2203,9 @@
   </div>
 
   <!-- MODAL DETALLE -->
-  <div id="modal" role="presentation" onclick="cerrarModal()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
-      <button class="modal-close" onclick="cerrarModal()">
+  <div id="modal" role="presentation" data-act="cerrarModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
+      <button class="modal-close" data-act="cerrarModal">
         <svg class="ico"><use href="#i-x"/></svg>
       </button>
       <div id="m-header-grid" class="modal-header-grid landscape">
@@ -2222,28 +2222,28 @@
       </div>
 
       <div id="m-trailer-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-trailer" class="btn-trailer" onclick="toggleTrailer()">
+        <button type="button" id="btn-toggle-trailer" class="btn-trailer" data-act="toggleTrailer">
           <svg class="ico ico-sm"><use href="#i-play"/></svg> <span data-i18n="trail.show">Ver Tráiler</span>
         </button>
         <div id="m-trailer-box" class="trailer-box"></div>
       </div>
 
       <div id="m-updates-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-updates" class="btn-trailer" onclick="toggleUpdates()">
+        <button type="button" id="btn-toggle-updates" class="btn-trailer" data-act="toggleUpdates">
           <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="upd.hist">Historial de Updates</span>
         </button>
         <div id="m-updates-box" class="updates-box"></div>
       </div>
 
       <div id="m-editions-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-editions" class="btn btn-trailer" onclick="toggleEditions()">
+        <button type="button" id="btn-toggle-editions" class="btn btn-trailer" data-act="toggleEditions">
           <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
         </button>
         <div id="m-editions-box" class="updates-box"></div>
       </div>
 
       <div id="m-reviews-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-resenas" class="btn-trailer" onclick="toggleResenas()">
+        <button type="button" id="btn-toggle-resenas" class="btn-trailer" data-act="toggleResenas">
           <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="rv.btn">Reseñas Steam</span>
         </button>
         <div id="m-resenas-box" class="updates-box"></div>
@@ -2276,7 +2276,7 @@
         <a href="#" id="btn-ext-1" target="_blank" rel="noopener noreferrer" class="btn btn-steam" data-i18n="ficha.ver">Ver ficha</a>
         <a href="#" id="btn-ext-2" target="_blank" rel="noopener noreferrer" class="btn btn-db" data-i18n="ficha.more">Más info</a>
         <div class="mods-accordion" id="mods-accordion" style="display:none;">
-          <button id="btn-mods" class="btn btn-mods" onclick="toggleModsPanel()">
+          <button id="btn-mods" class="btn btn-mods" data-act="toggleModsPanel">
             <span class="mods-btn-l"><svg class="ico ico-sm"><use href="#i-puzzle"/></svg> Mods</span>
             <span class="mods-btn-r"><span class="mods-count" id="mods-count"></span><svg class="ico ico-sm mods-chev"><use href="#i-chevron-down"/></svg></span>
           </button>
@@ -2284,8 +2284,8 @@
             <div class="mods-panel-inner">
               <div class="mods-search-row" id="mods-search-row"></div>
               <div class="mods-internal-nav">
-                <button type="button" class="mods-nav-tab active" onclick="modsSwitchTab('list')"><span data-i18n="mods.tablist">Mis Mods</span></button>
-                <button type="button" class="mods-nav-tab" onclick="modsSwitchTab('form')"><span data-i18n="mods.tabform">+ Agregar</span></button>
+                <button type="button" class="mods-nav-tab active" data-act="modsSwitchTab" data-args='["list"]'><span data-i18n="mods.tablist">Mis Mods</span></button>
+                <button type="button" class="mods-nav-tab" data-act="modsSwitchTab" data-args='["form"]'><span data-i18n="mods.tabform">+ Agregar</span></button>
               </div>
               <div class="mods-view active" id="mods-list-view">
                 <div class="mods-skel" id="mods-skel"><div class="mods-skel-row"></div><div class="mods-skel-row"></div><div class="mods-skel-row"></div></div>
@@ -2325,7 +2325,7 @@
                 </div>
                 <input type="url" id="mod-url" placeholder="URL del mod" data-i18n-ph="mods.urlph" maxlength="500">
                 <textarea id="mod-notas" placeholder="Notas (load order, dependencias...)" data-i18n-ph="mods.notesph" maxlength="500"></textarea>
-                <button type="button" id="btn-mods-save" class="btn btn-mods btn-full btn-save" disabled onclick="nexusModGuardar()">
+                <button type="button" id="btn-mods-save" class="btn btn-mods btn-full btn-save" disabled data-act="nexusModGuardar">
                   <svg class="ico ico-sm"><use href="#i-plus"/></svg> <span data-i18n="mods.save">Guardar mod</span>
                 </button>
               </div>
@@ -2333,10 +2333,10 @@
           </div>
         </div>
 
-        <button id="btn-repair" class="btn btn-repair btn-full" onclick="repararItemActual()">
+        <button id="btn-repair" class="btn btn-repair btn-full" data-act="repararItemActual">
           <svg class="ico ico-sm"><use href="#i-wrench"/></svg> <span data-i18n="toast.repair">Reparar / Actualizar Metadata</span>
         </button>
-        <button id="btn-delete" class="btn btn-delete btn-full" onclick="eliminarItemActual()">
+        <button id="btn-delete" class="btn btn-delete btn-full" data-act="eliminarItemActual">
           <svg class="ico ico-sm"><use href="#i-trash"/></svg> <span data-i18n="btn.papelera">Mover a Papelera</span>
         </button>
       </div>
@@ -2344,32 +2344,32 @@
   </div>
 
   <!-- MODAL PAPELERA -->
-  <div id="modal-papelera" role="presentation" onclick="cerrarPapelera()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:500px;">
-      <button class="modal-close" onclick="cerrarPapelera()"><svg class="ico"><use href="#i-x"/></svg></button>
+  <div id="modal-papelera" role="presentation" data-act="cerrarPapelera">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:500px;">
+      <button class="modal-close" data-act="cerrarPapelera"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--accent);"><use href="#i-trash"/></svg> <span data-i18n="modal.papelera">Papelera de Reciclaje</span></h2>
       <div id="lista-papelera" class="papelera-list"></div>
     </div>
   </div>
 
   <!-- MODAL MATCH DE PAREJA -->
-  <div id="modal-match" role="presentation" onclick="cerrarMatchModal()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:650px;">
-      <button class="modal-close" onclick="cerrarMatchModal()"><svg class="ico"><use href="#i-x"/></svg></button>
+  <div id="modal-match" role="presentation" data-act="cerrarMatchModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:650px;">
+      <button class="modal-close" data-act="cerrarMatchModal"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="modal.match">Match de Pareja</span></h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;" data-i18n="match.desc">Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:</p>
       <div class="match-container">
         <div class="match-tabs">
-          <button class="match-tab active" data-matchcat="Juegos" onclick="cambiarMatchCat('Juegos')">
+          <button class="match-tab active" data-matchcat="Juegos" data-act="cambiarMatchCat" data-args='["Juegos"]'>
             <svg class="ico ico-sm"><use href="#i-gamepad"/></svg> <span data-i18n="cat.Juegos">Juegos</span>
           </button>
-          <button class="match-tab" data-matchcat="Peliculas_Series" onclick="cambiarMatchCat('Peliculas_Series')">
+          <button class="match-tab" data-matchcat="Peliculas_Series" data-act="cambiarMatchCat" data-args='["Peliculas_Series"]'>
             <svg class="ico ico-sm"><use href="#i-film"/></svg> <span data-i18n="cat.Peliculas_Series">Cine y Series</span>
           </button>
-          <button class="match-tab" data-matchcat="Libros" onclick="cambiarMatchCat('Libros')">
+          <button class="match-tab" data-matchcat="Libros" data-act="cambiarMatchCat" data-args='["Libros"]'>
             <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="cat.Libros">Libros</span>
           </button>
-          <button class="match-tab" data-matchcat="Mangas" onclick="cambiarMatchCat('Mangas')">
+          <button class="match-tab" data-matchcat="Mangas" data-act="cambiarMatchCat" data-args='["Mangas"]'>
             <svg class="ico ico-sm"><use href="#i-manga"/></svg> <span data-i18n="cat.Mangas">Mangas</span>
           </button>
         </div>
@@ -2379,18 +2379,18 @@
   </div>
 
   <!-- MODAL VÍNCULOS (Phase 5, solo Nexus mode) -->
-  <div id="modal-vinculos" role="presentation" onclick="cerrarVinculosModal()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:520px;">
-      <button class="modal-close" onclick="cerrarVinculosModal()"><svg class="ico"><use href="#i-x"/></svg></button>
+  <div id="modal-vinculos" role="presentation" data-act="cerrarVinculosModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:520px;">
+      <button class="modal-close" data-act="cerrarVinculosModal"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-users"/></svg> <span data-i18n="modal.vinculos">Vínculos</span></h2>
       <div id="vinculos-body" style="margin-top:10px;"></div>
     </div>
   </div>
 
   <!-- MODAL IMPORT BULK -->
-  <div id="modal-import" role="presentation" onclick="cerrarModalImport()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:480px;">
-      <button class="modal-close" onclick="cerrarModalImport()"><svg class="ico"><use href="#i-x"/></svg></button>
+  <div id="modal-import" role="presentation" data-act="cerrarModalImport">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:480px;">
+      <button class="modal-close" data-act="cerrarModalImport"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
       <div id="import-body" style="margin-top:14px;">
         <!-- TABS DE CATEGORÍA -->
@@ -2434,9 +2434,9 @@
   </div>
 
   <!-- MODAL COLECCIONABLE MANUAL -->
-  <div id="modal-collectible-manual" role="presentation" onclick="cerrarModalCollectibleManual()">
-    <div class="modal-content" role="dialog" aria-modal="true" onclick="event.stopPropagation()" style="max-width:420px;">
-      <button class="modal-close" onclick="cerrarModalCollectibleManual()"><svg class="ico"><use href="#i-x"/></svg></button>
+  <div id="modal-collectible-manual" role="presentation" data-act="cerrarModalCollectibleManual">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:420px;">
+      <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> Añadir coleccionable</h2>
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
         <div>
@@ -2466,8 +2466,8 @@
           <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." class="modal-input" style="width:100%;resize:vertical;"></textarea>
         </div>
         <div style="display:flex;gap:10px;margin-top:8px;">
-          <button onclick="cerrarModalCollectibleManual()" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;">Cancelar</button>
-          <button onclick="guardarCollectibleManual()" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Guardar</button>
+          <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;">Cancelar</button>
+          <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Guardar</button>
         </div>
       </div>
     </div>
@@ -3218,7 +3218,7 @@
       if (d.invite_code) {
         h += '<div style="display:flex;align-items:center;gap:10px;">' +
              '<code style="font-size:18px;font-weight:700;color:var(--links);letter-spacing:2px;">' + vinculosEsc(d.invite_code) + '</code>' +
-             '<button class="btn btn-circle" onclick="vinculosCopiar()" title="' + t('pf.copy') + '"><svg class="ico"><use href="#i-copy"/></svg></button></div>';
+             '<button class="btn btn-circle" data-act="vinculosCopiar" title="' + t('pf.copy') + '"><svg class="ico"><use href="#i-copy"/></svg></button></div>';
         h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">' + t('vinc.mycodedesc') + '</div>';
       } else {
         h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nodisp') + '</div>';
@@ -3235,7 +3235,7 @@
         h += '<option value="' + k + '">' + t(VINCULOS_LINK_TYPES[k]) + '</option>';
       });
       h += '</select>' +
-           '<button class="btn btn-text" onclick="vinculosSolicitar()">' + t('btn.send') + '</button></div>' +
+           '<button class="btn btn-text" data-act="vinculosSolicitar">' + t('btn.send') + '</button></div>' +
            '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field" ' +
            'style="display:none;width:100%;margin-top:8px;">';
       h += '<div id="vinc-msg" style="font-size:12px;margin-top:6px;min-height:14px;"></div></div>';
@@ -3272,8 +3272,8 @@
           h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,212,121,.06);border:1px solid rgba(255,212,121,.25);border-radius:8px;margin-bottom:6px;">' +
                '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) +
                ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
-               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" onclick="vinculosResponder(\'' + x.link_id + '\',true)">' + t('vinc.accept') + '</button>' +
-               '<button class="btn btn-circle" style="color:var(--danger-text);" onclick="vinculosResponder(\'' + x.link_id + '\',false)" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
         });
         h += '</div>';
       }
@@ -3301,7 +3301,7 @@
              '<div style="display:flex;align-items:center;gap:8px;">' +
              '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) + '</span>' +
              nexusLinkBadge(x.link_type, x.link_label) +
-             (pid ? '<button class="btn btn-circle" style="width:26px;height:26px;" onclick="toggleVisPanel(\'' + pid + '\')" title="' + t('vinc.visib') + '"><svg class="ico ico-sm"><use href="#i-settings"/></svg></button>' : '') +
+             (pid ? '<button class="btn btn-circle" style="width:26px;height:26px;" data-act="toggleVisPanel" data-args="[&quot;' + pid + '&quot;]" title="' + t('vinc.visib') + '"><svg class="ico ico-sm"><use href="#i-settings"/></svg></button>' : '') +
              '</div>' +
              (pid ? '<div id="vis-panel-' + pid + '" style="display:none;margin-top:8px;"></div>' : '') +
              '</div>';
@@ -3319,8 +3319,8 @@
           h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--links) 6%, transparent);border:1px solid color-mix(in srgb, var(--links) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
                '<span style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(it.titulo || t('vinc.item')) +
                ' <span style="color:var(--muted);font-size:11px;">' + t('vinc.de') + ' ' + vinculosEsc(x.other_name || t('vinc.someone')) + '</span></span>' +
-               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" onclick="vinculosItemResponder(\'' + x.request_id + '\',true)">' + t('vinc.accept') + '</button>' +
-               '<button class="btn btn-circle" style="color:var(--danger-text);" onclick="vinculosItemResponder(\'' + x.request_id + '\',false)" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
         });
         sharesOut.forEach(function(x) {
           var it = x.item || {};
@@ -3466,7 +3466,7 @@
         var on = dd.k === sel.dir;
         h += '<button class="sp-btn" style="flex:1;padding:6px;font-size:11px;' +
              (on ? 'background:var(--accent);color:var(--on-accent);border-color:transparent;' : '') +
-             '" onclick="visSetDir(\'' + pid + '\',\'' + dd.k + '\')">' + vinculosEsc(dd.label) + '</button>';
+             '" data-act="visSetDir" data-args="[&quot;' + pid + '&quot;,&quot;' + dd.k + '&quot;]">' + vinculosEsc(dd.label) + '</button>';
       });
       h += '</div>';
       h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.cat') + '</div>' +
@@ -3475,7 +3475,7 @@
         var on = cc[0] === sel.cat;
         h += '<button class="sp-btn" style="padding:5px 9px;font-size:11px;' +
              (on ? 'background:color-mix(in srgb, var(--accent) 18%, transparent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);color:var(--accent);' : '') +
-             '" onclick="visSetCat(\'' + pid + '\',\'' + cc[0] + '\')">' + t(cc[1]) + '</button>';
+             '" data-act="visSetCat" data-args="[&quot;' + pid + '&quot;,&quot;' + cc[0] + '&quot;]">' + t(cc[1]) + '</button>';
       });
       h += '</div>';
       // 'in' = la fila es del OTRO (el owner decide su exposicion) -> solo lectura.
@@ -3492,7 +3492,7 @@
       h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: info.name })) + '</div>';
       if (canEdit) {
         h += '<div class="sp-actions" style="margin-top:10px;">' +
-             '<button class="sp-btn sp-btn-primary" onclick="vinculosGuardarVisibilidad(\'' + pid + '\')">' + t('btn.guardar') + '</button></div>';
+             '<button class="sp-btn sp-btn-primary" data-act="vinculosGuardarVisibilidad" data-args="[&quot;' + pid + '&quot;]">' + t('btn.guardar') + '</button></div>';
       }
       h += '</div>';
       p.innerHTML = h;
@@ -3681,8 +3681,8 @@
       h += '</div>';
       h += '<div class="sp-hint">' + t('sh.hint') + '</div>';
       h += '<div class="sp-actions">' +
-           '<button class="sp-btn sp-btn-primary" onclick="guardarSharePanel(\'' + k + '\')">' + t('btn.guardar') + '</button>' +
-           '<button class="sp-btn" onclick="nexusSharePanel(\'' + k + '\').style.display=\'none\'">' + t('btn.cerrar') + '</button></div>';
+           '<button class="sp-btn sp-btn-primary" data-act="guardarSharePanel" data-args="[&quot;' + k + '&quot;]">' + t('btn.guardar') + '</button>' +
+           '<button class="sp-btn" data-act="nexusSharePanelHide" data-args="[&quot;' + k + '&quot;]">' + t('btn.cerrar') + '</button></div>';
 
       panel.innerHTML = h;
       var priv = document.getElementById('share-privado-' + k);
@@ -3777,7 +3777,7 @@
         }
         personas.forEach(function(x) {
           var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
-          h += '<button class="sp-row" onclick="nexusSendItem(\'' + k + '\',\'' + x.other.profile_id + '\')">' +
+          h += '<button class="sp-row" data-act="nexusSendItem" data-args="[&quot;' + k + '&quot;,&quot;' + x.other.profile_id + '&quot;]">' +
                nexusAvatar(vinculosNombre(x.other), col) +
                '<span class="sp-name">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
                nexusLinkBadge(x.link_type, x.link_label) +
@@ -4799,10 +4799,10 @@
           if (currentCategory === cat && !(itemsByCategory[cat] && itemsByCategory[cat].length)) {
             if (paused && !window._nexusWakeRetry) {
               window._nexusWakeRetry = true;
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" onclick="cargarCategoria(\'' + cat + '\', true)">' + t('toast.reintentar') + '</button>');
+              grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
               setTimeout(function() { window._nexusWakeRetry = false; cargarCategoria(cat, true); }, 35000);
             } else {
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" onclick="cargarCategoria(\'' + cat + '\', true)">' + t('toast.reintentar') + '</button>');
+              grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
             }
           } else if (currentCategory === cat) {
             showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
@@ -4955,8 +4955,29 @@
     }
     function menuRun(fn) {
       cerrarMenuPanel();
+      if (typeof fn === 'string') fn = window[fn];
       if (typeof fn === 'function') setTimeout(fn, 50);
     }
+    function menuIrEstadisticas() { cambiarCategoria('Estadisticas'); }
+    function nexusSharePanelHide(k) { var p = nexusSharePanel(k); if (p) p.style.display = 'none'; }
+
+    /* Delegación global de clicks (sustituye a onclick inline):
+       data-act="fn"        -> window[fn](...args, event)
+       data-args='["a",1]'  -> argumentos JSON (el evento va siempre el último)
+       data-self            -> el elemento clicado se antepone a los args
+       data-stop="1"        -> solo stopPropagation (barreras tipo backdrop) */
+    document.addEventListener('click', function(e) {
+      var t = e.target;
+      var el = t && t.closest ? t.closest('[data-act],[data-stop]') : null;
+      if (!el) return;
+      if (!el.hasAttribute('data-act')) { e.stopPropagation(); return; }
+      var fn = window[el.dataset.act];
+      if (typeof fn !== 'function') return;
+      var args = [];
+      if (el.dataset.args) { try { args = JSON.parse(el.dataset.args); } catch (err) {} }
+      if (el.hasAttribute('data-self')) args.unshift(el);
+      fn.apply(el, args.concat(e));
+    });
 
     function resetFiltros(noRender) {
       (_personas || []).forEach(function(p) {
@@ -5360,7 +5381,7 @@
             return;
           }
           dd.innerHTML = resultados.map(r => `
-            <div class="search-result-item" data-id="${escaparHTML(r.id)}" onclick="ejecutarAgregarDirecto(this.dataset.id)">
+            <div class="search-result-item" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${JSON.stringify(String(r.id))}]'>
               <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
@@ -5421,7 +5442,7 @@
       var progDisp = showProg ? 'block' : 'none';
       var chapDisp = esLectura ? 'block' : 'none';
       var summaryHTML = sinSummary ? '' :
-        '<div class="player-summary" onclick="togglePlayerAccordion(\'' + k + '\')">' +
+        '<div class="player-summary" data-act="togglePlayerAccordion" data-args="[&quot;' + k + '&quot;]">' +
           '<div class="ps-row ps-row-top">' +
             '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
             '<span class="pa-name">' + vinculosEsc(lbl) + '</span>' +
@@ -5438,7 +5459,7 @@
         summaryHTML +
         '<div class="player-details"><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
-            '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" onclick="toggleDeseado(\'' + jsN + '\')"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
+            '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
           '</div>' +
           '<input type="text" id="prog-' + k + '" class="progress-input" placeholder="' + t('pa.progph') + '" style="display:' + progDisp + ';" onchange="guardarTracking(\'' + jsN + '\')">' +
@@ -5458,8 +5479,8 @@
           '<textarea id="note-' + k + '" class="player-note" placeholder="' + tf('pa.noteph', { n: vinculosEsc(lbl) }) + '" onchange="guardarNotaJugador(\'' + jsN + '\', this.value)"></textarea>' +
           '<div id="share-box-' + k + '" style="display:none;margin-top:10px;">' +
             '<div style="display:flex;gap:8px;">' +
-              '<button type="button" id="btn-share-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--bright) 6%, transparent);color:var(--text);border:1px solid var(--border);" onclick="toggleSharePanel(\'' + k + '\')"></button>' +
-              '<button type="button" id="btn-send-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);" onclick="toggleSendPanel(\'' + k + '\')"><svg class="ico ico-sm"><use href="#i-send"/></svg> ' + t('btn.send') + '</button>' +
+              '<button type="button" id="btn-share-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--bright) 6%, transparent);color:var(--text);border:1px solid var(--border);" data-act="toggleSharePanel" data-args="[&quot;' + k + '&quot;]"></button>' +
+              '<button type="button" id="btn-send-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);" data-act="toggleSendPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-send"/></svg> ' + t('btn.send') + '</button>' +
             '</div>' +
             '<div class="sp-panel" id="share-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
             '<div class="sp-panel" id="send-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
@@ -5488,7 +5509,7 @@
       var jsK = String(k).replace(/'/g, "\\'");
       var est = it['estado' + p.suffix] || 'No jugado';
       var chipCls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
-      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" onclick="nexusPersonaSwitch(\'' + jsK + '\')">' +
+      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
         '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
         '<span class="ptab-info">' +
           '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
@@ -5898,7 +5919,7 @@
             + '</div>'
             + '<div class="mod-actions">'
             +   (m.url ? '<a class="mod-act" href="' + escaparHTML(m.url) + '" target="_blank" rel="noopener noreferrer" title="' + t('btn.open') + '"><svg class="ico ico-sm"><use href="#i-globe"/></svg></a>' : '')
-            +   '<button class="mod-act del" onclick="nexusModBorrar(\'' + m.id + '\')" title="' + t('btn.del') + '"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>'
+            +   '<button class="mod-act del" data-act="nexusModBorrar" data-args="[&quot;' + m.id + '&quot;]" title="' + t('btn.del') + '"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>'
             + '</div></div>';
         }).join('');
         var openAttr = (v === openV) ? ' open' : '';
@@ -6259,11 +6280,11 @@
       var wrap = document.getElementById('stats-prof-buttons');
       if (!wrap) return;
       var h = '<button class="stats-prof-btn' + (currentStatsProfile === 'ambos' ? ' active' : '') +
-        '" data-prof="ambos" onclick="cambiarPerfilStats(\'ambos\')">' +
+        '" data-prof="ambos" data-act="cambiarPerfilStats" data-args="[&quot;ambos&quot;]">' +
         svgIcon('i-users', 'ico-sm') + ' ' + t('st.todos') + '</button>';
       (_personas || []).forEach(function(p) {
         h += '<button class="stats-prof-btn' + (currentStatsProfile === p.key ? ' active' : '') +
-          '" data-prof="' + p.key + '" onclick="cambiarPerfilStats(\'' + p.key + '\')">' +
+          '" data-prof="' + p.key + '" data-act="cambiarPerfilStats" data-args="[&quot;' + p.key + '&quot;]">' +
           nexusProfIcon(p) + ' <span class="stat-prof-name">' + vinculosEsc(nexusPersonaDisplay(p.label || p.key)) + '</span></button>';
       });
       wrap.innerHTML = h;
@@ -6285,7 +6306,7 @@
             '<div class="stats-profile-email">' + escaparHTML(user.email || '') + '</div>' +
           '</div>' +
           '<div class="stats-profile-actions">' +
-            '<button class="btn btn-text" onclick="togglePerfilEdit(this)">' + t('st.edit') + ' ' + svgIcon('i-chevron-down', 'ico-sm pf-chev') + '</button>' +
+            '<button class="btn btn-text" data-act="togglePerfilEdit" data-self>' + t('st.edit') + ' ' + svgIcon('i-chevron-down', 'ico-sm pf-chev') + '</button>' +
           '</div>';
       } catch (e) { card.innerHTML = ''; }
     }
@@ -6436,7 +6457,7 @@
       const toggleHdr = `<span class="stat-toggle-lbl">${t('st.expand')} ${svgIcon('i-chevron-down', 'ico-sm')}</span>`;
 
       container.innerHTML = `
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.total')} (${escaparHTML(catTitulo)})</div>
             ${toggleHdr}
@@ -6452,7 +6473,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.comp')}</div>
             ${toggleHdr}
@@ -6464,7 +6485,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.proc')}</div>
             ${toggleHdr}
@@ -6476,7 +6497,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.wish')}</div>
             ${toggleHdr}
@@ -6488,7 +6509,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.avg')}</div>
             ${toggleHdr}
@@ -6500,7 +6521,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card" onclick="toggleStatCard(this)">
+        <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.upcoming')} (${anioActual})</div>
             ${toggleHdr}
@@ -6512,7 +6533,7 @@
           </div></div>
         </div>
 
-        <div class="stat-card stat-card-wide" onclick="toggleStatCard(this)">
+        <div class="stat-card stat-card-wide" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
             <div class="stat-card-title">${t('st.balance')} (${anioActual})</div>
             ${toggleHdr}
@@ -6591,7 +6612,7 @@
       }
 
       gridEl.innerHTML = matches.map(it => `
-        <div class="match-card" onclick="seleccionarMatchItem('${escaparHTML(cat)}', '${escaparHTML(it.id)}')">
+        <div class="match-card" data-act="seleccionarMatchItem" data-args='[${JSON.stringify(cat)},${JSON.stringify(it.id)}]'>
           <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
           <div class="match-card-body">
             <div class="match-card-title">${escaparHTML(it.titulo)}</div>
@@ -6621,12 +6642,12 @@
                 <div class="papelera-item-title">${escaparHTML(it.titulo)}</div>
                 <div style="font-size:11px;color:var(--muted);">${escaparHTML(it.categoria)}</div>
               </div>
-              <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" onclick="restaurarDesdePapelera('${escaparHTML(it.categoria)}','${escaparHTML(it.id)}')">${t('pb.restore')}</button>
+              <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" data-act="restaurarDesdePapelera" data-args='[${JSON.stringify(it.categoria)},${JSON.stringify(it.id)}]'>${t('pb.restore')}</button>
             </div>
           `).join('');
         })
         .withFailureHandler(function(err) {
-          l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" onclick="abrirPapelera()">' + t('toast.reintentar') + '</button>');
+          l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" data-act="abrirPapelera">' + t('toast.reintentar') + '</button>');
         })
         .getItemsEliminados();
     }
@@ -7095,14 +7116,14 @@
         lb = document.createElement('div');
         lb.id = 'nexus-lightbox';
         lb.className = 'lightbox';
-        lb.innerHTML = '<button class="lb-close" onclick="nexusCloseLightbox()"><svg class="ico"><use href="#i-x"/></svg></button>'
-          + '<button class="lb-nav lb-prev" onclick="nexusLightboxNav(-1)"><svg class="ico"><use href="#i-chevron-left"/></svg></button>'
+        lb.innerHTML = '<button class="lb-close" data-act="nexusCloseLightbox"><svg class="ico"><use href="#i-x"/></svg></button>'
+          + '<button class="lb-nav lb-prev" data-act="nexusLightboxNav" data-args="[-1]"><svg class="ico"><use href="#i-chevron-left"/></svg></button>'
           + '<div class="lb-track">'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '</div>'
-          + '<button class="lb-nav lb-next" onclick="nexusLightboxNav(1)"><svg class="ico"><use href="#i-chevron-right"/></svg></button>'
+          + '<button class="lb-nav lb-next" data-act="nexusLightboxNav" data-args="[1]"><svg class="ico"><use href="#i-chevron-right"/></svg></button>'
           + '<div class="lb-counter"></div>';
         lb.addEventListener('click', function(e) { if (e.target === lb && !lb._swiped) nexusCloseLightbox(); lb._swiped = false; });
         // drag con seguimiento del dedo sobre el track de 3 slides
