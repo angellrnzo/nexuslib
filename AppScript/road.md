@@ -759,6 +759,7 @@ re-auditar el shell — solo lo listado aquí.
 - [ ] **Error logging/monitoring** — Supabase logs + Edge Function logging; decidir si se añade beacon de errores del cliente.
 - [ ] **Backups DB** — Sheet semanal ya existe; en Supabase configurar backups del proyecto (free tier: daily; evaluar PITR si se paga).
 - [ ] **Cookies/consentimiento** — revisar qué cookies deja Supabase Auth; banner solo si se añade analytics o se abre a más usuarios.
+- [ ] **Email templates custom** — Supabase ahora exige SMTP propio para editar templates (bloqueado con mailer default). Templates HTML listos en `supabase/email-templates/` (confirm-signup, magic-link, reset-password, email-change — branding NexusLib ES/EN). Falta: SMTP dedicado (Brevo u otro, NO Gmail personal) → pegar templates en dashboard prod + standby → tanda de prueba. Umami analytics ya conectado (sin cookies).
 
 ### 🔶 Phase 5/5E — antes de abrir a terceros
 
