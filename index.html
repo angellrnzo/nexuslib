@@ -5649,10 +5649,13 @@
       edBar.style.display = (NEXUS_MODE && currentCategory === 'Libros') ? 'block' : 'none';
       if (edBar.style.display === 'block') {
         var ebox = document.getElementById('m-editions-box');
-        ebox.style.display = 'none'; ebox.innerHTML = '';
+        ebox.style.display = 'none'; ebox.classList.remove('active'); ebox.innerHTML = '';
         var ebtn = document.getElementById('btn-toggle-editions');
         ebtn.classList.remove('active');
-        ebtn.innerHTML = `${svgIcon('i-book', 'ico-sm')} ${t('ed.btn')}`;
+        var espan = ebtn.querySelector('span');
+        var esvg = ebtn.querySelector('.ico use');
+        esvg.setAttribute('href', '#i-book');
+        espan.textContent = t('ed.btn');
         _editionsLoaded = false;
       }
       var revBar = document.getElementById('m-reviews-bar');
