@@ -1391,6 +1391,36 @@
       background: rgba(102,192,244,0.10);
       box-shadow: 0 0 0 1px rgba(102,192,244,0.12), 0 8px 24px rgba(0,0,0,0.35);
     }
+    /* ---- slide lateral de paneles (track con :has()) ---- */
+    .tracking-panels {
+      display: flex; width: 100%; align-items: flex-start;
+      will-change: transform;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateX(calc(-100% * var(--active-index, 0)));
+    }
+    .tracking-panels:has(.player-accordion:nth-child(1).active) { --active-index: 0; }
+    .tracking-panels:has(.player-accordion:nth-child(2).active) { --active-index: 1; }
+    .tracking-panels:has(.player-accordion:nth-child(3).active) { --active-index: 2; }
+    .tracking-panels:has(.player-accordion:nth-child(4).active) { --active-index: 3; }
+    .tracking-panels .player-accordion {
+      display: block !important; min-width: 100%; max-width: 100%; flex-shrink: 0;
+      opacity: 0.35; visibility: hidden; pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .tracking-panels .player-accordion.active {
+      opacity: 1; visibility: visible; pointer-events: auto;
+    }
+    /* en modo tabs, el panel activo siempre tiene el details abierto (grid-rows 1fr) */
+    .tracking-panels .player-accordion.active .player-details {
+      grid-template-rows: minmax(0,1fr); opacity: 1;
+    }
+    .tracking-panels .player-accordion .player-details {
+      grid-template-rows: minmax(0,0fr); opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tracking-panels { transition: none !important; }
+      .tracking-panels .player-accordion { transition: none !important; }
+    }
     #personas-tabbar {
       display: flex; gap: 4px; padding: 6px;
       background: rgba(0,0,0,0.28); border-bottom: 1px solid var(--border);
@@ -5288,10 +5318,16 @@
       wrap.classList.toggle('tabs-mode', tabsMode);
       wrap.innerHTML = (tabsMode ?
         '<div id="personas-tabbar" role="tablist">' +
-          pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' : '') +
+          pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' +
+        '<div class="tracking-panels">' +
+          pers.map(function(p) {
+            return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
+          }).join('') +
+        '</div>' :
         pers.map(function(p) {
           return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
-        }).join('');
+        }).join('')
+      );
       pers.forEach(function(p) {
         var k = p.key;
         var est = it['estado' + p.suffix] || 'No jugado';
