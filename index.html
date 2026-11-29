@@ -3272,7 +3272,39 @@
       else out.links = r.data || [];
       var rs = await sb.rpc('get_my_item_shares');
       if (!rs.error) out.shares = rs.data || [];
+      _vinculosLinks = out.links || [];
+      nexusRecolorPersonasByLink();
       return out;
+    }
+
+    // vínculos aceptados cacheados — el color de cada persona se deriva
+    // del link_type (pareja/familia/amigo/custom), no de la paleta posicional
+    var _vinculosLinks = [];
+    function nexusLinkColorFor(key) {
+      var k = String(key || '').toLowerCase();
+      for (var i = 0; i < _vinculosLinks.length; i++) {
+        var x = _vinculosLinks[i];
+        if (!x || x.status !== 'accepted') continue;
+        var o = x.other || {};
+        var names = [o.username, o.display_name, x.link_label]
+          .filter(Boolean).map(function(s) { return String(s).toLowerCase(); });
+        if (names.indexOf(k) !== -1) {
+          var c = VINCULOS_BADGE_COLORS[x.link_type];
+          if (c) return c.bg;
+        }
+      }
+      return null;
+    }
+    function nexusRecolorPersonasByLink() {
+      if (!(_personas || []).length) return;
+      var changed = false;
+      _personas.forEach(function(p) {
+        var lc = nexusLinkColorFor(p.key);
+        if (lc && p.color !== lc) { p.color = lc; changed = true; }
+      });
+      if (!changed) return;
+      nexusRenderFilterPersonas();
+      if (typeof currentCategory !== 'undefined' && currentCategory !== 'Estadisticas') filtrarItems();
     }
 
     // nombre visible de un vínculo: username (handle) > display_name > t('vinc.user')
@@ -4402,7 +4434,7 @@
       var isz = Math.max(8, Math.round(s * 0.62));
       return '<span style="display:inline-flex;align-items:center;justify-content:center;width:' + s + 'px;height:' + s +
         'px;border-radius:50%;background:' + (p && p.color ? p.color : 'var(--muted)') + ';flex-shrink:0;">' +
-        '<svg width="' + isz + '" height="' + isz + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
+        '<svg width="' + isz + '" height="' + isz + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
     }
 
     // reconstruye los controles de filtro por persona (estado, nota mín.,
