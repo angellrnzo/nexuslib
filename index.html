@@ -5245,19 +5245,26 @@
     }
 
     // cambia la persona visible en modo tabs (los acordeones siguen existiendo:
-    // la clase .active abre su .player-details — misma mecanica de antes)
+    // la clase .active abre su .player-details — misma mecanica de antes).
+    // Click en el tab ya activo = repliega el panel (la card queda solo con tabs).
     function nexusPersonaSwitch(k) {
       var bar = document.getElementById('personas-tabbar');
-      if (bar) bar.querySelectorAll('.persona-tab').forEach(function(b) {
-        var on = b.dataset.ptab === k;
+      var tabs = bar ? bar.querySelectorAll('.persona-tab') : [];
+      var activo = null;
+      tabs.forEach(function(b) { if (b.classList.contains('active')) activo = b.dataset.ptab; });
+      var cerrar = (activo === k);
+      tabs.forEach(function(b) {
+        var on = !cerrar && b.dataset.ptab === k;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
       document.querySelectorAll('#tracking-personas .player-accordion').forEach(function(a) {
         a.classList.remove('active');
       });
-      var acc = document.getElementById('acc-' + k);
-      if (acc) acc.classList.add('active');
+      if (!cerrar) {
+        var acc = document.getElementById('acc-' + k);
+        if (acc) acc.classList.add('active');
+      }
     }
 
     // genera las secciones por persona del modal y rellena sus valores
