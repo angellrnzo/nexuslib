@@ -5238,14 +5238,6 @@
 
     function cargarCategoria(cat, forzarRed) {
       if (cat === 'Estadisticas') return;
-      if (cat === 'Coleccionables') {
-        if (currentCategory === cat) {
-          document.getElementById('grid').innerHTML = nexusStateBox('empty', 'i-star',
-            t('toast.coming'),
-            t('cat.collectdesc'));
-        }
-        return;
-      }
       var _stale = false;
       if (!forzarRed) {
         try {
@@ -5313,8 +5305,6 @@
       if (currentCategory === 'Estadisticas') {
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(c => cargarCategoria(c, true));
         showToast(t('toast.statsupd'), 'success');
-      } else if (currentCategory === 'Coleccionables') {
-        showToast(t('toast.nocolec'), 'warning');
       } else {
         cargarCategoria(currentCategory, true);
       }

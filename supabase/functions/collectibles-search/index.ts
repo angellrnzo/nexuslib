@@ -7,12 +7,14 @@ import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
 const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
+const DISCOGS_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
 
 async function buscarRebrickable(query: string, lang: string): Promise<any[]> {
   if (!REBRICKABLE_KEY) return [];
   const url = `https://rebrickable.com/api/v3/lego/sets/?search=${encodeURIComponent(query)}&page_size=20`;
   const res = await fetch(url, {
-    headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
+    headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }, signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) return [];
   const data = await res.json();
@@ -32,7 +34,7 @@ async function buscarBGG(query: string, lang: string): Promise<any[]> {
   if (!BGG_TOKEN) return [];
   const url = `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`;
   const res = await fetch(url, {
-    headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
+    headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }, signal: AbortSignal.timeout(8000)
   });
   if (!res.ok) return [];
   // xmlapi2 devuelve XML (no hay JSON oficial): extraccion minima de <item>
@@ -64,6 +66,82 @@ async function buscarBGG(query: string, lang: string): Promise<any[]> {
   return items;
 }
 
+// Scryfall — Magic: The Gathering (sin key, API publica)
+async function buscarScryfall(query: string): Promise<any[]> {
+  const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`;
+  const res = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).slice(0, 20).map((c: any) => ({
+    provider: 'scryfall',
+    external_id: String(c.id),
+    title: c.name,
+    cover_url: c.image_uris?.normal || null,
+    subtype: 'tcg',
+    year: c.released_at ? Number(String(c.released_at).slice(0, 4)) : undefined,
+    pieces: undefined,
+    theme: c.set_name || c.set
+  }));
+}
+
+// Pokemon TCG API — cartas pokemon (sin key; exige UA descriptivo, 403 sin el)
+async function buscarPokemonTCG(query: string): Promise<any[]> {
+  const url = `https://api.pokemontcg.io/v2/cards?q=name:*${encodeURIComponent(query)}*&pageSize=20`;
+  const res = await fetch(url, {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' }, signal: AbortSignal.timeout(8000)
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).map((c: any) => ({
+    provider: 'pokemontcg',
+    external_id: String(c.id),
+    title: c.name,
+    cover_url: c.images?.large || c.images?.small || null,
+    subtype: 'tcg',
+    year: c.set?.releaseDate ? Number(String(c.set.releaseDate).slice(0, 4)) : undefined,
+    pieces: undefined,
+    theme: c.set?.name || c.setSeries
+  }));
+}
+
+// Comic Vine — figuras, funko, comics (key requerida)
+async function buscarComicVine(query: string): Promise<any[]> {
+  if (!COMICVINE_KEY) return [];
+  const url = `https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`;
+  const res = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.results || []).map((r: any) => ({
+    provider: 'comicvine',
+    external_id: String(r.id),
+    title: r.name,
+    cover_url: r.cover_image?.super_url || r.image?.super_url || null,
+    subtype: 'figura',
+    year: r.start_year ? Number(r.start_year) : undefined,
+    pieces: undefined,
+    theme: undefined
+  }));
+}
+
+// Discogs — vinilos, memorabilia musical (token requerido)
+async function buscarDiscogs(query: string): Promise<any[]> {
+  if (!DISCOGS_TOKEN) return [];
+  const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`;
+  const res = await fetch(url, { headers: { 'Authorization': `Discogs token=${DISCOGS_TOKEN}`, 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.results || []).map((r: any) => ({
+    provider: 'discogs',
+    external_id: String(r.id),
+    title: r.title,
+    cover_url: r.cover_image || null,
+    subtype: 'vinilo',
+    year: r.year ? Number(r.year) : undefined,
+    pieces: undefined,
+    theme: (r.format || [])[0] || undefined
+  }));
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -85,14 +163,14 @@ Deno.serve(async (req: Request) => {
 
     // Degradacion por proveedor: cada API aporta lo que pueda; si ninguna
     // esta configurada se devuelve vacio (frontend usara fallback manual)
+    const want = (s: string) => !subtype || subtype === s;
 
-    // Buscar según subtype o ambos
-    if (subtype === 'lego' || !subtype) {
-      results.push(...await buscarRebrickable(query, lang));
-    }
-    if (subtype === 'juego_mesa' || subtype === 'boardgame' || !subtype) {
-      results.push(...await buscarBGG(query, lang));
-    }
+    if (want('lego')) results.push(...await buscarRebrickable(query, lang));
+    if (want('juego_mesa') || want('boardgame')) results.push(...await buscarBGG(query, lang));
+    if (want('tcg') || want('magic')) results.push(...await buscarScryfall(query));
+    if (want('tcg') || want('pokemon')) results.push(...await buscarPokemonTCG(query));
+    if (want('figura') || want('funko')) results.push(...await buscarComicVine(query));
+    if (want('vinilo')) results.push(...await buscarDiscogs(query));
 
     return json({ results });
   } catch (e) {

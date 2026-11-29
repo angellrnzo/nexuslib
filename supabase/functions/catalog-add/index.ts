@@ -1,6 +1,6 @@
 import {
   buscarCatalogoExterno, extraerIdDirecto, obtenerMetadataDetallada,
-  obtenerMetadataParIdiomas, flatMetaToRow, Category,
+  obtenerMetadataParIdiomas, flatMetaToRow, Category, Lang,
 } from '../_shared/providers.ts';
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
@@ -92,7 +92,7 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
 }
 
 // Para coleccionables: si no hay metadata detallada, usar datos del search
-async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: string) {
+async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: Lang) {
   // Si es manual-full:{json}, crear con metadata completa
   if (input.startsWith('manual-full:')) {
     try {
@@ -107,6 +107,34 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   if (input.startsWith('manual:')) {
     const title = input.slice(7); // quitar 'manual:'
     return await addManualCollectible(admin, userId, libIds, title);
+  }
+
+  // Id directo 'provider-extid' (resultado de búsqueda clicado en la UI):
+  // resolver metadata del provider sin re-buscar — si no, el composite
+  // caería como query de texto y terminaría en un item manual basura.
+  const directMeta = await obtenerMetadataDetallada('Coleccionables', input, lang).catch(() => null);
+  if (directMeta) {
+    const row = flatMetaToRow('Coleccionables', directMeta);
+    row.metadata.catalog_lang = lang;
+    if (await alreadyInLibrary(admin, libIds, row.external_id, 'Coleccionables')) {
+      return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
+    }
+    let item = await findMediaItem(admin, 'Coleccionables', row.provider, row.external_id);
+    if (!item) {
+      const ins = await admin.from('media_items').insert({
+        category: 'Coleccionables', provider: row.provider, external_id: row.external_id,
+        title: row.title, cover_url: row.cover_url, trailer_url: row.trailer_url,
+        metadata: row.metadata, metadata_updated_at: new Date().toISOString(),
+      }).select('id, title').single();
+      if (ins.error) {
+        item = await findMediaItem(admin, 'Coleccionables', row.provider, row.external_id);
+        if (!item) throw new Error(ins.error.message);
+      } else {
+        item = ins.data;
+      }
+    }
+    for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
+    return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
   }
   
   // Llamar a collectibles-search Edge Function

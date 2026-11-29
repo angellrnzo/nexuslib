@@ -216,13 +216,141 @@ async function buscarMangasAniList(query: string, lang: Lang = 'es'): Promise<Se
   });
 }
 
+// ---------------------------------------------------------------------------
+// Fallbacks por categoría — solo se consultan si el provider primario
+// devuelve vacío. Los ids van prefijados ('rawg-123') para que
+// extraerIdDirecto/obtenerMetadataDetallada los enruten al provider real
+// y flatMetaToRow guarde provider+external_id nativos (dedup seguro).
+// ---------------------------------------------------------------------------
+
+const RAWG_KEY = (Deno.env.get('RAWG_API_KEY') || '').trim();
+const IGDB_ID = (Deno.env.get('IGDB_CLIENT_ID') || '').trim();
+const IGDB_SECRET = (Deno.env.get('IGDB_CLIENT_SECRET') || '').trim();
+const OMDB_KEY = (Deno.env.get('OMDB_API_KEY') || '').trim();
+const GB_KEY = (Deno.env.get('GOOGLE_BOOKS_API_KEY') || '').trim();
+
+async function buscarRawg(query: string): Promise<SearchResult[]> {
+  if (!RAWG_KEY) return [];
+  const json: any = await getJson('https://api.rawg.io/api/games?key=' + encodeURIComponent(RAWG_KEY) +
+    '&page_size=8&search=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json && json.results) || []).map((g: any) => ({
+    id: 'rawg-' + g.id,
+    titulo: g.name,
+    subtitulo: ui('catalogo', 'es') + (g.released ? ' • ' + String(g.released).slice(0, 4) : ''),
+    portada: g.background_image || '',
+  }));
+}
+
+let igdbTok: { token: string; exp: number } | null = null;
+async function igdbToken(): Promise<string | null> {
+  if (igdbTok && igdbTok.exp > Date.now() + 60000) return igdbTok.token;
+  if (!IGDB_ID || !IGDB_SECRET) return null;
+  const res = await fetch('https://id.twitch.tv/oauth2/token?' + new URLSearchParams({
+    client_id: IGDB_ID, client_secret: IGDB_SECRET, grant_type: 'client_credentials',
+  }), { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return null;
+  const j: any = await res.json();
+  if (!j.access_token) return null;
+  igdbTok = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return igdbTok.token;
+}
+
+async function igdbGames(body: string): Promise<any[]> {
+  const token = await igdbToken();
+  if (!token) return [];
+  const res = await fetch('https://api.igdb.com/v4/games', {
+    method: 'POST',
+    headers: { 'Client-ID': IGDB_ID, 'Authorization': 'Bearer ' + token, 'Content-Type': 'text/plain' },
+    body,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  try { return await res.json(); } catch { return []; }
+}
+
+async function buscarIgdb(query: string): Promise<SearchResult[]> {
+  const rows = await igdbGames('search "' + query.replace(/"/g, '') + '"; fields name,first_release_date,cover.url; limit 8;');
+  return rows.map((g: any) => ({
+    id: 'igdb-' + g.id,
+    titulo: g.name,
+    subtitulo: 'IGDB' + (g.first_release_date ? ' • ' + new Date(g.first_release_date * 1000).getFullYear() : ''),
+    portada: g.cover?.url ? 'https:' + g.cover.url.replace('t_thumb', 't_cover_big') : '',
+  }));
+}
+
+async function buscarOmdb(query: string): Promise<SearchResult[]> {
+  if (!OMDB_KEY) return [];
+  const json: any = await getJson('https://www.omdbapi.com/?apikey=' + encodeURIComponent(OMDB_KEY) +
+    '&s=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json && json.Search) || []).slice(0, 8).map((m: any) => ({
+    id: 'omdb-' + m.imdbID,
+    titulo: m.Title,
+    subtitulo: (m.Type === 'series' ? ui('serie', 'es') : ui('pelicula', 'es')) + ' • ' + (m.Year || ''),
+    portada: m.Poster && m.Poster !== 'N/A' ? m.Poster : '',
+  }));
+}
+
+async function buscarTvmaze(query: string): Promise<SearchResult[]> {
+  const json: any = await getJson('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json || [])).slice(0, 8).map((r: any) => ({
+    id: 'tvmaze-' + r.show.id,
+    titulo: r.show.name,
+    subtitulo: ui('serie', 'es') + (r.show.premiered ? ' • ' + String(r.show.premiered).slice(0, 4) : ''),
+    portada: r.show.image?.medium || '',
+  }));
+}
+
+async function buscarGoogleBooks(query: string): Promise<SearchResult[]> {
+  const keyPart = GB_KEY ? '&key=' + encodeURIComponent(GB_KEY) : '';
+  const json: any = await getJson('https://www.googleapis.com/books/v1/volumes?q=' +
+    encodeURIComponent(query) + '&maxResults=8&printType=books' + keyPart, { signal: AbortSignal.timeout(8000) });
+  return ((json && json.items) || []).map((it: any) => {
+    const v = it.volumeInfo || {};
+    return {
+      id: 'googlebooks-' + it.id,
+      titulo: v.title || ui('sintitulo', 'es'),
+      subtitulo: (v.authors || []).slice(0, 2).join(', ') +
+        (v.publishedDate ? ' • ' + String(v.publishedDate).slice(0, 4) : ''),
+      portada: v.imageLinks?.thumbnail?.replace('http://', 'https://') || '',
+    };
+  }).filter((x: SearchResult) => Boolean(x.id));
+}
+
+async function buscarJikan(query: string): Promise<SearchResult[]> {
+  const json: any = await getJson('https://api.jikan.moe/v4/manga?q=' + encodeURIComponent(query) + '&limit=8',
+    { headers: { 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' } });
+  return ((json && json.data) || []).map((m: any) => ({
+    id: 'jikan-' + m.mal_id,
+    titulo: m.title,
+    subtitulo: ui('manga', 'es') + (m.type ? ' • ' + m.type : '') +
+      (m.score ? ' • ★' + Number(m.score).toFixed(1) : ''),
+    portada: m.images?.jpg?.image_url || '',
+  }));
+}
+
 export async function buscarCatalogoExterno(category: Category, query: string, lang: Lang = 'es'): Promise<SearchResult[]> {
   const q = String(query || '').trim();
   if (!q) return [];
-  if (category === 'Juegos') return buscarSteam(q, lang);
-  if (category === 'Peliculas_Series') return buscarTmdb(q, lang);
-  if (category === 'Libros') return buscarLibros(q, lang);
-  if (category === 'Mangas') return buscarMangasAniList(q, lang);
+  if (category === 'Juegos') {
+    const r = await buscarSteam(q, lang);
+    if (r.length) return r;
+    const g = await buscarRawg(q);
+    return g.length ? g : buscarIgdb(q);
+  }
+  if (category === 'Peliculas_Series') {
+    const r = await buscarTmdb(q, lang);
+    if (r.length) return r;
+    const o = await buscarOmdb(q);
+    return o.length ? o : buscarTvmaze(q);
+  }
+  if (category === 'Libros') {
+    const r = await buscarLibros(q, lang);
+    return r.length ? r : buscarGoogleBooks(q);
+  }
+  if (category === 'Mangas') {
+    const r = await buscarMangasAniList(q, lang);
+    return r.length ? r : buscarJikan(q);
+  }
   if (category === 'Coleccionables') return buscarColeccionables(q, lang);
   return [];
 }
@@ -233,6 +361,8 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // boardgamegeek.com/applications) — sin credenciales devuelve []
   const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
   const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+  const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
+  const DISCOGS_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
   const results: SearchResult[] = [];
 
   // Rebrickable
@@ -284,6 +414,82 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
     } catch (e) { /* ignore */ }
   }
 
+  // Scryfall — Magic: The Gathering (sin key)
+  try {
+    const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const c of (data.data || []).slice(0, 20)) {
+        results.push({
+          id: `scryfall-${c.id}`,
+          titulo: c.name,
+          subtitulo: `Magic · ${c.set_name || c.set || ''}`,
+          portada: c.image_uris?.normal || ''
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // Pokemon TCG (sin key)
+  try {
+    const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:*${encodeURIComponent(query)}*&pageSize=20`, {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const c of (data.data || [])) {
+        results.push({
+          id: `pokemontcg-${c.id}`,
+          titulo: c.name,
+          subtitulo: `Pokémon TCG · ${c.set?.name || ''}`,
+          portada: c.images?.large || c.images?.small || ''
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // Comic Vine — figuras/funko/comics (key)
+  if (COMICVINE_KEY) {
+    try {
+      const res = await fetch(`https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: `comicvine-${r.id}`,
+            titulo: r.name,
+            subtitulo: 'Comic Vine · figura',
+            portada: r.cover_image?.super_url || r.image?.super_url || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // Discogs — vinilos (token)
+  if (DISCOGS_TOKEN) {
+    try {
+      const res = await fetch(`https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`, {
+        headers: { 'Authorization': `Discogs token=${DISCOGS_TOKEN}`, 'Accept': 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: `discogs-${r.id}`,
+            titulo: r.title,
+            subtitulo: `Discogs · ${(r.format || [])[0] || 'release'}`,
+            portada: r.cover_image || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   return results;
 }
 
@@ -330,9 +536,15 @@ export function extraerIdDirecto(category: Category, input: string): string | nu
       const m = val.match(/\/manga\/(\d+)/);
       return m ? ('mal-' + m[1]) : null;
     }
+    if (/^jikan-\d+$/i.test(val)) return val.toLowerCase();
     if (/^al-\d+$/i.test(val)) return val.toLowerCase();
     if (/^\d+$/.test(val)) return 'al-' + val;
   }
+
+  // ids prefijados de providers fallback (results del search alternativo)
+  if (/^(rawg|igdb)-\d+$/i.test(val)) return val.toLowerCase();
+  if (/^(omdb|tvmaze)-[a-z0-9]+$/i.test(val)) return val.toLowerCase();
+  if (/^googlebooks-[\w-]+$/i.test(val)) return val;
 
   return null;
 }
@@ -808,7 +1020,138 @@ export async function obtenerMetadataManga(idStr: string, _lang: Lang = 'es'): P
   };
 }
 
+// Metadata de providers fallback — devuelven FlatMeta con id prefijado
+// ('rawg-123') y provider nativo para que flatMetaToRow guarde ambos.
+
+function stripHtml(s: unknown): string {
+  return decodificarHtml(s).replace(/\s+/g, ' ').trim();
+}
+
+async function obtenerMetadataRawg(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  if (!RAWG_KEY) return null;
+  const id = prefixedId.replace(/^rawg-/i, '');
+  const j: any = await getJson('https://api.rawg.io/api/games/' + encodeURIComponent(id) +
+    '?key=' + encodeURIComponent(RAWG_KEY), { signal: AbortSignal.timeout(8000) });
+  if (!j || !j.name) return null;
+  return {
+    id: 'rawg-' + j.id, provider: 'rawg', titulo: j.name,
+    subtitulo: 'RAWG' + (j.released ? ' • ' + String(j.released).slice(0, 4) : ''),
+    portada: j.background_image || '',
+    descripcion: stripHtml(j.description_raw || j.description) || undefined,
+    generos: (j.genres || []).map((g: any) => g.name).join(', ') || undefined,
+    fecha: j.released || undefined,
+    puntuacion: j.rating ? String(Math.round(j.rating)) + '/5' : undefined,
+  };
+}
+
+async function obtenerMetadataIgdb(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^igdb-/i, '');
+  const rows = await igdbGames('fields name,summary,first_release_date,cover.url,genres.name,platforms.name,aggregated_rating,total_rating_count; where id = ' + id + '; limit 1;');
+  const g = rows[0];
+  if (!g) return null;
+  return {
+    id: 'igdb-' + g.id, provider: 'igdb', titulo: g.name,
+    subtitulo: 'IGDB' + (g.first_release_date ? ' • ' + new Date(g.first_release_date * 1000).getFullYear() : ''),
+    portada: g.cover?.url ? 'https:' + g.cover.url.replace('t_thumb', 't_cover_big') : '',
+    descripcion: stripHtml(g.summary) || undefined,
+    generos: (g.genres || []).map((x: any) => x.name).join(', ') || undefined,
+    fecha: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : undefined,
+    puntuacion: g.aggregated_rating ? String(Math.round(g.aggregated_rating * 10)) + '/100' : undefined,
+  };
+}
+
+async function obtenerMetadataOmdb(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  if (!OMDB_KEY) return null;
+  const id = prefixedId.replace(/^omdb-/i, '');
+  const j: any = await getJson('https://www.omdbapi.com/?apikey=' + encodeURIComponent(OMDB_KEY) +
+    '&i=' + encodeURIComponent(id) + '&plot=full', { signal: AbortSignal.timeout(8000) });
+  if (!j || j.Response === 'False' || !j.Title) return null;
+  const esSerie = j.Type === 'series';
+  return {
+    id: 'omdb-' + j.imdbID, provider: 'omdb', titulo: j.Title,
+    subtitulo: (esSerie ? ui('serie', 'es') : ui('pelicula', 'es')) + ' • ' + (j.Year || ''),
+    portada: j.Poster && j.Poster !== 'N/A' ? j.Poster : '',
+    tipo: esSerie ? 'Serie' : 'Película',
+    creador: j.Director && j.Director !== 'N/A' ? j.Director : undefined,
+    extension: j.Runtime && j.Runtime !== 'N/A' ? j.Runtime : undefined,
+    generos: j.Genre && j.Genre !== 'N/A' ? j.Genre : undefined,
+    puntuacion: j.imdbRating && j.imdbRating !== 'N/A' ? j.imdbRating + ' IMDb' : undefined,
+    descripcion: j.Plot && j.Plot !== 'N/A' ? j.Plot : undefined,
+    fecha: j.Released && j.Released !== 'N/A' ? j.Released : undefined,
+  };
+}
+
+async function obtenerMetadataTvmaze(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^tvmaze-/i, '');
+  const j: any = await getJson('https://api.tvmaze.com/shows/' + encodeURIComponent(id), { signal: AbortSignal.timeout(8000) });
+  if (!j || !j.name) return null;
+  return {
+    id: 'tvmaze-' + j.id, provider: 'tvmaze', titulo: j.name,
+    subtitulo: ui('serie', 'es') + (j.premiered ? ' • ' + String(j.premiered).slice(0, 4) : ''),
+    portada: j.image?.original || j.image?.medium || '',
+    tipo: 'Serie',
+    estadoEmision: j.status || undefined,
+    plataformas: [j.network?.name, j.webChannel?.name].filter(Boolean).join(', ') || undefined,
+    generos: (j.genres || []).join(', ') || undefined,
+    puntuacion: j.rating?.average ? String(j.rating.average) + '/10' : undefined,
+    descripcion: stripHtml(j.summary) || undefined,
+    fecha: j.premiered || undefined,
+  };
+}
+
+async function obtenerMetadataGoogleBook(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^googlebooks-/i, '');
+  const keyPart = GB_KEY ? '?key=' + encodeURIComponent(GB_KEY) : '';
+  const j: any = await getJson('https://www.googleapis.com/books/v1/volumes/' +
+    encodeURIComponent(id) + keyPart, { signal: AbortSignal.timeout(8000) });
+  const v = j && j.volumeInfo;
+  if (!v || !v.title) return null;
+  const isbn = (v.industryIdentifiers || []).find((x: any) => x.type === 'ISBN_13')?.identifier
+    || (v.industryIdentifiers || []).find((x: any) => x.type === 'ISBN_10')?.identifier;
+  return {
+    id: 'googlebooks-' + j.id, provider: 'googlebooks', titulo: v.title,
+    subtitulo: (v.authors || []).slice(0, 2).join(', '),
+    portada: v.imageLinks?.thumbnail?.replace('http://', 'https://') || '',
+    autor: (v.authors || []).join(', ') || undefined,
+    editorial: v.publisher || undefined,
+    isbn: isbn || undefined,
+    extension: v.pageCount ? String(v.pageCount) + ' pgs' : undefined,
+    generos: (v.categories || []).slice(0, 3).join(', ') || undefined,
+    descripcion: stripHtml(v.description) || undefined,
+    fecha: v.publishedDate || undefined,
+  };
+}
+
+async function obtenerMetadataJikan(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^jikan-/i, '');
+  const j: any = await getJson('https://api.jikan.moe/v4/manga/' + encodeURIComponent(id),
+    { headers: { 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' } });
+  const d = j && j.data;
+  if (!d || !d.title) return null;
+  return {
+    id: 'jikan-' + d.mal_id, provider: 'jikan', titulo: d.title,
+    subtitulo: 'Manga • ' + (d.type || ''),
+    portada: d.images?.jpg?.image_url || d.images?.jpg?.small_image_url || '',
+    creador: (d.authors || []).map((a: any) => a.name).join(', ') || undefined,
+    estadoEmision: d.status || undefined,
+    extension: [d.volumes ? d.volumes + ' vols' : '', d.chapters ? d.chapters + ' caps' : ''].filter(Boolean).join(', ') || undefined,
+    capitulosTotales: d.chapters || undefined,
+    demografia: (d.demographics || [])[0]?.name || undefined,
+    generos: (d.genres || []).map((g: any) => g.name).join(', ') || undefined,
+    puntuacion: d.score ? String(d.score) + '/10' : undefined,
+    descripcion: stripHtml(d.synopsis) || undefined,
+    fecha: d.start_date || d.published?.from || undefined,
+  };
+}
+
 export async function obtenerMetadataDetallada(category: Category, id: string, lang: Lang = 'es'): Promise<FlatMeta | null> {
+  const prov = /^([a-z]+)-/i.exec(String(id))?.[1].toLowerCase() || '';
+  if (prov === 'rawg') return obtenerMetadataRawg(id, lang);
+  if (prov === 'igdb') return obtenerMetadataIgdb(id, lang);
+  if (prov === 'omdb') return obtenerMetadataOmdb(id, lang);
+  if (prov === 'tvmaze') return obtenerMetadataTvmaze(id, lang);
+  if (prov === 'googlebooks') return obtenerMetadataGoogleBook(id, lang);
+  if (prov === 'jikan') return obtenerMetadataJikan(id, lang);
   if (category === 'Juegos') return obtenerMetadataSteam(id, lang);
   if (category === 'Peliculas_Series') return obtenerMetadataTmdb(id, lang);
   if (category === 'Libros') return obtenerMetadataLibro(id, lang);
@@ -818,8 +1161,12 @@ export async function obtenerMetadataDetallada(category: Category, id: string, l
 }
 
 async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<FlatMeta | null> {
-  // Para coleccionables, el id puede ser 'rebrickable-123' o 'bgg-456' o 'manual-xxx'
-  const [provider, extId] = id.split('-', 2);
+  // Para coleccionables, el id puede ser 'rebrickable-123', 'scryfall-<uuid>',
+  // 'pokemontcg-base1-4', 'comicvine-123', 'discogs-123' o 'manual-xxx'.
+  // OJO: split en el PRIMER guion — scryfall usa UUIDs y pokemontcg ids con guion.
+  const sep = id.indexOf('-');
+  const provider = sep === -1 ? id : id.slice(0, sep);
+  const extId = sep === -1 ? '' : id.slice(sep + 1);
   
   if (provider === 'rebrickable') {
     const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
@@ -840,7 +1187,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     };
   }
   
-  if (provider === 'bgg') {
+  if (provider === 'bgg' || provider === 'boardgamegeek') {
     const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
     if (!BGG_TOKEN) return null;
     const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
@@ -859,6 +1206,74 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       subtitulo: `BGG · boardgame`,
       portada: null,
       year: yearObj ? yearObj[1] : undefined
+    };
+  }
+
+  if (provider === 'scryfall') {
+    const res = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`);
+    if (!res.ok) return null;
+    const c: any = await res.json();
+    return {
+      id: `scryfall-${extId}`,
+      titulo: c.name,
+      subtitulo: `Magic · ${c.set_name || c.set || ''}`,
+      portada: c.image_uris?.normal || null,
+      subtype: 'tcg',
+      year: c.released_at ? Number(String(c.released_at).slice(0, 4)) : undefined,
+      theme: c.set_name || c.set
+    };
+  }
+
+  if (provider === 'pokemontcg') {
+    const res = await fetch(`https://api.pokemontcg.io/v2/cards/${encodeURIComponent(extId)}`);
+    if (!res.ok) return null;
+    const c: any = await res.json();
+    const d = c.data || c;
+    return {
+      id: `pokemontcg-${extId}`,
+      titulo: d.name,
+      subtitulo: `Pokémon TCG · ${d.set?.name || ''}`,
+      portada: d.images?.large || d.images?.small || null,
+      subtype: 'tcg',
+      year: d.set?.releaseDate ? Number(String(d.set.releaseDate).slice(0, 4)) : undefined,
+      theme: d.set?.name || d.setSeries
+    };
+  }
+
+  if (provider === 'comicvine') {
+    const CV_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
+    if (!CV_KEY) return null;
+    const res = await fetch(`https://comicvine.gamespot.com/api/volume/${encodeURIComponent(extId)}/?api_key=${encodeURIComponent(CV_KEY)}&format=json&field_list=name,cover_image,start_year,deck`);
+    if (!res.ok) return null;
+    const r: any = (await res.json())?.results;
+    if (!r) return null;
+    return {
+      id: `comicvine-${extId}`,
+      titulo: r.name,
+      subtitulo: 'Comic Vine',
+      portada: r.cover_image?.super_url || null,
+      subtype: 'figura',
+      year: r.start_year ? Number(r.start_year) : undefined,
+      theme: r.deck ? String(r.deck).slice(0, 120) : undefined
+    };
+  }
+
+  if (provider === 'discogs') {
+    const DG_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
+    if (!DG_TOKEN) return null;
+    const res = await fetch(`https://api.discogs.com/releases/${encodeURIComponent(extId)}`, {
+      headers: { 'Authorization': `Discogs token=${DG_TOKEN}`, 'Accept': 'application/json' }
+    });
+    if (!res.ok) return null;
+    const r: any = await res.json();
+    return {
+      id: `discogs-${extId}`,
+      titulo: r.title,
+      subtitulo: 'Discogs',
+      portada: r.cover_image || r.images?.[0]?.uri || null,
+      subtype: 'vinilo',
+      year: r.year ? Number(r.year) : undefined,
+      theme: (r.genres || [])[0] || (r.styles || [])[0] || undefined
     };
   }
   
@@ -1003,8 +1418,9 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     if (Object.keys(i18nObj).length) m.i18n = i18nObj;
   }
 
+  const metaProvider = strOrUndef(meta.provider);
   return {
-    provider: category === 'Coleccionables' ? externalId.split('-')[0] : PROVIDER[category],
+    provider: metaProvider || (category === 'Coleccionables' ? externalId.split('-')[0] : PROVIDER[category]),
     external_id: externalId,
     title: String(meta.titulo || 'Sin título'),
     cover_url: strOrUndef(meta.portada) || null,
