@@ -1633,13 +1633,14 @@
     .mods-accordion.open .mods-panel { grid-template-rows: minmax(0,1fr); }
     .mods-panel-inner {
       overflow-x: hidden; overflow-y: auto; min-height: 0; max-height: 460px;
+      overscroll-behavior: contain;
       padding: 12px; border-top: 1px solid transparent;
       opacity: 0; transition: opacity var(--t-fast) var(--ease-out) 0.06s, border-color var(--t-base) var(--ease-out);
     }
     .mods-accordion.open .mods-panel-inner { opacity: 1; border-top-color: color-mix(in srgb, var(--mods) 22%, transparent); }
 
     /* busqueda externa: chips scrolleables */
-    .mods-search-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .mods-search-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; overscroll-behavior: contain; }
     .mods-search-btn {
       flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
       background: color-mix(in srgb, var(--mods) 8%, transparent); border: 1px solid color-mix(in srgb, var(--mods) 20%, transparent);
@@ -5881,11 +5882,13 @@
     function modsSwitchTab(v) {
       var acc = document.getElementById('mods-accordion');
       if (!acc) return;
-      acc.querySelectorAll('.mods-nav-tab').forEach(function(b, i) {
-        b.classList.toggle('active', (v === 'list') === (i === 0));
+      modsAnimateInner(function() {
+        acc.querySelectorAll('.mods-nav-tab').forEach(function(b, i) {
+          b.classList.toggle('active', (v === 'list') === (i === 0));
+        });
+        document.getElementById('mods-list-view').classList.toggle('active', v === 'list');
+        document.getElementById('mods-form').classList.toggle('active', v === 'form');
       });
-      document.getElementById('mods-list-view').classList.toggle('active', v === 'list');
-      document.getElementById('mods-form').classList.toggle('active', v === 'form');
     }
 
     async function toggleModsPanel() {
@@ -5893,12 +5896,52 @@
       var acc = document.getElementById('mods-accordion');
       var showing = !acc.classList.contains('open');
       acc.classList.toggle('open', showing);
-      if (showing) { modsSwitchTab('list'); await nexusLoadMods(); }
+      if (showing) {
+        acc._modsOpenT = Date.now();
+        var inner = acc.querySelector('.mods-panel-inner');
+        if (inner) inner.scrollTop = 0;
+        modsSwitchTab('list');
+        await nexusLoadMods();
+      }
     }
 
     function modsSetLoading(on) {
       var sk = document.getElementById('mods-skel');
       if (sk) sk.style.display = on ? '' : 'none';
+    }
+
+    // anima la altura de .mods-panel-inner cuando cambia el contenido
+    // (skeleton->lista, tabs, borrado) para evitar saltos de layout;
+    // se omite durante la animación de apertura del grid y con panel cerrado
+    function modsAnimateInner(mutate) {
+      var inner = document.querySelector('.mods-panel-inner');
+      var acc = document.getElementById('mods-accordion');
+      if (!inner || !acc || !acc.classList.contains('open')
+          || (acc._modsOpenT && Date.now() - acc._modsOpenT < 400)) { mutate(); return; }
+      var h0 = inner.clientHeight;
+      mutate();
+      inner.style.height = 'auto';
+      var h1 = inner.clientHeight;
+      if (h1 === h0) { inner.style.height = ''; return; }
+      inner.style.transition = 'height var(--t-base) var(--ease-out)';
+      inner.style.height = h0 + 'px';
+      void inner.offsetHeight;
+      inner.style.height = h1 + 'px';
+      var done = function(e) {
+        if (e.propertyName !== 'height') return;
+        inner.style.height = '';
+        inner.style.transition = '';
+        inner.removeEventListener('transitionend', done);
+      };
+      inner.addEventListener('transitionend', done);
+    }
+
+    function modsSetList(html) {
+      modsAnimateInner(function() {
+        modsSetLoading(false);
+        var list = document.getElementById('mods-list');
+        if (list) list.innerHTML = html;
+      });
     }
 
     async function nexusLoadMods() {
@@ -5908,7 +5951,7 @@
       try {
         await nexusEnsureProfile();
         var mediaId = await nexusModsMediaId();
-        if (!mediaId) { modsSetLoading(false); list.innerHTML = '<div class="mods-empty">' + t('err.itemnf') + '</div>'; return; }
+        if (!mediaId) { modsSetList('<div class="mods-empty">' + t('err.itemnf') + '</div>'); return; }
         var sb = await nexusSb();
         var r = await sb.from('mods').select('id,name,source,url,version_juego,notes,created_at')
           .eq('media_item_id', mediaId).order('created_at', { ascending: true });
@@ -5920,17 +5963,14 @@
         document.getElementById('mod-url').oninput = nexusValidarFormMods;
         initCustomSelect('fuente-dropdown', nexusValidarFormMods);
       } catch (e) {
-        modsSetLoading(false);
-        list.innerHTML = '<div class="mods-empty">' + t('err.prefix') + escaparHTML(e.message || '') + '</div>';
+        modsSetList('<div class="mods-empty">' + t('err.prefix') + escaparHTML(e.message || '') + '</div>');
       }
     }
 
     function nexusRenderMods() {
-      var list = document.getElementById('mods-list');
       var count = document.getElementById('mods-count');
-      modsSetLoading(false);
       count.textContent = _modsList.length ? (_modsList.length + (_modsList.length === 1 ? t('mods.unit') : t('mods.unitp'))) : '';
-      if (!_modsList.length) { list.innerHTML = '<div class="mods-empty">' + t('mods.empty') + '</div>'; return; }
+      if (!_modsList.length) { modsSetList('<div class="mods-empty">' + t('mods.empty') + '</div>'); return; }
       var groups = {}, order = [];
       _modsList.forEach(function(m) {
         var v = (m.version_juego && String(m.version_juego).trim()) ? String(m.version_juego).trim() : t('mods.noversion');
@@ -5938,7 +5978,7 @@
         groups[v].push(m);
       });
       var openV = _modsOpenVersion; _modsOpenVersion = null;
-      list.innerHTML = order.map(function(v) {
+      modsSetList(order.map(function(v) {
         var rows = groups[v].map(function(m) {
           var src = MODS_SOURCE_LABEL[m.source] ? t(MODS_SOURCE_LABEL[m.source]) : m.source;
           return '<div class="mod-row">'
@@ -5957,7 +5997,7 @@
         var openAttr = (v === openV) ? ' open' : '';
         return '<details class="mods-group"' + openAttr + '><summary><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg> ' + escaparHTML(v)
           + ' <span class="mods-group-tag">· ' + groups[v].length + '</span></summary>' + rows + '</details>';
-      }).join('');
+      }).join(''));
     }
 
     function nexusRenderModsSearch() {
