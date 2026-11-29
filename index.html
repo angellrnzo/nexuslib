@@ -806,7 +806,7 @@
       padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 700;
       border: 1px solid transparent; max-width: 100%;
     }
-    .status-none { background: color-mix(in srgb, var(--bright) 5%, transparent); color: var(--muted); border-color: color-mix(in srgb, var(--bright) 12%, transparent); }
+    .status-none { background: color-mix(in srgb, var(--pc, var(--bright)) 8%, transparent); color: var(--muted); border-color: color-mix(in srgb, var(--pc, var(--bright)) 25%, transparent); }
     .status-playing { background: radial-gradient(circle at center, color-mix(in srgb, var(--warning) 22%, transparent) 0%, color-mix(in srgb, var(--warning) 12%, transparent) 100%); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
     .status-done { background: radial-gradient(circle at center, color-mix(in srgb, var(--success) 22%, transparent) 0%, color-mix(in srgb, var(--success) 12%, transparent) 100%); color: var(--success-text); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
 
@@ -4348,6 +4348,8 @@
     // visible{Sufijo}, etc. Sufijo = initcap(username) — ver phase5h_username.sql.
     // 'estadoEmision'/'notaParche' son campos de catálogo — se excluyen.
     var PERSONA_PALETTE = ['#66c0f4', '#ff4d6d', '#7ee0a3', '#ffd479', '#b48cff', '#ff9f43', '#54e0c7', '#f368e0'];
+    // personas sin vínculo aceptado -> verde neutro (el color codifica la relación)
+    var PERSONA_DEFAULT_COLOR = '#7ee0a3';
     var _personas = []; // registro global [{suffix,key,color}] ordenado alfabético
 
     function nexusScanItemPersonas(it, set) {
@@ -4373,7 +4375,7 @@
       });
       var sufs = Object.keys(set).sort(function(a, b) { return a.localeCompare(b); });
       _personas = sufs.map(function(suf, i) {
-        return { suffix: suf, key: suf.toLowerCase(), color: PERSONA_PALETTE[i % PERSONA_PALETTE.length],
+        return { suffix: suf, key: suf.toLowerCase(), color: PERSONA_DEFAULT_COLOR,
                  label: nexusPersonaDisplay(labels[suf]) || suf.toLowerCase() };
       });
     }
@@ -4409,7 +4411,7 @@
       return sufs.map(function(suf) {
         var g = cmap[suf];
         return { suffix: suf, key: suf.toLowerCase(), mine: suf.toLowerCase() === yo,
-                 color: (g && g.color) || PERSONA_PALETTE[0],
+                 color: (g && g.color) || PERSONA_DEFAULT_COLOR,
                  label: nexusPersonaLabel(it, suf) };
       });
     }
@@ -4432,9 +4434,17 @@
     function nexusPersonaDot(p, size) {
       var s = size || 14;
       var isz = Math.max(8, Math.round(s * 0.62));
+      var col = (p && p.color) ? p.color : 'var(--muted)';
       return '<span style="display:inline-flex;align-items:center;justify-content:center;width:' + s + 'px;height:' + s +
-        'px;border-radius:50%;background:' + (p && p.color ? p.color : 'var(--muted)') + ';flex-shrink:0;">' +
+        'px;border-radius:50%;background:' + col + ';flex-shrink:0;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35);">' +
         '<svg width="' + isz + '" height="' + isz + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
+    }
+
+    // chip de persona: expone --pc (color de vínculo) para que .status-none
+    // tome el tinte de la persona; done/playing conservan su fondo de estado
+    function nexusPersonaChipStyle(p) {
+      var c = (p && p.color) ? p.color : PERSONA_DEFAULT_COLOR;
+      return '--pc:' + c + ';display:inline-flex;align-items:center;gap:5px;';
     }
 
     // reconstruye los controles de filtro por persona (estado, nota mín.,
@@ -5820,7 +5830,7 @@
           var cls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
           var lbl = (!est || est === 'No jugado') ? t('grid.pend') : metaTr(est);
           var lock = p.mine && it['privado' + p.suffix] === true ? svgIcon('i-lock', 'ico-sm') + ' ' : '';
-          chipsHTML += `<div class="status-chip ${cls}" style="display:inline-flex;align-items:center;gap:5px;">${nexusPersonaDot(p, 13)} ${lock}${escaparHTML(lbl)}</div>`;
+          chipsHTML += `<div class="status-chip ${cls}" style="${nexusPersonaChipStyle(p)}">${nexusPersonaDot(p, 13)} ${lock}${escaparHTML(lbl)}</div>`;
           if (it['deseado' + p.suffix]) { wishDots += nexusPersonaDot(p, 13); anyWish = true; }
         });
 
@@ -6064,7 +6074,7 @@
         '<span class="ptab-info">' +
           '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
           '<span class="ptab-mini">' +
-            '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
+            '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '" style="' + nexusPersonaChipStyle(p) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
             '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
             '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
             '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
