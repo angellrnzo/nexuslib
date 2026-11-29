@@ -1,9 +1,12 @@
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 // Coleccionables: Rebrickable (lego) + BoardGameGeek (juegos de mesa)
-// Requiere secrets: REBRICKABLE_API_KEY (opcional), BGG no requiere key para search
+// Requiere secrets: REBRICKABLE_API_KEY (opcional), BGG_TOKEN+BGG_USERNAME
+// (BGG xmlapi2 exige auth desde 2024 — sin credenciales devuelve [])
 
 const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+const BGG_USERNAME = (Deno.env.get('BGG_USERNAME') || '').trim();
 
 async function buscarRebrickable(query: string, lang: string): Promise<any[]> {
   if (!REBRICKABLE_KEY) return [];
@@ -26,20 +29,39 @@ async function buscarRebrickable(query: string, lang: string): Promise<any[]> {
 }
 
 async function buscarBGG(query: string, lang: string): Promise<any[]> {
-  const url = `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`;
+  if (!BGG_TOKEN || !BGG_USERNAME) return [];
+  const url = `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory&token=${encodeURIComponent(BGG_TOKEN)}&username=${encodeURIComponent(BGG_USERNAME)}`;
   const res = await fetch(url, {
-    headers: { 'Accept': 'application/json' }
+    headers: { 'Accept': 'application/xml' }
   });
   if (!res.ok) return [];
-  const data = await res.json();
-  return (data.items || []).slice(0, 20).map((r: any) => ({
-    provider: 'boardgamegeek',
-    external_id: String(r.id),
-    title: r.name?.value || r.name || '',
-    cover_url: null, // BGG no da cover en search, se obtiene en detail
-    subtype: 'juego_mesa',
-    year: r.yearpublished?.value
-  }));
+  // xmlapi2 devuelve XML (no hay JSON oficial): extraccion minima de <item>
+  const xml = await res.text();
+  const items: any[] = [];
+  const itemRe = /<item\b([^>]*)>([\s\S]*?)<\/item>/g;
+  let m: RegExpExecArray | null;
+  while ((m = itemRe.exec(xml)) && items.length < 20) {
+    const attrs = m[1], body = m[2];
+    const attr = (name: string) => {
+      const t = attrs.match(new RegExp('\\b' + name + '="([^"]*)"'));
+      return t ? t[1] : '';
+    };
+    const val = (tag: string) => {
+      const t = body.match(new RegExp('<' + tag + '\\b[^>]*>([^<]*)</' + tag + '>'));
+      return t ? t[1].trim() : '';
+    };
+    const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
+    const yearObj = body.match(/<yearpublished[^>]*value="([^"]*)"/);
+    items.push({
+      provider: 'boardgamegeek',
+      external_id: attr('id'),
+      title: nameObj ? nameObj[1] : val('name'),
+      cover_url: null, // BGG no da cover en search, se obtiene en detail
+      subtype: 'juego_mesa',
+      year: yearObj ? yearObj[1] : val('yearpublished')
+    });
+  }
+  return items;
 }
 
 Deno.serve(async (req: Request) => {
@@ -61,10 +83,8 @@ Deno.serve(async (req: Request) => {
 
     let results: any[] = [];
 
-    // Si no hay API keys, retornar vacío (frontend usará fallback manual)
-    if (!REBRICKABLE_KEY) {
-      return json({ results: [], message: 'APIs no configuradas. Usa fallback manual.' });
-    }
+    // Degradacion por proveedor: cada API aporta lo que pueda; si ninguna
+    // esta configurada se devuelve vacio (frontend usara fallback manual)
 
     // Buscar según subtype o ambos
     if (subtype === 'lego' || !subtype) {

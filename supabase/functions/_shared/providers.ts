@@ -229,7 +229,11 @@ export async function buscarCatalogoExterno(category: Category, query: string, l
 
 async function buscarColeccionables(query: string, lang: Lang): Promise<SearchResult[]> {
   // Rebrickable (lego) + BoardGameGeek (juegos de mesa)
+  // REBRICKABLE_API_KEY opcional; BGG exige BGG_TOKEN+BGG_USERNAME
+  // (xmlapi2 pide auth desde 2024; sin credenciales devuelve [])
   const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+  const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+  const BGG_USERNAME = (Deno.env.get('BGG_USERNAME') || '').trim();
   const results: SearchResult[] = [];
 
   // Rebrickable
@@ -252,23 +256,34 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
     } catch (e) { /* ignore */ }
   }
 
-  // BoardGameGeek
-  try {
-    const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
-      headers: { 'Accept': 'application/json' }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      for (const r of (data.items || []).slice(0, 20)) {
-        results.push({
-          id: String(r.id),
-          titulo: r.name?.value || r.name || '',
-          subtitulo: `BGG · ${r.type || 'boardgame'}`,
-          portada: ''
-        });
+  // BoardGameGeek (XML — extraccion minima, sin dependencia de parser)
+  if (BGG_TOKEN && BGG_USERNAME) {
+    try {
+      const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory&token=${encodeURIComponent(BGG_TOKEN)}&username=${encodeURIComponent(BGG_USERNAME)}`, {
+        headers: { 'Accept': 'application/xml' }
+      });
+      if (res.ok) {
+        const xml = await res.text();
+        const itemRe = /<item\b([^>]*)>([\s\S]*?)<\/item>/g;
+        let m: RegExpExecArray | null;
+        let n = 0;
+        while ((m = itemRe.exec(xml)) && n < 20) {
+          n++;
+          const attrs = m[1], body = m[2];
+          const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
+          const idObj = attrs.match(/\bid="([^"]*)"/);
+          if (nameObj && idObj) {
+            results.push({
+              id: String(idObj[1]),
+              titulo: nameObj[1],
+              subtitulo: `BGG · boardgame`,
+              portada: ''
+            });
+          }
+        }
       }
-    }
-  } catch (e) { /* ignore */ }
+    } catch (e) { /* ignore */ }
+  }
 
   return results;
 }
@@ -827,19 +842,25 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   }
   
   if (provider === 'bgg') {
-    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
-      headers: { 'Accept': 'application/json' }
+    const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+    const BGG_USERNAME = (Deno.env.get('BGG_USERNAME') || '').trim();
+    if (!BGG_TOKEN || !BGG_USERNAME) return null;
+    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory&token=${encodeURIComponent(BGG_TOKEN)}&username=${encodeURIComponent(BGG_USERNAME)}`, {
+      headers: { 'Accept': 'application/xml' }
     });
     if (!res.ok) return null;
-    const data = await res.json();
-    const item = data.items?.[0];
-    if (!item) return null;
+    const xml = await res.text();
+    const body = (xml.match(/<item\b[^>]*>([\s\S]*?)<\/item>/) || [])[1] || '';
+    if (!body) return null;
+    const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
+    const yearObj = body.match(/<yearpublished[^>]*value="([^"]*)"/);
+    if (!nameObj) return null;
     return {
       id: `bgg-${extId}`,
-      titulo: item.name?.value || item.name || '',
-      subtitulo: `BGG · ${item.type || 'boardgame'}`,
+      titulo: nameObj[1],
+      subtitulo: `BGG · boardgame`,
       portada: null,
-      year: item.yearpublished?.value
+      year: yearObj ? yearObj[1] : undefined
     };
   }
   
