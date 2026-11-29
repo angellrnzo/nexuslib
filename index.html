@@ -1380,6 +1380,9 @@
     .player-details .custom-select-menu { left: auto; right: 0; width: max-content; min-width: 100%; max-width: calc(100vw - 48px); border-radius: 10px; }
     /* status select en controles del modal: el wrap .custom-select hereda flex */
     .pa-controls-row > .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
+    /* custom-selects dentro de modal-collectible-manual: liberar overflow para menú */
+    #modal-collectible-manual .modal-content.cs-open { overflow: visible; }
+    #modal-collectible-manual .custom-select-menu { z-index: 200; }
     body.offline .player-details .custom-select-trigger { pointer-events: none; opacity: 0.45; }
 
     /* ---- selector de persona (>=2): tabs enriquecidos dentro de una card ----
@@ -7167,6 +7170,8 @@
       if (acc) acc.classList.toggle('cs-open', wrap.classList.contains('open'));
       var cont = wrap && wrap.closest ? wrap.closest('#tracking-personas') : null;
       if (cont) cont.classList.toggle('cs-open', wrap.classList.contains('open'));
+      var modal = wrap && wrap.closest ? wrap.closest('#modal-collectible-manual .modal-content') : null;
+      if (modal) modal.classList.toggle('cs-open', wrap.classList.contains('open'));
     }
 
     function nexusCSBindGlobal() {
