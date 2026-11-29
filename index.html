@@ -953,11 +953,13 @@
       background: #182332; padding: 20px; border-radius: 16px; width: 100%; max-width: 620px; min-width: 0;
       max-height: 90dvh; overflow-y: auto; overflow-x: hidden; position: relative;
       overscroll-behavior: contain; touch-action: pan-x pan-y;
+      scrollbar-width: none; /* Firefox */
       border: 1px solid rgba(102, 192, 244, 0.38);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
       transform: translateY(10px) scale(0.985); opacity: 0;
       transition: transform var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out);
     }
+    .modal-content::-webkit-scrollbar { display: none; } /* Chrome/Safari */
     #modal[style*="opacity: 1"] .modal-content,
     #modal-papelera[style*="opacity: 1"] .modal-content,
     #modal-match[style*="opacity: 1"] .modal-content,
