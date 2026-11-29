@@ -1,5 +1,5 @@
 import { buscarCatalogoExterno, Category } from '../_shared/providers.ts';
-import { json, options, requireUser } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
@@ -7,6 +7,8 @@ Deno.serve(async (req: Request) => {
 
   const ctx = await requireUser(req);
   if (ctx instanceof Response) return ctx;
+  const _rl = rateLimit(ctx.userId + ':catalog-search', 60, 60000);
+  if (_rl) return _rl;
 
   try {
     const body = await req.json();

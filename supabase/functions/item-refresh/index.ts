@@ -1,5 +1,5 @@
 import { obtenerMetadataDetallada, obtenerMetadataParIdiomas, flatMetaToRow, Category } from '../_shared/providers.ts';
-import { json, options, requireUser } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
 
@@ -18,6 +18,8 @@ Deno.serve(async (req: Request) => {
 
   const ctx = await requireUser(req);
   if (ctx instanceof Response) return ctx;
+  const _rl = rateLimit(ctx.userId + ':item-refresh', 20, 60000);
+  if (_rl) return _rl;
   const { admin, user } = ctx;
 
   try {

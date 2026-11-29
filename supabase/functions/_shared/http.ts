@@ -21,6 +21,26 @@ export function options(): Response {
   return new Response('ok', { headers: CORS });
 }
 
+// Rate limit en memoria por instancia (ventana deslizante).
+// Limitación conocida: cada instancia fría reinicia el contador — es
+// protección anti-ráfaga, no cuota exacta. Suficiente para la escala actual.
+const _rlBuckets = new Map<string, number[]>();
+export function rateLimit(key: string, limit: number, windowMs: number): Response | null {
+  const now = Date.now();
+  const hits = (_rlBuckets.get(key) || []).filter(t => now - t < windowMs);
+  if (hits.length >= limit) {
+    _rlBuckets.set(key, hits);
+    return new Response(JSON.stringify({ error: 'rate limit exceeded' }), {
+      status: 429,
+      headers: { ...CORS, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil(windowMs / 1000)) },
+    });
+  }
+  hits.push(now);
+  _rlBuckets.set(key, hits);
+  if (_rlBuckets.size > 5000) _rlBuckets.clear();
+  return null;
+}
+
 export interface AuthCtx {
   userId: string;
   // cliente con service role: escribe saltándose RLS tras verificar el JWT

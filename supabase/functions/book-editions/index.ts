@@ -1,4 +1,4 @@
-import { json, options, requireUser } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 // book-editions — lista de ediciones de una obra de OpenLibrary.
 // POST { id } donde id = external_id almacenado en media_items para Libros
@@ -59,6 +59,8 @@ Deno.serve(async (req: Request) => {
 
   const ctx = await requireUser(req);
   if (ctx instanceof Response) return ctx;
+  const _rl = rateLimit(ctx.userId + ':book-editions', 20, 60000);
+  if (_rl) return _rl;
 
   try {
     const body = await req.json();

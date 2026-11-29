@@ -1,4 +1,4 @@
-import { json, options, requireUser } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 // steam-reviews — scrape del resumen de reseñas de la store page.
 // El endpoint appreviews JSON está muerto; la data vive en los
@@ -41,6 +41,8 @@ Deno.serve(async (req: Request) => {
 
   const ctx = await requireUser(req);
   if (ctx instanceof Response) return ctx;
+  const _rl = rateLimit(ctx.userId + ':steam-reviews', 30, 60000);
+  if (_rl) return _rl;
 
   try {
     const body = await req.json();
