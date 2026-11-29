@@ -40,7 +40,10 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
      CONFLICT). **Probado: 1093 filas**
    - `python database/apply_schema.py --url <standby> --deltas` — sync de schema (solo 02+, idempotente). **El Action ya lo corre antes del mirror** — un delta nuevo en `database/` se propaga solo al
      standby en el proximo backup semanal
-   - `python database/mirror_to_standby.py --source-url <url> --target-url <url>` — espejo vivo source→target (TRUNCATE+INSERT con remap). Es lo que corre el Action semanal
+   - `python database/mirror_to_standby.py --source-url <url> --target-url <url>` — espejo vivo source→target (TRUNCATE+INSERT con remap). Es lo que corre el Action semanal.
+     **Verificado E2E 2026-11-29** (1101 filas, remap=identidad tras alinear auth ids).
+     **OJO:** si hay un usuario nuevo en prod, hay que replicarlo a standby ANTES del
+     lunes — el mirror no crea `auth.users`/`profiles` nuevos (WARN + posible FK fail).
    - Desde dump del Action: `pg_restore <url> --data-only --disable-triggers dump.dump`
    - Catalogo (`media_items`/`library_items`): re-ETL desde `database/etl/*.py` si el dump falla
 
