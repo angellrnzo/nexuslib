@@ -31,6 +31,7 @@ DECLARE
   v_status TEXT;
   v_rating NUMERIC;
   v_progress INT;
+  v_progress_raw TEXT;
   v_notes TEXT;
   v_is_private BOOLEAN;
 BEGIN
@@ -62,7 +63,18 @@ BEGIN
       -- Campos opcionales de tracking
       v_status     := COALESCE(NULLIF(TRIM(v_item->>'status'), ''), 'backlog');
       v_rating     := (v_item->>'rating')::NUMERIC;
-      v_progress   := COALESCE((v_item->>'progress')::INT, 0);
+      -- progress puede ser número o string (ej. "50%", "120/300")
+      v_progress_raw := NULLIF(TRIM(v_item->>'progress'), '');
+      IF v_progress_raw IS NOT NULL THEN
+        -- Intentar convertir a entero, si falla usar 0
+        BEGIN
+          v_progress := v_progress_raw::INTEGER;
+        EXCEPTION WHEN OTHERS THEN
+          v_progress := 0;
+        END;
+      ELSE
+        v_progress := 0;
+      END IF;
       v_notes      := NULLIF(TRIM(v_item->>'notes'), '');
       v_is_private := COALESCE((v_item->>'is_private')::BOOLEAN, false);
 
@@ -81,7 +93,7 @@ BEGIN
         RAISE EXCEPTION 'El título es obligatorio';
       END IF;
 
-      IF v_category IS NULL OR v_category NOT IN ('Juegos', 'Peliculas_Series', 'Libros', 'Mangas') THEN
+      IF v_category IS NULL OR v_category NOT IN ('Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables') THEN
         RAISE EXCEPTION 'Categoría inválida: %', v_category;
       END IF;
 
@@ -104,27 +116,30 @@ BEGIN
         cover_url = COALESCE(media_items.cover_url, EXCLUDED.cover_url)
       RETURNING id INTO v_media_id;
 
-      -- STEP 2: Crear enlace en library_items
+      -- STEP 2: Crear enlace en library_items (índice parcial no soporta ON CONFLICT)
       INSERT INTO public.library_items (
         library_id, media_item_id, added_by, shared_note
-      ) VALUES (
-        p_library_id, v_media_id, v_profile_id, v_notes
       )
-      ON CONFLICT (library_id, media_item_id)
-      DO NOTHING;
+      SELECT p_library_id, v_media_id, v_profile_id, v_notes
+      WHERE NOT EXISTS (
+        SELECT 1 FROM public.library_items
+        WHERE library_id = p_library_id
+          AND media_item_id = v_media_id
+          AND deleted_at IS NULL
+      );
 
       -- STEP 3: Upsert en user_media_tracking
       INSERT INTO public.user_media_tracking (
-        profile_id, media_item_id, status, rating, progress, note, is_private
+        profile_id, media_item_id, status, rating, progress, personal_notes, is_private
       ) VALUES (
-        v_profile_id, v_media_id, v_status, v_rating, v_progress, v_notes, v_is_private
+        v_profile_id, v_media_id, v_status::track_status, v_rating, v_progress, v_notes, v_is_private
       )
       ON CONFLICT (profile_id, media_item_id)
       DO UPDATE SET
         status = EXCLUDED.status,
         rating = COALESCE(EXCLUDED.rating, user_media_tracking.rating),
         progress = EXCLUDED.progress,
-        note = COALESCE(EXCLUDED.note, user_media_tracking.note),
+        personal_notes = COALESCE(EXCLUDED.personal_notes, user_media_tracking.personal_notes),
         is_private = EXCLUDED.is_private,
         updated_at = NOW();
 
