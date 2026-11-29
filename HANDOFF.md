@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `5b9f9fc` en `beta` (botón manual dedicado para coleccionables — ver "Pendiente de deploy").
+Estado actual para la próxima sesión. Último commit: `77cb996` en `beta` (custom-selects en modal coleccionable — ver "Pendiente de deploy").
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
 **DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 12; auth/email replicado 2026-11-29).
-**Último commit:** `5b9f9fc` (feat: botón manual dedicado para coleccionables).
+**Último commit:** `77cb996` (fix: custom-selects en modal coleccionable — overflow y cs-open).
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -20,8 +20,9 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
-Commits en `beta` aún no en `main` (última tanda `5b9f9fc` y anteriores):
+Commits en `beta` aún no en `main` (última tanda `77cb996` y anteriores):
 
+- **Custom-selects en modal coleccionable** (`77cb996`, `a982ba4`): modal de coleccionable manual ahora usa `nexusCustomSelectWrap` + `initCustomSelect` para subtipo/estado/condición (mismo estilo que resto de app). `nexusCSAccSync` extendido para liberar overflow en modal. CSS: `.modal-content.cs-open` + z-index 200 en menú.
 - **Botón manual coleccionables** (`5b9f9fc`): botón "Manual" en controls-row (solo Coleccionables) abre modal con formulario completo: título, subtipo (lego/juego_mesa/figura/funko/rompecabezas/tcg/miniatura/blind_box/vinilo/memorabilia/otro), estado (tengo/quiero/vendido), condición, valor, notas. catalog-add maneja `manual-full:{json}` con upsert en user_media_tracking.
 - **Coleccionables manual fallback fix** (`ff72b7a`, `32fd178`): formato `manual:título` consistente entre frontend y catalog-add. Dropdown usa `data-id` attribute en lugar de onclick inline (evita problemas con comillas en títulos). Sin API keys, búsqueda retorna opción manual que crea item con `provider='manual'`.
 - **Bulk import con tabs de categoría** (`1c4c5cd`): modal de import ahora tiene menú deslizable con 5 categorías (Juegos, Peliculas_Series, Libros, Mangas, Coleccionables). Cada categoría muestra sus campos esperados y ejemplo CSV. La categoría seleccionada se usa como default si el item no la tiene.
