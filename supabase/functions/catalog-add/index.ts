@@ -93,6 +93,16 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
 
 // Para coleccionables: si no hay metadata detallada, usar datos del search
 async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: string) {
+  // Si es manual-full:{json}, crear con metadata completa
+  if (input.startsWith('manual-full:')) {
+    try {
+      const meta = JSON.parse(input.slice(12)); // quitar 'manual-full:'
+      return await addManualCollectibleFull(admin, userId, libIds, meta);
+    } catch (e) {
+      return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
+    }
+  }
+  
   // Si es manual:título, crear directamente sin buscar en APIs
   if (input.startsWith('manual:')) {
     const title = input.slice(7); // quitar 'manual:'
@@ -179,6 +189,58 @@ async function addManualCollectible(admin: any, userId: string, libIds: string[]
   }
   
   return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
+}
+
+async function addManualCollectibleFull(admin: any, userId: string, libIds: string[], meta: any) {
+  const externalId = 'manual-' + Date.now().toString(36);
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: 'manual',
+    external_id: externalId,
+    title: meta.title,
+    cover_url: null,
+    metadata: {
+      subtype: meta.subtype || 'otro',
+      manual: true
+    }
+  };
+  
+  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+  if (ins.error) throw new Error(ins.error.message);
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+  }
+  
+  // Upsert user_media_tracking con ownership fields
+  // userId es el profile_id (profiles.id = auth.users.id)
+  const { data: existing } = await admin.from('user_media_tracking')
+    .select('id')
+    .eq('media_item_id', ins.data.id)
+    .eq('profile_id', userId)
+    .maybeSingle();
+  
+  const trackingData = {
+    status: 'backlog',
+    ownership_status: meta.ownership_status || 'tengo',
+    condition: meta.condition || null,
+    value: meta.value || null,
+    personal_notes: meta.notes || null
+  };
+  
+  if (existing) {
+    await admin.from('user_media_tracking')
+      .update(trackingData)
+      .eq('id', existing.id);
+  } else {
+    await admin.from('user_media_tracking').insert({
+      profile_id: userId,
+      media_item_id: ins.data.id,
+      ...trackingData
+    });
+  }
+  
+  return json({ success: true, msg: '¡Añadido: ' + meta.title + '!' });
 }
 
 Deno.serve(async (req: Request) => {
