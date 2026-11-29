@@ -1551,12 +1551,25 @@
       #tracking-personas.tabs-mode, .persona-tab { transition: none; }
     }
 
-    .stars { display: flex; gap: 3px; cursor: pointer; justify-content: center; padding-bottom: 8px; }
-    .star { font-size: 20px; color: #333; user-select: none; }
-    .star.active { color: var(--gold); }
+    .stars { position: relative; display: flex; gap: 4px; cursor: pointer; justify-content: center; padding: 8px 28px 12px; }
+    .stars > .star.star-gap { margin-left: 12px; }
+    .star {
+      font-size: clamp(20px, 5.8vw, 24px); color: color-mix(in srgb, var(--text) 18%, transparent);
+      user-select: none; display: inline-block;
+      transition: transform var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+    }
+    .star:hover { transform: scale(1.12); }
+    .star.active { color: var(--gold); text-shadow: 0 0 10px color-mix(in srgb, var(--gold) 35%, transparent); }
+    .star.hv:not(.active) { color: color-mix(in srgb, var(--gold) 55%, var(--text)); }
+    .stars-value {
+      position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      font-variant-numeric: tabular-nums; pointer-events: none;
+    }
     .star-clear {
+      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
       background: none; border: none; color: var(--muted); cursor: pointer;
-      padding: 4px 6px; border-radius: var(--radius-sm);
+      padding: 6px; border-radius: var(--radius-sm);
       display: inline-flex; align-items: center; justify-content: center;
       transition: color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
     }
@@ -6176,9 +6189,13 @@
     function renderEstrellas(containerId, valor, persona) {
       var c = document.getElementById(containerId);
       c.innerHTML = '';
+      var val = document.createElement('span');
+      val.className = 'stars-value';
+      val.textContent = valor > 0 ? valor + '/10' : '–';
+      c.appendChild(val);
       for (var i = 1; i <= 10; i++) {
         var s = document.createElement('span');
-        s.className = 'star ' + (i <= valor ? 'active' : '');
+        s.className = 'star ' + (i <= valor ? 'active' : '') + (i === 6 ? ' star-gap' : '');
         s.innerHTML = '&#9733;';
         s.dataset.act = 'nexusStarPick';
         s.dataset.args = JSON.stringify([containerId, persona, i]);
@@ -6194,6 +6211,19 @@
         clr.dataset.act = 'limpiarEstrellasRating';
         clr.dataset.args = JSON.stringify([containerId, persona]);
         c.appendChild(clr);
+      }
+      // preview dorado al pasar el raton (se liga una sola vez: innerHTML no borra el listener del contenedor)
+      if (!c._hvBound) {
+        c._hvBound = true;
+        c.addEventListener('mouseover', function(e) {
+          var st = e.target && e.target.closest ? e.target.closest('.star') : null;
+          if (!st || !c.contains(st)) return;
+          var idx = Array.prototype.indexOf.call(c.querySelectorAll('.star'), st) + 1;
+          c.querySelectorAll('.star').forEach(function(s, i) { s.classList.toggle('hv', i < idx); });
+        });
+        c.addEventListener('mouseleave', function() {
+          c.querySelectorAll('.star.hv').forEach(function(s) { s.classList.remove('hv'); });
+        });
       }
     }
 
