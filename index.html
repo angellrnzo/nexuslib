@@ -3331,7 +3331,8 @@
         if (x.status !== 'accepted' || !x.other || !x.other.profile_id) return;
         var pid = x.other.profile_id;
         if (!porPid[pid]) porPid[pid] = { name: vinculosNombre(x.other), type: x.link_type, rows: {} };
-        porPid[pid].rows[x.direction] = x;
+        // RPC devuelve 'incoming'/'outgoing'; el editor de visibilidad usa 'in'/'out'
+        porPid[pid].rows[x.direction === 'outgoing' ? 'out' : 'in'] = x;
       });
       window._vincPorPid = porPid;
 
