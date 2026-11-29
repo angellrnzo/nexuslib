@@ -20,3 +20,4 @@ supabase/.temp/
 
 # Datos locales (secretos/backups) - viven en ../_local, nunca aqui
 _local/
+__pycache__/
