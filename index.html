@@ -2192,8 +2192,31 @@
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     const NEXUS_MODE = true; // false = Apps Script/Sheets (v1)
-    const NEXUS_URL = 'https://vkmgnwnlceycauleluwl.supabase.co';
-    const NEXUS_KEY = 'sb_publishable_nLhtLiQ7uZ0I2noqeZMNcg_c0sKq9nO';
+    const NEXUS_ENVS = {
+      prod:    { url: 'https://vkmgnwnlceycauleluwl.supabase.co',        key: 'sb_publishable_nLhtLiQ7uZ0I2noqeZMNcg_c0sKq9nO' },
+      standby: { url: 'https://uxixiwrvobkulkjkicjm.supabase.co',        key: 'sb_publishable_LcupPbgAVA6KuWTItC52IA_Qe12q9Ja' }
+    };
+    // Selector de entorno SOLO en localhost: ?env=standby persiste en localStorage.
+    // En hosts públicos siempre prod — la beta no puede redirigir usuarios a standby.
+    (function() {
+      var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      var q = new URLSearchParams(location.search).get('env');
+      var e = 'prod';
+      if (isLocal) {
+        if (q && NEXUS_ENVS[q]) { localStorage.setItem('nexus_env', q); e = q; }
+        else { e = localStorage.getItem('nexus_env') || 'prod'; }
+        if (!NEXUS_ENVS[e]) e = 'prod';
+      }
+      window.NEXUS_ENV = e;
+    })();
+    const NEXUS_URL = NEXUS_ENVS[window.NEXUS_ENV].url;
+    const NEXUS_KEY = NEXUS_ENVS[window.NEXUS_ENV].key;
+    if (window.NEXUS_ENV === 'standby' && document.body) {
+      var _envBadge = document.createElement('div');
+      _envBadge.textContent = 'STANDBY';
+      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:99999;font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:rgba(255,180,0,0.18);color:#ffb400;border:1px solid rgba(255,180,0,0.5);pointer-events:none;';
+      document.body.appendChild(_envBadge);
+    }
 
     var _nexusSb = null, _nexusUser = null, _nexusProfile = null, _nexusLibId = null;
 
