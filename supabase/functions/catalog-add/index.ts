@@ -146,28 +146,25 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
     metadata: { subtype: primero.subtype, year: primero.year, pieces: primero.pieces, theme: primero.theme }
   };
   
-  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
-  if (ins.error) {
-    // Race condition: re-leer
-    const { data: existing } = await admin.from('media_items')
-      .select('id, title')
-      .eq('category', 'Coleccionables')
-      .eq('provider', primero.provider)
-      .eq('external_id', externalId)
-      .single();
-    if (!existing) throw new Error(ins.error.message);
-    
-    for (const libId of libIds) {
-      await ensureLibraryItem(admin, libId, existing.id, userId);
+  // Dedup interno: si el item ya existe en media_items (lo añadió otro
+  // usuario o una importación), reutilizar la fila en vez de duplicar.
+  let item = await findMediaItem(admin, 'Coleccionables', primero.provider, externalId);
+  if (!item) {
+    const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+    if (ins.error) {
+      // Race condition: re-leer
+      item = await findMediaItem(admin, 'Coleccionables', primero.provider, externalId);
+      if (!item) throw new Error(ins.error.message);
+    } else {
+      item = ins.data;
     }
-    return json({ success: true, msg: '¡Añadido: ' + existing.title + '!' });
   }
   
   for (const libId of libIds) {
-    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+    await ensureLibraryItem(admin, libId, item.id, userId);
   }
   
-  return json({ success: true, msg: '¡Añadido: ' + ins.data.title + '!' });
+  return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
 }
 
 async function addManualCollectible(admin: any, userId: string, libIds: string[], input: string) {
