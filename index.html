@@ -3444,7 +3444,9 @@
     //  - vinc-badge (menu Vínculos) = solicitudes de vínculo + items
     //    compartidos pendientes de aceptar
     //  - FAB badge (inbox actividad) = lo anterior + toques no leidos
+    var _socialBadgeSeq = 0;
     async function nexusRefreshSocialBadges() {
+      var seq = ++_socialBadgeSeq;
       var pending = 0, unread = 0;
       try {
         var d = await nexusMisVinculos();
@@ -3465,6 +3467,7 @@
         var r = await sb.rpc('get_unread_touches_count');
         if (!r.error && typeof r.data === 'number') unread = r.data;
       } catch (e) {}
+      if (seq !== _socialBadgeSeq) return; // un refresh mas nuevo ya corre
       var n = pending + unread;
       var b = document.getElementById('touch-fab-badge');
       if (b && NEXUS_MODE) {
@@ -4089,7 +4092,9 @@
       history.pushState(null, '', window.location.href);
     }
 
+    var _inboxSeq = 0;
     async function nexusRefreshInbox() {
+      var seq = ++_inboxSeq;
       var list = document.getElementById('touch-inbox-list');
       list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
       try {
@@ -4099,7 +4104,7 @@
         var rt = await sb.rpc('get_my_touches');
         await sb.rpc('mark_touches_read');
         var d = await nexusMisVinculos();
-        if (!_touchInboxOpen) return;
+        if (!_touchInboxOpen || seq !== _inboxSeq) return;
         _touchInboxData = { touches: rt.data || [], social: d };
         nexusRefreshSocialBadges();
         renderTouchInboxTab();
