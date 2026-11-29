@@ -288,12 +288,12 @@
     .action-bar { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .action-bar .btn-circle { width: 34px; height: 34px; }
     .modal-input {
-      width: 100%; padding: 10px 12px;
+      width: 100%; padding: 0 12px; height: 38px;
       background: rgba(255,255,255,0.06); border: 1px solid var(--border);
       border-radius: 8px; color: var(--text); font-size: 13px;
       outline: none; transition: border-color var(--t-fast) var(--ease-out);
     }
-    .modal-input:focus { border-color: var(--accent); }
+    .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(102, 192, 244, 0.2); }
     .btn-add-manual {
       height: 28px; padding: 0 10px; border-radius: 6px;
       display: inline-flex; align-items: center; justify-content: center;
@@ -375,7 +375,7 @@
       position: relative;
       transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
     }
-    .btn-circle:hover { background: rgba(102, 192, 244, 0.14); color: var(--bright); border-color: rgba(102, 192, 244, 0.45); }
+    .btn-circle:hover { background: rgba(102, 192, 244, 0.15); color: var(--accent); border-color: rgba(102, 192, 244, 0.45); }
     .btn-circle:active { transform: scale(0.94); }
     .btn-circle.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(102, 192, 244, 0.35); }
     .btn-circle.has-filters { color: var(--accent); border-color: rgba(102, 192, 244, 0.55); box-shadow: 0 0 0 1px rgba(102, 192, 244, 0.25); }
