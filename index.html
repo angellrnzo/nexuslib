@@ -2678,6 +2678,19 @@
       try {
         nexusAuthCSS();
         var sb = await nexusSb();
+        // PKCE recovery: el email de reset llega con ?token_hash=...&type=recovery
+        var _sp = new URLSearchParams(window.location.search);
+        if (_sp.get('type') === 'recovery' && _sp.get('token_hash')) {
+          var _vr = await sb.auth.verifyOtp({ token_hash: _sp.get('token_hash'), type: 'recovery' });
+          history.replaceState(null, '', window.location.pathname);
+          if (!_vr.error && _vr.data && _vr.data.session) {
+            nexusShowPasswordReset(function() {
+              _nexusUser = _vr.data.session.user;
+              boot();
+            });
+            return;
+          }
+        }
         var s = await sb.auth.getSession();
         if (nexusIsRecovery()) {
           nexusShowPasswordReset(function() {
