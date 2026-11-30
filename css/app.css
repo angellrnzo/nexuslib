@@ -1917,6 +1917,10 @@
       /* en bottom-sheet el cierre es gesto (pull-down) + tap en backdrop: ocultar X */
       .modal-content .modal-close { display: none; }
       .modal-content .modal-title { padding-right: 8px; }
+      /* persona tabs: en pantallas angostas se apilan — un usuario arriba,
+         otro abajo — en vez de pelear por ancho con el chip/estrellas */
+      #personas-tabbar { flex-direction: column; overflow-x: visible; }
+      .persona-tab { flex: 1 1 auto; width: 100%; }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
     }

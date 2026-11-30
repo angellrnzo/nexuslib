@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `58256ad` — **beta y main sincronizados**.
+Estado actual para la próxima sesión. Último trabajo: **deploy 5** (ver abajo) — **beta y main sincronizados**.
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,25 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
 **Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
 **DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v106` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v108` network-first same-origin. Mapa actualizado en `MAPA.md`.
+
+## Deploys recientes
+
+**Deploy 5 (2026-12, post-revert a `7f29545`):** fixes de modales móvil + cache namespacing.
+- **Revert:** se volvió a `7f29545` (force-push) descartando el trabajo de chips SVG de estado
+  (introdujo `ReferenceError: est is not defined` que rompía `abrirModal` → fichas no abrían).
+- `dba33d6`: `#modal-install` añadido a las 3 reglas CSS de overlay — se renderizaba inline
+  sin backdrop (bug venía de `7e9b2e8`, anterior al revert).
+- `4fd364f`: bottom-sheet real — `align-items: flex-end` + `border-radius: 16px 16px 0 0`
+  en TODOS los modales a ≤768px (antes `center` los centraba pese al estilo sheet).
+- `4302f10`: `.modal-close` oculto a ≤768px (pull-down + tap backdrop cubren el cierre);
+  `.modal-title` padding-right reducido.
+- `79136f4`: **caché namespaced por usuario** — `media_lib_*` en localStorage ahora incluye
+  `_nexusUser.id` (`nexusMediaKey`/`nexusMediaTimeKey`); antes dos cuentas en el mismo
+  navegador compartían items hasta 12h. Purga única de claves viejas vía flag
+  `nexus_cache_uid_purge`. Verificado: CS2 fantasma desapareció del grid.
+- Persona tabs: `#personas-tabbar` → `flex-direction: column` a ≤768px (un usuario arriba,
+  otro abajo) en vez de fila con overflow.
 
 ## Regla de trabajo (actualizada 2026-12)
 
