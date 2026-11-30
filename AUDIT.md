@@ -44,6 +44,9 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 | sesión 11-30 | bajo | Re-render de personas por breakpoint perdía la persona activa (rotación cerraba el panel) | revisión estática | `activoPrevio` capturado y re-aplicado tras rebuild |
 | sesión 11-30 | bajo | Purga de caché por cambio de username borraba claves `media_lib_*` de TODOS los usuarios del navegador | revisión estática | filtro por `uid` propio |
 | sesión 11-30 | bajo | `#modal-share` muerto en selectores CSS + CLOSERS JS (elemento no existe) | revisión estática | refs eliminadas |
+| sesión 11-30 | **alto** | BGG search siempre vacío: `type=boardgame,video,...` → BGG responde `<error Invalid type>` (el tipo correcto es `videogame`); además faltaba `boardgameexpansion` en `thing` | test E2E coleccionables | type list corregido en 3 sitios; BGG_TOKEN actualizado en standby+prod |
+| sesión 11-30 | medio | Detalle BGG devolvía solo título+año (portada null, sin stats) → fichas de juegos de mesa pobres vs bgdb | revisión metadata | stats=1 + links tipados: portada, descripción, players, créditos, mecánicas, rating/bayes/weight/rank |
+| sesión 11-30 | bajo | `bgdb` y `bgg` devolvían el mismo juego como items distintos (providers diferentes) | test E2E | `buscarBGDB` solo corre sin `BGG_TOKEN` (fallback) |
 
 ## Patrones que ya nos mordieron (lecciones)
 
