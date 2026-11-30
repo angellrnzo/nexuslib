@@ -3396,7 +3396,12 @@
         if (readyOnce) return;
         readyOnce = true;
         if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
-        onReady();
+        try {
+          onReady();
+        } catch (e) {
+          console.error('nexusInitApp', e);
+          nexusReportError('init: ' + (e && e.message ? e.message : String(e)), null, e && e.stack);
+        }
       }
       try {
         nexusAuthCSS();
