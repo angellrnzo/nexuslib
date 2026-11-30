@@ -42,6 +42,7 @@ FILES = [
     "13_phase5d_touches.sql",
     "14_collectibles_ficha.sql",
     "15_releases_backup.sql",
+    "17_bulk_import_fields.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,
