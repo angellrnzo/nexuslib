@@ -185,7 +185,20 @@ git rev-parse main beta origin/main origin/beta
 
 ## Estado actual (2026-12-01)
 
-**Último commit:** `ab08b64` en `beta` — ficha técnica por fuente en Coleccionables + formulario manual ampliado.
+**Último commit:** `bc8da11` en `beta` — auditoría E2E completa: bugs edge+front corregidos, i18n modales, deuda rgba.
+
+**Auditoría 2026-12 (3 agentes + test en vivo :8960):**
+- Bugs corregidos (`d9e5d89`): `manual-full:` truncado a 300 chars (guardado manual roto), catalog-add→collectibles-search con service_role (401 → alta por texto caía a manual basura; ahora reenvía JWT usuario), ids VT/rebrickable/bgg sin formato canónico, alias bgg/boardgamegeek duplicaba items, TTL-refresh hinchaba batch con Coleccionables sin refrescarlas, toApiId corrompía ids googlebooks-/jikan-, fetches sin timeout (ahora AbortSignal 15s), placeholders Coleccionables vacíos, parseCSV sin comillas, nexusRun._exec {success:false} resuelto = fallo silencioso, VINCULOS_CATS sin Coleccionables
+- i18n (`bc8da11`): modales import + manual coleccionable 100% ES/EN (~70 claves cm.*/imp.*), opciones select por idioma, 'Leer ↗'→t('ed.read')
+- Deuda rgba (`bc8da11`): ~15 literales → color-mix; nuevo token --panel-deep; quedan 6 rgba() justificados
+
+**Deuda pendiente conocida:**
+- `will-change` en .tracking-panels (capa GPU permanente), z-index 99999 ×3 (env badge/landing/reset — pre-app)
+- onerror ×3 + ~20 handlers por propiedad JS (bypass dispatcher data-act) — migrables a delegación
+- 6 claves i18n muertas (tip.import, btn.add, btn.import, toast.coming, toast.nocolec, cat.collectdesc)
+- bulk_import_library_items ignora ownership_status/condition/value (migración 15 si se quiere)
+- external_id no único por categoría (provider|external_id como id — refactor mayor)
+- RESTORE.md desactualizado (dice 00-08, real es 00-14)
 
 **Deploys recientes:**
 - `collectibles-search`, `catalog-add`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh` deployados en standby + prod
