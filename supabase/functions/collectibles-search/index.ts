@@ -61,7 +61,7 @@ async function buscarBGG(query: string, lang: string): Promise<any[]> {
       provider: 'bgg', // canónico: providers.ts detalle acepta bgg|boardgamegeek y emite 'bgg-'
       external_id: attr('id'),
       title: nameObj ? nameObj[1] : val('name'),
-      cover_url: null, // BGG no da cover en search, se obtiene en detail
+      cover_url: (val('thumbnail') || '').replace('http://', 'https://') || null,
       subtype: 'juego_mesa',
       year: yearObj ? yearObj[1] : val('yearpublished')
     });

@@ -5,6 +5,10 @@ import {
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+const COLLECTIBLE_PROVIDERS = new Set([
+  'bgg', 'boardgamegeek', 'bgdb', 'scryfall', 'pokemontcg', 'comicvine',
+  'discogs', 'vendortools', 'rebrickable'
+]);
 
 // libraries personales donde se inserta el item:
 //   - la mía
@@ -142,7 +146,15 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
     for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
     return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
   }
-  
+
+  // Id de provider conocido que NO resolvió (429/red/provider caído):
+  // no seguir como query de texto — terminaría en item manual basura
+  // titulado 'bgdb-catan'. Devolver error para que el usuario reintente.
+  const provPref = input.match(/^([a-z][a-z0-9]*)-/i);
+  if (provPref && COLLECTIBLE_PROVIDERS.has(provPref[1].toLowerCase())) {
+    return json({ success: false, msg: 'No se pudo cargar la ficha del proveedor. Inténtalo de nuevo.' }, 502);
+  }
+
   // Llamar a collectibles-search Edge Function.
   // OJO: requiere JWT de USUARIO (requireUser) — el service_role daría 401
   // y todo alta por texto caería al fallback manual silenciosamente.

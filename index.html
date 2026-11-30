@@ -3336,7 +3336,7 @@
         return async function() {
           if (btn.disabled) return;
           btn.disabled = true;
-          try { await fn(); } finally { btn.disabled = false; }
+          try { await fn(); } catch (err) { setMsg(t('auth.err.generic')); } finally { btn.disabled = false; }
         };
       }
       ov.querySelector('#na-btn-login').onclick = busy(ov.querySelector('#na-btn-login'), doLogin);
@@ -3544,6 +3544,7 @@
       body.innerHTML = '<p style="color:var(--muted);font-size:13px;">' + t('vinc.loading') + '</p>';
       ov.style.display = 'flex';
       requestAnimationFrame(() => requestAnimationFrame(() => ov.style.opacity = '1'));
+      history.pushState(null, '', window.location.href);
       nexusMisVinculos().then(function(d) { renderVinculos(d); }).catch(function(e) {
         body.innerHTML = '<p style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
       });
@@ -4783,6 +4784,7 @@
         'auth.reset.title': 'Elige tu nueva contraseña', 'auth.reset.pass1': 'Nueva contraseña (mín. 6)',
         'auth.reset.pass2': 'Repite la contraseña', 'auth.reset.save': 'Guardar y entrar',
         'auth.err.min6': 'Mínimo 6 caracteres.', 'auth.err.mismatch': 'Las contraseñas no coinciden.',
+        'auth.err.generic': 'Error de conexión — inténtalo de nuevo.',
         'land.tagline': 'Entretenimiento <b>compartido</b>',
         'land.f1t': 'Coincidencia', 'land.f1d': 'Une tu biblioteca con la de otra persona y mira al instante qué ver, jugar o leer juntos.',
         'land.f2t': 'Catálogo', 'land.f2d': 'Juegos, pelis, series, libros y manga en un solo lugar rapidísimo.',
@@ -4984,6 +4986,7 @@
         'auth.reset.title': 'Choose your new password', 'auth.reset.pass1': 'New password (min. 6)',
         'auth.reset.pass2': 'Repeat password', 'auth.reset.save': 'Save & log in',
         'auth.err.min6': 'Minimum 6 characters.', 'auth.err.mismatch': "Passwords don't match.",
+        'auth.err.generic': 'Connection error — try again.',
         'land.tagline': 'Entertainment, <b>shared</b>',
         'land.f1t': 'Match', 'land.f1d': 'Merge your library with someone else and instantly see what to watch, play, or read together.',
         'land.f2t': 'Catalog', 'land.f2d': 'Games, movies, series, books and manga in one lightning-fast place.',
@@ -5317,6 +5320,10 @@
           document.getElementById('modal').style.display === 'flex' ||
           document.getElementById('modal-papelera').style.display === 'flex' ||
           document.getElementById('modal-match').style.display === 'flex' ||
+          document.getElementById('modal-calendario').style.display === 'flex' ||
+          document.getElementById('modal-vinculos').style.display === 'flex' ||
+          document.getElementById('modal-import').style.display === 'flex' ||
+          document.getElementById('modal-collectible-manual').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -5384,18 +5391,31 @@
         });
         inputBuscarEl.addEventListener('click', function() { cerrarBusquedaAgregar(); });
       }
-      window.addEventListener('popstate', function(event) {
-        var dropdown = document.getElementById('search-dropdown');
+      // popstate/pointerdown/Escape globales viven a top-level (ver tras nexusInitApp)
+      // — nexusInitApp podia abortar antes de registrarlos y el back no cerraba modales
+    };
+
+    // ---- listeners globales de navegacion/UI (top-level: no dependen del init) ----
+    window.addEventListener('popstate', function(event) {
+      var dropdown = document.getElementById('search-dropdown');
         var panelFiltros = document.getElementById('panel-filtros');
         var modalDetalle = document.getElementById('modal');
         var modalPapelera = document.getElementById('modal-papelera');
         var modalMatch = document.getElementById('modal-match');
+        var modalCalendario = document.getElementById('modal-calendario');
+        var modalVinculos = document.getElementById('modal-vinculos');
+        var modalImport = document.getElementById('modal-import');
+        var modalManual = document.getElementById('modal-collectible-manual');
         var lbEl = document.getElementById('nexus-lightbox');
 
         if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
         else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
+        else if (modalCalendario && modalCalendario.style.display === 'flex') { cerrarCalendario(); history.pushState(null, '', window.location.href); }
+        else if (modalVinculos && modalVinculos.style.display === 'flex') { cerrarVinculosModal(); history.pushState(null, '', window.location.href); }
+        else if (modalImport && modalImport.style.display === 'flex') { cerrarModalImport(); history.pushState(null, '', window.location.href); }
+        else if (modalManual && modalManual.style.display === 'flex') { cerrarModalCollectibleManual(); history.pushState(null, '', window.location.href); }
         else if (_touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
@@ -5453,7 +5473,6 @@
         }
         if (e.key === 'Escape' && _touchInboxOpen) cerrarTouchInbox();
       });
-    };
 
     function precargarCategoriaSilenciosa(cat) {
       var _hasFresh = false;
@@ -5848,6 +5867,20 @@
       fn.apply(el, args.concat(e));
     });
 
+    /* Teclado: Enter/Space activa .cal-row[role=button] (filas clicables del calendario) */
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var t = e.target;
+      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"]') : null;
+      if (!el) return;
+      e.preventDefault();
+      var fn = window[el.dataset.act];
+      if (typeof fn !== 'function') return;
+      var args = [];
+      if (el.dataset.args) { try { args = JSON.parse(el.dataset.args); } catch (err) {} }
+      fn.apply(el, args);
+    });
+
     /* Delegación de eventos de formulario (sustituye onchange/oninput/onfocus/ onkeydown):
        data-change="fn" data-input="fn" data-focus="fn" data-keydown="fn"
        args por evento: data-args-<evento>='[json]' (fallback: data-args);
@@ -6058,7 +6091,7 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><text x='50%25' y='50%25' fill='%2366c0f4' font-family='sans-serif' font-size='16' font-weight='bold' text-anchor='middle' dominant-baseline='middle'>Sin Imagen</text></svg>";
+    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><rect x='8' y='8' width='284' height='434' fill='none' stroke='%23333a45' stroke-width='2'/><path d='M150 190l40 78-40 78-40-78z' fill='none' stroke='%23556' stroke-width='3' stroke-linejoin='round'/></svg>";
 
     // srcset por proveedor — el browser baja solo el peso que necesita:
     //   OpenLibrary: -S(128)/-M(250)/-L(500) · TMDB: w342/w500/w780 · Steam: header/capsule616
@@ -7920,12 +7953,18 @@
         _calSets = (r.data && r.data.releases) || [];
         _calSetsErr = false;
       }).catch(function() {
-        _calSets = [];
+        // no fijar _calSets=[] — null permite reintento al volver a pulsar el chip
         _calSetsErr = true;
       }).then(function() {
         _calSetsLoading = false;
         renderCalendarioView();
       });
+    }
+
+    function reintentarCalendarioSets() {
+      _calSetsErr = false;
+      _calSetsLoading = false;
+      calSetFilter('sets');
     }
 
     function _calMonthLabel(dateObj) {
@@ -7967,11 +8006,11 @@
     }
 
     function renderCalendarioSets() {
+      if (_calSetsErr) {
+        return nexusStateBox('err', 'i-x', t('cal.err'), '', '<button class="sb-action" data-act="reintentarCalendarioSets">' + t('toast.reintentar') + '</button>');
+      }
       if (_calSets === null) {
         return '<div class="spinner" style="margin:24px auto;"></div>';
-      }
-      if (_calSetsErr) {
-        return nexusStateBox('err', 'i-x', t('cal.err'), '');
       }
       var releases = _calSets || [];
       if (!releases.length) {
@@ -8204,7 +8243,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -8234,6 +8273,9 @@
       ['modal-match', cerrarMatchModal],
       ['modal-papelera', cerrarPapelera],
       ['modal-calendario', cerrarCalendario],
+      // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
+      ['modal-import', function() { cerrarModalImport(); }],
+      ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
       ['modal', cerrarModal]
     ];
     document.addEventListener('keydown', function(e) {
@@ -8248,7 +8290,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -8259,7 +8301,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -8274,7 +8316,8 @@
       if (!mq.matches) return;
       var CLOSERS = {
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
-        'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit
+        'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
+        'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); }
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -8723,13 +8766,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
@@ -9004,6 +9047,7 @@
     window.abrirModalImport = function() {
       document.getElementById('modal-import').style.display = 'flex';
       document.getElementById('modal-import').style.opacity = '1';
+      history.pushState(null, '', window.location.href);
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
       // Reset a primera categoría
@@ -9065,6 +9109,7 @@
       var m = document.getElementById('modal-collectible-manual');
       m.style.display = 'flex';
       m.style.opacity = '1';
+      history.pushState(null, '', window.location.href);
       // Reset form
       ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.value = '';
