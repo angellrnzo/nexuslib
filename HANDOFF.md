@@ -20,9 +20,9 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Deploy 2026-12-01 — COMPLETADO (beta → main + prod)
 
-Merge `ed88773` en main, Pages en vivo verificado. Migraciones 11+12+13 aplicadas a prod y verificadas E2E (export/import backup + bulk_import OK). Historial de lo desplegado:
+Merge `ed88773` en main, Pages en vivo verificado. Migraciones 11+12+13 aplicadas a prod y verificadas E2E (export/import backup + bulk_import OK).
 
-~~Historial~~
+**Deploy 2 (mismo día, merge `1ad0449`):** ronda QoL pre-release + provider **The Board Game DB** (`bgdb`, alternativa provisional a BGG — JSON sin key). Functions redeployadas a standby+prod: `catalog-add`, `collectibles-search`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh`. Fixes destacados: `catalog-add` ya no crea items manual basura con ids de provider fallidos; popstate/pointerdown/Escape movidos a top-level (nexusInitApp abortaba antes de registrarlos → back no cerraba modales); registro de modales unificado (import/manual); reintento de sets TCG; `busy()` captura errores de auth offline; BGG usa `<thumbnail>` como cover.
 
 **ALERTA 2026-11-30 (verificado contra prod):** prod tiene aplicadas 14 y 15 pero **NO 11, 12 ni 13**. En prod faltan: función `bulk_import_library_items` (11), constraint `media_items_category_check` sin 'Coleccionables' + columnas `ownership_status`/`condition`/`value` en `user_media_tracking` + `default_visibility` vieja (12), columnas `recommended_by`/`watching_now`/`watching_now_by` + policies + funciones touches (13). Consecuencia: `export_library_backup` (15) **falla en prod** (`column t.ownership_status does not exist`) — hoy no afecta porque main no expone la feature. **Orden de deploy:** aplicar 11+12+13 en prod ANTES o junto al merge (son aditivas/idempotentes, seguras anticipadas), verificar `export_library_backup`, luego merge beta→main.
 
