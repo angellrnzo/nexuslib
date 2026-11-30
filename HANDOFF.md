@@ -1,34 +1,35 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `9e951d8` en `beta` (deuda diseño: offline + color-mix + delegación clicks).
+Estado actual para la próxima sesión. Último commit: `58256ad` — **beta y main sincronizados**.
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
-**Rama:** `beta` — working tree limpio, commits pusheados.
-**Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
-**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 12; auth/email replicado 2026-11-29).
-**Último commit:** `9e951d8` — reducción de deuda de diseño (ver sección abajo).
+**Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
+**Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
+**DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
+**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v106` network-first same-origin. Mapa actualizado en `MAPA.md`.
 
-## Regla de trabajo (2026-11-29, usuario)
+## Regla de trabajo (actualizada 2026-12)
 
-- **Todo el trabajo nuevo va a `beta`** (rama + pruebas).
+- **NexusLib → todo a `main` directo** una vez validado en standby (usuario lo autorizó: "desde ahora todo a main"). Functions a prod también. Otros repos siguen requiriendo luz verde.
 - **Las pruebas que toquen la base de datos se hacen contra el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`).
-- **Deploy:** lo hecho en beta se replica a prod (`vkmgnwnlceycauleluwl` + rama `main`) de forma que **nada rompa el funcionamiento de main** — prod solo recibe cambios ya validados en standby.
-- **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
-- **Usuarios también son espejo (regla 2026-11-29):** alta/baja/cambio de usuarios o passwords en prod → replicar en standby (mismo `id` en `auth.users` — ver procedimiento en la sección "Pendiente de deploy"). Sin esto, un usuario nuevo de prod no podría probar en beta y los ids divergirían.
+- **Standby = espejo permanente de prod.** Cualquier cambio de config auth/DB en prod se aplica también en standby; usuarios espejo (mismo `id` en `auth.users`).
 
-## Deploy 2026-12-01 — COMPLETADO (beta → main + prod)
+## Deploys recientes
 
-Merge `ed88773` en main, Pages en vivo verificado. Migraciones 11+12+13 aplicadas a prod y verificadas E2E (export/import backup + bulk_import OK).
+**Deploy 4 (2026-12, merge `4e77a8f` + `58256ad`):** split del monolito + optimización.
+`index.html` 9.306 → 717 líneas; CSS→`css/app.css`, JS→`js/{core,app,boot}.js` con `defer` + preload.
+SW v105→v106: same-origin network-first (los assets ya no quedan stale sin bump).
+MAPA.md/README.md/search.py actualizados a la estructura nueva.
 
-**Deploy 2 (mismo día, merge `1ad0449`):** ronda QoL pre-release + provider **The Board Game DB** (`bgdb`, alternativa provisional a BGG — JSON sin key). Functions redeployadas a standby+prod: `catalog-add`, `collectibles-search`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh`. Fixes destacados: `catalog-add` ya no crea items manual basura con ids de provider fallidos; popstate/pointerdown/Escape movidos a top-level (nexusInitApp abortaba antes de registrarlos → back no cerraba modales); registro de modales unificado (import/manual); reintento de sets TCG; `busy()` captura errores de auth offline; BGG usa `<thumbnail>` como cover.
+**Deploy 3 (`5d572df`):** `discord-announce` (anuncios semanales TCG → Discord #anuncios, cron lunes 13:00 UTC solo prod) + try/catch en boot → `client_errors`.
 
-**Deploy 3 (merge `5d572df`):** `discord-announce` (anuncios semanales TCG → Discord #anuncios, cron lunes 13:00 UTC solo prod, función + secrets + vault `discord_announce_url` en prod) + try/catch en `nexusBoot`→`onReady` (errores de init reportan a `client_errors`). **BGG_TOKEN está configurado en prod y standby** — BGG activo; bgdb es complemento con datos más ricos. **Regla nueva:** usuario autorizó deploy directo a main ("desde ahora todo a main") — registrado en AGENTS.md.
+**Deploy 2 (`1ad0449`):** ronda QoL pre-release + provider **The Board Game DB** (`bgdb`, alternativa provisional a BGG — JSON sin key). Functions redeployadas a standby+prod (5). Fixes: catalog-add ya no crea items basura; popstate/pointerdown/Escape top-level; registro de modales unificado; BGG `<thumbnail>` cover.
 
-**ALERTA 2026-11-30 (verificado contra prod):** prod tiene aplicadas 14 y 15 pero **NO 11, 12 ni 13**. En prod faltan: función `bulk_import_library_items` (11), constraint `media_items_category_check` sin 'Coleccionables' + columnas `ownership_status`/`condition`/`value` en `user_media_tracking` + `default_visibility` vieja (12), columnas `recommended_by`/`watching_now`/`watching_now_by` + policies + funciones touches (13). Consecuencia: `export_library_backup` (15) **falla en prod** (`column t.ownership_status does not exist`) — hoy no afecta porque main no expone la feature. **Orden de deploy:** aplicar 11+12+13 en prod ANTES o junto al merge (son aditivas/idempotentes, seguras anticipadas), verificar `export_library_backup`, luego merge beta→main.
+**Deploy 1 (`ed88773`):** migraciones 11+12+13 aplicadas a prod (verificadas E2E) + merge beta→main.
 
-Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
+Historial de commits ya mergeados a main (pre-split, `63f0de9` y anteriores — detalle en HANDOFF_LOG.md):
 
 - **Controles unificados + botones circulares** (`a0efb37` → `9b8a837`): layout restaurado a barras dobles (search-row + add-row). Botones circulares (btn-circle 34x34px) para filtros, añadir, manual, menú. Iconos nuevos: `i-add` (signo+), `i-edit` (lápiz), `i-manual-add` (documento+plus). Action-bar separada con botones circulares.
 - **Bug OpenLibrary resuelto** (`0993949`): catalog-add y providers.ts mantienen formato `OL*` completo en external_id (antes recortaba prefijo OL). Verificado: añade Harry Potter correctamente.
@@ -184,16 +185,16 @@ resuelven como `../_local`). No mover ni renombrar.
 ```bash
 # Servidor local
 cd C:/Users/angellrnzo/Documents/Workspace/master_nexuslib/NexusLib
-python -m http.server 8931
+python -m http.server 8960   # standby: http://localhost:8960/?env=standby
 
 # Diferencias ramas
 git log --oneline -3 beta main
 git rev-parse main beta origin/main origin/beta
 ```
 
-## Estado actual (2026-12-01)
+## Estado actual (2026-12-01, histórico pre-split)
 
-**Último commit:** `04bb049` en `beta` — calendario de lanzamientos TCG + backup de biblioteca.
+**Último commit de esa etapa:** `04bb049` en `beta` — calendario de lanzamientos TCG + backup de biblioteca. (El estado vivo está arriba; esto es detalle de sesión.)
 
 **Nuevas features (`04bb049`, migración `15_releases_backup.sql` en standby+prod):**
 - **Calendario de lanzamientos**: modal `#modal-calendario` desde menú hamburguesa con DOS fuentes — (a) items propios con `metadata.release_date` futura en TODAS las categorías (it.fecha, chips de filtro por categoría, click abre el modal del item) y (b) chip "Sets TCG" lazy → edge fn `releases-calendar` → `cached_releases` (Magic vía Scryfall `/sets`, Pokémon vía pokemontcg.io `/v2/sets` — API muy inestable: retries×3 + paginación; lazy refresh si cache >24h, sin cron). Pokémon aún no tiene sets 2027 → hoy solo Magic (correcto). Ojo al generar `data-args` en HTML strings: `data-args='…'` con comilla simple de cierre — `"` suelto rompe el attr (bug real corregido).
@@ -240,14 +241,12 @@ git rev-parse main beta origin/main origin/beta
 
 ## Tareas pendientes
 
-- **Discord:** SERVER CREADO Y CONFIGURADO (2026-11-30). Guild "NexusLib" id `1576770191440744549`. Estructura por API: categorías `📢・INFO` (#reglas #anuncios #bienvenida — solo lectura @everyone, mensajes de reglas+bienvenida fijados) y `💬・COMUNIDAD` (#general #off-topic #coleccionables #sugerencias #bugs). Invite permanente `https://discord.gg/UKPUUABgZP` (max_age=0, max_uses=0) ya en el menú hamburguesa. Bot "NexusLib" id `1576775357464449097`, token en `master_nexuslib/_local/discord_bot_token.txt` (NUNCA commitear). **Pendiente opcional:** rol @Moderador — el bot NO puede crearlo (la autorización solo dio ManageRoles/Channels/Guild/Send/View/Embed/History/Invite; para crear roles con perms de moderación hay que re-autorizar el bot añadiendo Manage Messages + Kick + Moderate Members + Manage Nicknames en OAuth2 URL Generator). Posibles siguientes: webhook saliente para anuncios automáticos (p.ej. nuevos sets del calendario), Linked Roles para auto-roles.
-- **BGG (BoardGameGeek):** revisar periódicamente la aprobación de la aplicación (enviada a boardgamegeek.com/applications) — puede tardar ~1 semana
+- **Discord:** SERVER completo y configurado. Guild "NexusLib" id `1576770191440744549`. Canales por categorías de la web: `📢・INFO` (#reglas #anuncios #bienvenida), `💬・COMUNIDAD` (#general #off-topic #sugerencias #bugs), `🎮・JUEGOS` (#juegos), `📺・VIDEO` (#series #anime #doramas), `📚・LECTURA` (#libros #mangas), `🃏・COLECCIONABLES` (#coleccionables). Invite permanente `https://discord.gg/UKPUUABgZP` en el menú. Bot "NexusLib" id `1576775357464449097`. **Anuncios TCG automáticos YA funcionando** — edge fn `discord-announce` postea en #anuncios (cron lunes 13:00 UTC solo prod). **Pendiente usuario:** rotar token del bot (quedó expuesto en chat) → actualizar secret `DISCORD_BOT_TOKEN` en prod+standby. **Opcional:** rol @Moderador (requiere re-auth del bot con Manage Messages/Kick/Ban o crearlo a mano).
+- **APIs sin key en secrets (prod+standby):** `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` (videojuegos, igdb.com → Twitch dev console), `OMDB_API_KEY` (omdbapi.com — fallback pelis), `GOOGLE_BOOKS_API_KEY` (opcional, sube cuota de Google Books), `DISCOGS_TOKEN` (legado si se migra auth de Discogs). Con las actuales ya cubre: RAWG, TMDB, Google Books sin key, Jikan/MAL, OpenLibrary, TVmaze, SteamGridDB, ComicVine, VendorTools, BGG, BGDB, Rebrickable
 - **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras) — Vendor Tools comic-books ya cubre cómics
-- **Items de test en standby:** Spider-Man #35 (funko), Charizard (pokemon), Random Access Memories (discogs) — borrar si molestan
-
-1. TESTING.md completo (~93 puntos)
-2. Verificar fixes móviles (flash, swipe, modal centrado)
-3. `Confirmar deploy` (si aplica)
+- **BGG:** `BGG_TOKEN` configurado — provider activo. `bgdb` (The Board Game DB) es complemento sin key con portadas/rating/rank
+- **Monitoreo:** errores de init reportan a `client_errors` (try/catch en nexusBoot desde `5d572df`) — revisar esa tabla periódicamente
+- **Items de test:** usuario `devin-test` eliminado de prod y standby (2026-12). `devin-test2` sigue en standby para pruebas de vínculos — borrar si molesta
 
 ---
 

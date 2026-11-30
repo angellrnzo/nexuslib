@@ -74,8 +74,8 @@ Cloud-synced via **Supabase** (Postgres + Auth + Edge Functions), statically hos
 ```mermaid
 flowchart TD
     subgraph Frontend["Frontend Layer (GitHub Pages / PWA)"]
-        UI["index.html SPA (vanilla JS, ~8k lines)"]
-        SW["service-worker.js (cache-first assets)"]
+        UI["index.html + css/app.css + js/{core,app,boot}.js (vanilla JS SPA)"]
+        SW["service-worker.js (network-first same-origin)"]
         Manifest["manifest.json"]
     end
 
@@ -115,7 +115,7 @@ Two Supabase projects: **prod** (`main` branch) and **standby** (`beta` branch, 
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Semantic HTML5, CSS3 custom properties (`--*` tokens only), vanilla JS ES6+, single-file `index.html`, Service Worker |
+| **Frontend** | Semantic HTML5, CSS3 custom properties (`--*` tokens only), vanilla JS ES6+ split into `css/` + `js/` modules, Service Worker |
 | **Backend** | Supabase (Postgres + Auth + PostgREST + Edge Functions Deno/TS), pg_cron + pg_net |
 | **Database** | Postgres 15, RLS on all user tables, `security definer` RPCs, soft deletes, versioned SQL migrations (`database/NN_*.sql`) |
 | **External APIs** | Steam, TMDB, Open Library, AniList, Discogs, Vendor Tools, Rebrickable, BoardGameGeek, Scryfall, pokemontcg.io, Deezer (covers) |
@@ -131,7 +131,7 @@ NexusLib/
 ├── .github/workflows/         # backup-excel.yml (legacy weekly export)
 ├── AppScript/                 # LEGACY v1 backend (frozen — WebAPP.legacy.gs, road.md)
 ├── assets/                    # Static assets
-├── database/                  # SQL migrations (00-15) + apply_schema.py + backup/restore/sync tools
+├── database/                  # SQL migrations (00-17) + apply_schema.py + backup/restore/sync tools
 │   ├── NN_*.sql               # Versioned, idempotent migrations
 │   ├── apply_schema.py        # Applies migrations to a Supabase project
 │   ├── backup_local.py        # Encrypted DB dumps -> ../_local/backups/
@@ -140,9 +140,13 @@ NexusLib/
 ├── docs/standards/            # Per-flow standards (POR-FLUJO.md)
 ├── icons/                     # PWA icons (192/512/maskable)
 ├── supabase/                  # Edge Functions source (catalog-search, catalog-add, item-refresh, ...)
-├── index.html                 # THE app — HTML+CSS+JS single file (~8k lines)
+├── index.html                 # App markup (~720 lines) — head, icon sprite, modales
+├── css/app.css                # All styles (~2k lines, --* tokens)
+├── js/core.js                 # Env/auth/Supabase core (~1.8k lines)
+├── js/app.js                  # App logic + i18n dicts (~4.4k lines)
+├── js/boot.js                 # Error beacon + SW registration (~330 lines)
 ├── manifest.json              # PWA manifest
-├── service-worker.js          # Cache-first assets, network-first navigations
+├── service-worker.js          # Network-first same-origin, CDN never cached
 ├── privacy.html               # Privacy policy page
 ├── 404.html                   # Themed error page
 ├── HANDOFF.md                 # Granular project state + deploy checklist
@@ -151,10 +155,10 @@ NexusLib/
 ├── TESTING.md                 # Absolute E2E checklist
 ├── AUDIT.md                   # Static-analysis bug registry
 ├── DESIGN.md                  # Design system conventions
-├── MAPA.md                    # index.html code map
+├── MAPA.md                    # Frontend code map (html/css/js)
 ├── WIKI.md                    # Legacy technical wiki (v1 Apps Script era)
 ├── README.md                  # This file
-└── search.py                  # Quick index.html pattern searcher
+└── search.py                  # Quick pattern searcher (html+css+js)
 ```
 
 Local secrets live in `master_nexuslib/_local/` (never committed — see `SOLO_LOCAL.txt`).
@@ -205,7 +209,7 @@ python -m http.server 8960   # serve repo root, open http://localhost:8960/?env=
 | [TESTING.md](TESTING.md) | E2E verification checklist |
 | [AUDIT.md](AUDIT.md) | Static-analysis bug registry + lessons |
 | [DESIGN.md](DESIGN.md) | Visual conventions (tokens, components, motion) |
-| [MAPA.md](MAPA.md) | index.html code map |
+| [MAPA.md](MAPA.md) | Frontend code map (html/css/js) |
 | [database/RESTORE.md](database/RESTORE.md) | DB restore procedure |
 | [database/SQL_STANDARDS.md](database/SQL_STANDARDS.md) | SQL conventions |
 | [docs/standards/](docs/standards/) | Per-flow standards |

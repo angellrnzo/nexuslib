@@ -29,7 +29,7 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    python database/apply_schema.py --project-ref <ref>
    ```
 
-   Aplica en orden `00` a `15` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`; `09` = cron TTL — tolerante, se auto-omite sin secretos vault; `11`-`15` = bulk import, coleccionables, touches 5D, ficha tecnica, releases+backup).
+   Aplica en orden `00` a `15` + `17` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`; `09` = cron TTL — tolerante, se auto-omite sin secretos vault; `11`-`15` = bulk import, coleccionables, touches 5D, ficha tecnica, releases+backup; `17` = bulk_import con campos coleccionable).
    `16_discord_announce_cron.sql` NO va en apply_schema ni en FILES — es **solo prod** (standby duplicaria anuncios al mismo canal de Discord); requiere deploy de `discord-announce` + secrets `DISCORD_BOT_TOKEN`/`DISCORD_CHANNEL_ID` + vault `discord_announce_url` — ver header del archivo.
    Manual (SQL Editor): mismo orden — `database/legacy/` (phase5b/5f/5g)
    queda subsumido por `05_phase5h_username.sql`, NO correrlo.
