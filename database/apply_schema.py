@@ -32,7 +32,16 @@ FILES = [
     "04_phase5e_optin_label.sql",
     "05_phase5h_username.sql",
     "06_get_items_merged_perf.sql",
+    "07_client_errors.sql",
     "07_links_rls_fix.sql",
+    "08_profile_locale.sql",
+    "09_ttl_refresh_cron.sql",
+    "10_edition_visibility.sql",
+    "11_bulk_import.sql",
+    "12_collectibles.sql",
+    "13_phase5d_touches.sql",
+    "14_collectibles_ficha.sql",
+    "15_releases_backup.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,

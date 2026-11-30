@@ -6,6 +6,37 @@ Deploy versions for the Apps Script web app are noted per entry.
 
 ## [Unreleased]
 
+### Added (2026-11-29/30 — release candidate beta→main)
+
+- **Coleccionables providers completos** — `collectibles-search` ahora agrega Vendor Tools (Funko, Pokémon, LEGO, Comics), Discogs (OAuth) y BoardGameGeek (xmlapi2 Bearer); portadas Deezer para resultados Discogs; metadata de providers persistida en `media_items.metadata`; `provider`/`meta`/ownership emitidos por `get_items_merged` (migración `14_collectibles_ficha.sql`).
+- **Ficha técnica por fuente** — el modal de Coleccionables renderiza datos específicos por provider: Scryfall (rareza, colores, precios, finishes, collector number), Discogs (tracklist con artistas, barcode, notas íntegras en sección propia), Vendor Tools (HP, ataques, habilidades, debilidad, flavor text), manual (campos completos).
+- **Formulario coleccionable manual ampliado** — 15 campos (subtipo, año, tema, nº colección, rareza, piezas, barcode, editorial, portada, descripción, ownership, condición, valor, notas) con custom-selects y placeholders i18n.
+- **Social layer 5D** — toques en items + inbox de actividad (FAB, pestañas Actividad/Vínculos, bottom-sheet móvil), badge PWA vía Badging API, dots de no-leído (migración `13_phase5d_touches.sql`).
+- **Calendario de lanzamientos** — modal desde menú hamburguesa con items propios de fecha de estreno futura en todas las categorías (chips de filtro por categoría, click abre la ficha) + chip "TCG sets" lazy: edge function `releases-calendar` con cache `cached_releases` (Magic vía Scryfall, Pokémon vía pokemontcg.io) y refresh >24h (migración `15_releases_backup.sql`).
+- **Backup de biblioteca** — sección "Copia de seguridad" en Perfil: export JSON versionado `{version, exported_at, entries[]}` (264 campos por item: media + library_items + tracking completo) e import con modos *merge*/*replace*, vista previa dry-run con contadores y validación de schema (mismos RPCs de la migración 15).
+- **Discord community** — server "NexusLib" configurado por API (categorías INFO/COMUNIDAD, #reglas #anuncios #bienvenida #general #off-topic #coleccionables #sugerencias #bugs, reglas+bienvenida fijadas); invite permanente en el menú hamburguesa.
+- **Bulk import CSV/JSON** — RPC `bulk_import_library_items` + modal con tabs por categoría, dropzone, parser y feedback de progreso (migración `11_bulk_import.sql`).
+
+### Fixed (2026-11-29/30 — auditoría E2E con agentes)
+
+- **`manual-full:` truncado a 300 chars** — el guardado de coleccionable manual con metadata completa nunca funcionaba (`JSON.parse` fallaba); cap ahora 20KB solo para ese prefijo + validación `meta.title`.
+- **catalog-add → collectibles-search con service_role** — `requireUser` rechazaba con 401 y todo alta por texto caía a un item manual basura; ahora reenvía el JWT del usuario.
+- **Ids de providers sin formato canónico** — VT/BGG emitían ids que el fetcher resolvía como *otro* item silenciosamente; todos canónicos ahora. Alias `bgg`/`boardgamegeek` duplicaban `media_items`.
+- **TTL-refresh** — Coleccionables ocupaban el batch sin refrescarse (inanición) y `toApiId` corrompía ids `googlebooks-`/`jikan-`; 27 fetches de providers sin timeout → `AbortSignal.timeout(15s)`.
+- **Descripciones por fuente saneadas** — notas Discogs (4789 chars con markup) ya no inundan el modal (van íntegras a la ficha); Scryfall double-faced lee `card_faces[]`; VT `flavor_text` deduplicado de Atributos.
+- **Frontend** — `parseCSV` corrupto con comas entrecomilladas; `nexusRun._exec` tragaba `{success:false}` (guardados silenciosos); `VINCULOS_CATS` sin Coleccionables; placeholders de Coleccionables vacíos; claves crudas en ficha traducidas ES/EN.
+- **`data-args` mal generado** en chips del calendario (comilla simple de cierre ausente) — los filtros no aplicaban.
+- **i18n** — modales Import + Coleccionable manual 100% ES/EN (~70 claves, paridad verificada).
+
+### Changed (2026-11-29/30 — deuda técnica y diseño)
+
+- **Delegación total de eventos** — 101 `onclick` inline → `data-act`/`data-args`/`data-stop`; handlers `onchange`/`oninput`/`onfocus`/`onkeydown` → delegación por tipo de evento. 0 handlers inline restantes.
+- **Color system** — ~388 `rgba()` → `color-mix(in srgb, var(--token) N%, transparent)`; nuevos tokens `--panel-deep`, `--set-magic`, `--set-pokemon`, `--set-pokemon-text`; hex hardcodeados restantes justificados (paletas de datos, negro media).
+- **Motion tokens** — duraciones/easings literales → `--t-*`/`--ease-*` (incl. lightbox JS); auditoría de animaciones: keyframes 100% compuestos, kill-switch `prefers-reduced-motion` global.
+- **Norma global scrollbar oculto** — `* { scrollbar-width:none }` + `::-webkit-scrollbar{display:none}` una vez; PROHIBIDO re-añadir por elemento.
+- **`CACHE_VERSION` v25** — invalida cachés `media_lib_*` que guardaban items sin `provider`/`meta` (escritas antes de la migración 14).
+- **Discord link permanente** sustituye al invite temporal.
+
 ### Improved (web verifications 2026-11-27)
 
 - Service Worker: navegaciones ahora network-first con fallback a cache (estandar web.dev/MDN) — el HTML ya no queda stale tras un deploy; assets siguen cache-first.
@@ -99,11 +130,9 @@ Deploy versions for the Apps Script web app are noted per entry.
 - ~~Phase 2.5 i18n~~ — DONE (see Added above; pending: user EN review)
 - ~~Phase 3~~ — DONE (`fetchAll`, health check, offline read-only, Mods Tracker, Steam Reviews, Update History, Book Editions verified)
 - ~~Phase 3.5~~ — DONE (release calendar + Balance y Retos stats)
-- Phase 4: Supabase migration in progress — data migrated, auth live, per-category frontend cut; deploy pending (`beta`→`main`)
-- Phase 4+: Supabase migration (the v1→v2 cut), **email-only auth** (password + magic link, no OAuth) + optional TOTP 2FA, user profiles with privacy settings, library links + per-relationship
-  visibility + `is_private`, **shared zone** (zona conjunta — communal library per link), lightweight social layer (Phase 5D toques), activity feed, bulk import, "my edition" ownership field, Capacitor
-  APK
-- Phase 7 candidates (⭐ optional, high interest): Coleccionables category (LEGO/board games/figures/puzzles, `manual` provider) and Podcasts (RSS episodic)
+- ~~Phase 4: Supabase migration~~ — DONE (v2 en producción desde 2026-11-28; beta acumula features post-cut)
+- Phase 4+ residual: TOTP 2FA opcional, zona compartida (communal library per link), Capacitor APK
+- ~~Phase 7 candidates~~ — Coleccionables DONE (2026-11-29); Podcasts (RSS episodic) sigue candidato
 
 ## [1.9.0] — 2026-11-21
 

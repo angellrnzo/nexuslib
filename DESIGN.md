@@ -1,220 +1,341 @@
-# NexusLib — DESIGN.md
+# NexusLib — Convenciones Visuales
 
-> Visual design system for the PWA. Single source of truth for agents and
-> implementers. Values reflect `index.html` (Supabase PWA, rama `beta`);
-> items marked **[roadmap]** are specs, not yet implemented.
-> Auditorías de código: `AUDIT.md`. Testing E2E: `TESTING.md`.
+Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elementos.
 
-## 1. Product and tone
+## Layout de Controles
 
-- Personal multimedia library (movies/series, games, books, manga)
-- Audience: 2 primary users (Angel, Talmai) + future social layer
-- Style: dark cinema — Steam/Netflix-like dark UI, blue and pink accents
-- Languages: ES primary, EN via Phase 2.5 (i18n)
+### Barras Dobles (search-row + add-row)
 
-## 2. Color
+- `.controls`: flex-direction column, gap 8px, fondo gradiente azul oscuro
+- **Fila 1 (search-row):** `.search-wrapper` (input búsqueda) + `.btn-circle` (filtros) + `.menu-wrap` (menú hamburguesa)
+- **Fila 2 (add-row):** `.add-wrapper` (input agregar) + `.action-bar` (botones circulares)
+- Cada fila es `.controls-row` con `display:flex`, `align-items:center`, `gap:6px`
 
-### Tokens (`:root`)
+### Action-bar
 
-| Token | Value | Use |
-| :--- | :--- | :--- |
-| `--bg` | `#0b0e14` | Base background |
-| `--panel` | `#1b2838` | Surfaces (header gradient) |
-| `--accent` | `#66c0f4` | Primary blue — actions, focus, badges |
-| `--text` | `#c7d5e0` | Body text |
-| `--gold` | `#ffd700` | Stars, achievements |
-| `--border` | `rgba(255,255,255,0.1)` | Subtle borders |
-| `--btn-primary` | `#66c0f4` | Primary CTA |
-| `--success` | `#5ba32b` | Confirmations |
-| `--warning` | `#d6a918` | Warnings |
-| `--danger` | `#c93b3b` | Errors/destructive |
-| `--wish` | `#ff4d6d` | Wishlist — pink |
-| `--muted` | `#8f98a0` | Texto secundario/subtítulos (antes ~67 hardcodes) |
-| `--bright` | `#ffffff` | Blanco puro (títulos, valores fuertes) |
-| `--danger-text` | `#ff8585` | Texto/borde de error (unifica `#ff8585`+`#ff6b6b`) |
-| `--links` | `#7ee0a3` | Verde vínculos/compartir/éxito social |
-| `--mods` | `#bb86fc` | Morado mods/ediciones/perfil |
-| `--on-accent` | `#0b0e14` | Texto sobre fondos accent |
-| `--positive` | `#7ec850` | Confirmaciones verdes (unifica `#7ec850`/`#7bd88f`) |
-| `--angel-color` | `#66c0f4` | Angel identity (= accent) |
-| `--talmai-color` | `#ff4d6d` | Talmai identity (= wish) |
+- Contenedor separado para botones de acción: `display:flex`, `gap:6px`, `align-items:center`, `flex-shrink:0`
+- Botones dentro usan `.btn-circle` (34x34px, circular)
+- Orden: filtros → añadir → manual (si aplica) → menú
 
-### Color rules
+## Botones
 
-- Backgrounds: `radial-gradient(circle at top left, #1b2838, #0b0e14 80%)` on body
-- Semantic accents: `--wish` wishlist, `--gold` ratings, `--danger`
-  destructive, `--success` saved
-- User colors (`--angel-color`/`--talmai-color`) only in social/match
-  contexts — never in generic UI
-- Modal overlays: `rgba(6, 9, 14, 0.88)`; modal borders tinted with accent
-  `rgba(102,192,244,0.38)`
+### Botones Circulares (.btn-circle)
 
-## 3. Typography
+- Tamaño: 34x34px, border-radius: 50%, padding: 0
+- Background: `rgba(0,0,0,0.45)`, border: 1.5px `rgba(255,255,255,0.1)`
+- `display:inline-flex`, `align-items:center`, `justify-content:center` para centrar iconos
+- Hover: `background:rgba(102,192,244,0.15)`, `color:var(--accent)`, `border-color:rgba(102,192,244,0.45)`
+- Active: `transform:scale(0.94)`
+- z-index: 2 para estar por encima de cajas desplegables
 
-- **Single family:** `'Inter', sans-serif` — all text
-- Scale in use (px): 9 (min badges), 10-11 (subtitles, results), 12-13
-  (body, inputs, card titles), 15-18 (buttons, modal titles), 20 (stars),
-  ~24+ (display titles)
-- Weights: 700-900 for titles/buttons/tables; 400 body
-- `-webkit-font-smoothing: antialiased` global
+### Botones Trailer (.btn-trailer)
 
-## 4. Layout and spacing
+- Tamaño: width 100%, padding 9px 12px, border-radius 8px
+- Background: `rgba(102,192,244,0.12)`, border: 1px `rgba(102,192,244,0.35)`
+- Color: `var(--accent)`, font-size 12px, font-weight 800
+- `display:flex`, `align-items:center`, `justify-content:center`, `gap:6px`
+- z-index: 2 para estar por encima de cajas desplegables
 
-- Mobile-first PWA; body `padding` uses `env(safe-area-inset-*)` for
-  notch/home indicator (future Android Capacitor)
-- Card grid `#grid` with `poster-mode` view switch (list ↔ poster)
-- Modal `max-width`: 620px; `max-height: 90dvh` with internal scroll
-- Touch: `touch-action: pan-y` (free vertical scroll, no pinch zoom)
-- `-webkit-tap-highlight-color: transparent` on all interactives
+### Botones de Toggle (ediciones, reseñas)
 
-## 5. Motion tokens
+- Usan clase `.btn` + `.btn-trailer` para consistencia
+- Estado cerrado: morado `rgba(187,134,252,0.08)`, color `var(--mods-text)`
+- Estado activo: morado `rgba(187,134,252,0.14)`, border-radius 0 abajo, box-shadow morado
+- Manipulación DOM: cambiar icono (`svg use` href) + texto (span.textContent) sin innerHTML
 
-### Implemented
+## Inputs
 
-| Token | Value | Use |
-| :--- | :--- | :--- |
-| `--t-fast` | `150ms` | Subtle hover/focus |
-| `--t-base` | `220ms` | Standard transitions (modal, toast) |
-| `--t-slow` | `320ms` | Entrances/emphasis |
-| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entrances/exits — default |
-| `--ease-inout` | `cubic-bezier(0.4, 0, 0.2, 1)` | Bidirectional movement |
+### Inputs de Modal (.modal-input)
 
-### Current animation patterns
+- Altura unificada: 38px (de padding variable)
+- Padding: `0 12px` (padding vertical 0, manejado por height)
+- Background: `rgba(255,255,255,0.06)`, border: 1px `var(--border)`, border-radius: 8px
+- Color: `var(--text)`, font-size 13px
+- Focus: `border-color:var(--accent)`, `box-shadow:0 0 0 2px rgba(102,192,244,0.2)`
 
-- **Modal:** overlay `opacity 0→1` + `.modal-content`
-  `translateY(10px) scale(0.985) → translateY(0) scale(1)` with
-  `--t-base --ease-out`; scroll reset on open (Phase 1)
-- **Toast:** `translateY` + opacity, `.success/.warning/.error` classes
-  with colored border
-- **Active tab:** color + icon change (`transition` on `.tab-btn`)
+### Custom-Selects
 
-### [Phase 2] Planned — not implemented
+- Usan `nexusCustomSelectWrap` + `initCustomSelect` para estilo uniforme
+- Trigger: chevron icon, borde, background semi-transparente
+- Menú: hover effects, check icon en seleccionado, z-index `var(--layer-dropdown)`
+- Iconos opcionales por opción vía campo `html` (ej. subtipos coleccionables con `.cs-ico`)
+- Overflow: `.modal-content.cs-open` permite overflow visible cuando dropdown abierto
 
-- `--ease-spring` (spring physics) for card micro-interactions
-- Skeleton shimmer on loads (replaces spinner/text)
-- Directional transitions on modal navigation
-- Double-tap heart on posters
-- Bottom sheet pattern for filters/actions
-- Scroll-snap on carousels; **lightbox** for screenshots (in-app overlay,
-  arrows, ESC/close — never a new window)
+### Campos de formulario auxiliares
 
-## 6. Components
+- `.vinc-field`: inputs/selects inline-styleables del modal vínculos (padding 10px, radius 8px, bg `var(--bg)`, focus ring accent)
+- `.modal-input`: inputs de modal coleccionable (altura 38px)
+- `.import-tab`: tabs del modal importación (inline-flex + icono `.ico` + label; estado `.active` con `!important` accent)
 
-### Cards (`#grid > .card`)
+## Iconos SVG
 
-- `.card-content` 12px padding, column layout
-- `.card-title` / `.card-dev` — truncated title and metadata
-- States: hover lift **[Phase 2]**, skeleton loading **[Phase 2]**
+### Estilo Line Icon
 
-### Tabs (`.tab-btn`)
+- viewBox: 0 0 24 24
+- stroke-width: 2
+- stroke-linecap: round, stroke-linejoin: round
+- stroke: currentColor (sin fill hardcoded)
+- Tamaño consistente: `.ico` 16px, `.ico-sm` 14px (forzado en action-bar)
 
-- Pills with SVG icon + label; `.active` accent background
-- View switch: `#grid.poster-mode` (list ↔ poster)
+### Iconos Principales
 
-### Buttons
+- `i-add`: signo más limpio (acción principal)
+- `i-edit`: lápiz (edición manual)
+- `i-manual-add`: documento + plus (añadir manualmente) — UN solo symbol (duplicado eliminado)
+- `i-plus`: signo más básico (input add-wrapper)
+- `i-search`: lupa (input search-wrapper)
+- `i-filter`: filtro (botón filtros)
+- `i-menu`: hamburguesa (menú)
+- `i-star`: estrella (categoría Coleccionables, "mi edición" `.ed-star`)
+- `i-sub-*`: iconos de subtipos coleccionables (lego, figura, funko, tcg, mini, blind, vinilo, otro) + reuso `i-dice`/`i-puzzle`/`i-trophy`
 
-- `.btn-primary` — CTA (solid accent)
-- `.btn` generic, `.btn-trailer` (trailer toggle — `.active` red
-  `rgba(201,59,59,…)`), `.wish-toggle` (`.active` pink `--wish`),
-  `.filter-reset`, `.status-select`
-- All: `border-radius`, `cursor:pointer`, no tap-highlight
+## Estados Visuales
 
-### Modal (`#modal`, `#modal-papelera`, `#modal-match`)
+### Hover States
 
-- 3 instances share the `.modal-content` pattern
-- Header: `.modal-header-grid` (img + info), `poster`/`landscape` modes
-- `.modal-close` sticky top-right, 36px circle
-- Inner sections reuse the `.trailer-box` pattern (reviews, updates,
-  editions — see Phase 3 specs)
+- Todos los elementos interactivos deben tener feedback visual claro
+- Botones circulares: cyan más visible (0.15 alpha)
+- Inputs: border-color cyan + box-shadow sutil
+- Links: text-decoration underline
 
-### Carousel (`.carousel`)
+### Focus States
 
-- `display:flex; overflow-x:auto` — movie screenshots
-- Images `flex: 0 0 75%; height:140px` — next-item peek
-- **[Phase 2]** scroll-snap + dots + lightbox viewer
+- Inputs: border-color accent + box-shadow 2px cyan alpha 0.2
+- Botones: outline none + box-shadow cyan
 
-### Rating (`.star`)
+### Active States
 
-- 5 SVG/character stars, `.active` → `--gold`, inactive `#333`
-- Used in per-user "Minimum Rating" filters
+- Botones circulares: transform scale(0.94)
+- Botones trailer: transform scale(0.96), transition-duration var(--t-micro)
 
-### Badges / tags
+## Scrollbar
 
-- `.search-result-badge` — 10px pill, `rgba(102,192,244,0.18)`
-  background, accent text
-- Item status pills with semantic colors
+### Scrollbar Siempre Oculto (norma global)
 
-### State boxes — empty / error / offline **[Phase 2F — planned]**
+- **Regla global en `:root` del `<style>`:** `* { scrollbar-width: none; }` + `::-webkit-scrollbar { display: none; }`
+- Aplica a TODA la app (viewport incluido) — **PROHIBIDO** re-añadir `scrollbar-width`/`::-webkit-scrollbar` por elemento; el scroll sigue funcional (rueda, touch, drag)
+- Si un contenedor necesita scroll: `overflow(-y/-x): auto` y ya está — sin reglas extra de scrollbar
 
-- Shared `.state-box` component replacing today's inline-styled fallbacks
-  (`<p style="color:#ff6b6b">Error: …</p>`, plain "Sin resultados.")
-- Layout: centered SVG sprite icon + title + description + optional action
-- Variants: `.state-box.error` (danger tint + **Retry** button re-running
-  the failed fetch), `.state-box.empty` (neutral + suggestion text),
-  `.state-box.offline` (bound to the `.offline` body class — Phase 3)
-- Skeleton coverage per surface: grid (2A), modal content blocks, search
-  dropdown rows, stats accordions — all reuse `.skeleton`
+## Colores
 
-### Toast (`#toast-container`)
+### Tema Principal
 
-- Corner, stacked; `.show` visible; success/warning/error variants
+- Accent cyan: `#66c0f4` (var(--accent))
+- On-accent: `var(--on-accent)`
+- Text: `var(--text)`
+- Muted: `var(--muted)`
+- Border: `var(--border)`
+- Gold: `var(--gold)` (para "mi edición")
 
-### Iconography
+### Tokens de texto sobre fondo oscuro (auditoría 2025-XX)
 
-- **Inline SVG sprite** `<symbol id="i-*">` + `<svg class="ico"><use>`
-- Sizes: `.ico` 14px, `.ico-sm` 12px, `.ico-lg` 16px
-- `.ico-fill` solid fill; modifiers `.ico-angel`, `.ico-talmai`,
-  `.ico-gold`, `.ico-wish` for semantic color
-- Strokes: `stroke-width:2`, `linecap/linejoin: round` — flat outline style
+Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEMPRE estas en lugar de hex claros hardcodeados:
 
-## 7. Responsive / PWA
+- `--accent-text: #9fd0f7` — variante clara de accent
+- `--mods-text: #e6d4ff` — variante clara de mods (morado)
+- `--warning-text: #f4d03f` — variante clara de warning
+- `--success-text: #8fe35e` — variante clara de success/positive
+- `--wish-text: #ff8fa3` — variante clara de wish
+- `--price: #a4d007` — color semántico de precios
+- `--danger-text: #ff8585` — ya existía (errores/toasts)
 
-- Mobile viewport; desktop works via implicit max-width
-- `manifest.json` + `service-worker.js` — installable, offline read-only
-  **[Phase 3]**
-- iOS/Android safe areas covered in padding
-- **[Phase 6]** Capacitor: same safe-area insets + status bar styling
+### Capas (z-index) — escala `--layer-*`
 
-## 8. Accessibility and hard rules
+- `--layer-sticky: 600` (header/controles sticky)
+- `--layer-tooltip: 700`
+- `--layer-dropdown: 900` (search-results, custom-select-menu, menu-panel, filter-panel)
+- `--layer-toast: 1000`
+- `--layer-modal: 10000`
+- z-index crudos solo para stacking local dentro de componentes (1, 2, 5, 50)
 
-- Contrast: `#c7d5e0` text on `#0b0e14` (~10:1) — passes AA
-- Visible focus on all interactives (no bare `outline:none`)
-- `prefers-reduced-motion`: global kill-switch already exists
-  (`@media` ~L745 in `Index.html`) — every new animation/keyframes MUST
-  degrade through it; never add `animation` overrides outside it
-- **[Phase 2E]** Dialog semantics: modals get `role="dialog"`,
-  `aria-modal="true"`, `aria-labelledby` → `.modal-title`; focus trap
-  (Tab cycles inside modal), focus first element on open, restore focus to
-  the opener on close, `Escape` closes
-- `aria-*` on remaining controls (labels, live regions for toasts) —
-  improve gradually
-- No emojis in UI — sprite SVG only
-- `user-select:none` on stars/touch controls
+### Ediciones (Libros)
 
-## 9. Normas específicas del proyecto (codificadas 2026-11)
+- Botón toggle cerrado: morado `rgba(187,134,252,0.08)`, color `var(--mods-text)`
+- Botón toggle activo: morado `rgba(187,134,252,0.14)`, box-shadow morado
+- Box #m-editions-box: morado `rgba(187,134,252,0.06)`, border morado
+- Elementos internos (.ed-row, .ed-title, etc.): azul/cyan (como antes)
+- Botón .ed-mine: gold, float:right (justificado derecha), icono `.ed-star` (i-star, opacity .45 si inactivo)
 
-Normas globales del workspace: `../NORMS.md`. Las de este repo:
+## Tipografía
 
-- **i18n**: todo texto visible por `t()`/`tf()` + dict `STR` (paridad
-  ES/EN obligatoria); metadata de APIs por `metaTr`/`metaTrList`;
-  functions reciben `lang` (`'es'`/`'en'`); vocabulario cerrado del
-  backend viaja como índice neutro (`tier_idx`) y se traduce en frontend.
-- **Colores**: solo tokens `var(--*)` en CSS/inline styles; hex solo en
-  datos JS con alpha-suffix o paletas de identidad (`PERSONA_PALETTE`).
-- **Responsive**: breakpoints 560/480/768/600/640px; grids `minmax`
-  verificados con 1 item; `overflow-wrap:anywhere` en líneas con texto
-  externo; modales `90dvh` + safe-area.
-- **Privacidad**: `visible{Sufijo}===false`, `is_private`, `shared_with`
-  se respetan en TODA superficie (stats, match, listas, badges).
-- **Changelog de convenciones**: auditorías → `AUDIT.md`; E2E →
-  `TESTING.md`; bugs de diseño → esta sección.
+### Tamaños de Fuente
 
-## 10. External references
+- Labels: 11px, font-weight 700, color var(--muted)
+- Inputs: 13px, font-size 13px
+- Botones circulares: iconos SVG 16px/14px
+- Botones trailer: 12px, font-weight 800
+- Modal titles: var(--modal-title-size)
 
-Design/animation skills installed in the workspace `.devin/skills/`:
+### i18n
 
-- `impeccable` (pbakaus) — anti-"AI slop" UI audit (61 rules + critique/
-  audit/polish commands; includes `android.md`/`ios.md` refs for Phase 6)
-- `animate`, `animation-vocabulary`, `animation-performance`,
-  `review-animations`, `improve-animations`, `find-animation-opportunities`,
-  `apple-design` (emilkowalski/skills) — motion guides for Phase 2
+- Usar `t('key')` para textos traducibles
+- Template string: `${t('key')}` en lugar de concatenación `' + t('key') + '`
+- Claves i18n: ES y EN en objeto I18N_KEYS
+
+## Espaciado
+
+### Gaps Consistentes
+
+- `.controls-row`: gap 6px
+- `.action-bar`: gap 6px
+- `.add-wrapper`: column-gap 6px
+- `.search-wrapper`: column-gap 6px
+- `.ed-custom`: gap 6px
+
+### Padding Consistente
+
+- `.modal-input`: padding 0 12px
+- `.btn-trailer`: padding 9px 12px
+- `.modal-content`: padding 20px
+- `#m-editions-box`: padding 10px 12px
+
+## Alineación
+
+### Flexbox Centrado
+
+- Botones circulares: `display:inline-flex`, `align-items:center`, `justify-content:center`
+- Botones trailer: `display:flex`, `align-items:center`, `justify-content:center`, `gap:6px`
+- Inputs: height fija + padding horizontal (padding vertical 0)
+
+### Justificación
+
+- Botón .ed-mine: `float:right` para alineación derecha
+- Botones action-bar: orden flex (filtros → añadir → manual → menú)
+
+## Transiciones
+
+### Variables Globales
+
+- `--t-fast`: transiciones rápidas
+- `--t-base`: transiciones base
+- `--t-micro`: transiciones muy rápidas
+- `--ease-out`: curva de aceleración
+
+### Uso Consistente
+
+- Todos los elementos interactivos usan transiciones con variables globales
+- Hover states: transition var(--t-fast) var(--ease-out)
+- Active states: transition-duration var(--t-micro)
+
+## Modales
+
+### Estructura
+
+- `.modal-content`: fondo #182332, border-radius 16px, max-height 90dvh, overflow-y auto
+- `.modal-close`: position absolute, top 12px, right 12px, z-index 50
+- `.modal-title`: padding-right 52px para espacio del botón cerrar
+- Scrollbar: ya cubierto por regla global (no re-añadir por elemento)
+
+### Custom-Selects en Modales
+
+- Usar `nexusCustomSelectWrap` + `initCustomSelect`
+- `nexusCSAccSync` togglea `cs-open` en `.modal-content` para liberar overflow
+- CSS: `.modal-content.cs-open { overflow: visible }`
+- z-index 200 en `.custom-select-menu` dentro de modales
+
+## Responsive
+
+### Media Queries
+
+- Mobile (<600px): controles altura 36px, modal padding 14px, border-radius 16px 16px 0 0
+- Desktop: controles altura 34px, modal padding 20px, border-radius 16px
+
+## Accesibilidad
+
+### Focus Visible
+
+- Todos los elementos interactivos deben tener `:focus-visible` con outline/box-shadow
+- `.btn-trailer:focus-visible`: outline none + box-shadow cyan
+- `.modal-input:focus`: border-color accent + box-shadow cyan
+
+### Reduced Motion
+
+- Respetar `prefers-reduced-motion` para transiciones
+- Usar `var(--t-micro)` para transiciones muy rápidas
+
+## Chips, badges y filas de timeline
+
+### Chips tipo pill (.cal-chip)
+
+- Filtros seleccionables: `padding 6px 11px`, `border-radius 20px`, `font-size 11px`, `font-weight 700`
+- Hover: borde `color-mix` accent; activo: `background: var(--accent)`, `color: var(--bg)`
+- SIEMPRE con `data-act` + `data-args='["valor"]'` — nunca `onclick`
+
+### Badges de fuente (.cal-badge-*)
+
+- Colores de marca de providers como tokens semánticos de datos: `--set-magic`, `--set-pokemon`, `--set-pokemon-text`
+- Patrón: `background: color-mix(in srgb, var(--set-x) N%, transparent)` + `border` + `color` del token
+
+### Filas de timeline (.cal-row/.cal-list/.cal-month)
+
+- `.cal-row`: fila item `border 1px var(--border)` + `background: color-mix(in srgb, var(--ink) 30%, transparent)`, `border-radius 10px`, thumb 40x40
+- `.cal-month`: header de grupo `font-size 11px`, `letter-spacing .06em`, uppercase, `color: var(--muted)`
+- `.cal-title`: ellipsis (`nowrap` + `overflow hidden` + `text-overflow`), `min-width:0` en `.cal-info`
+
+### Secciones de formulario en perfil (.bk-*)
+
+- Texto auxiliar `.bk-desc` (11px muted), fila de botones `.bk-btns` + `.bk-btn` (`flex:1; min-width:140px`)
+- Resultados `.bk-res`/`.bk-res-danger`, errores `.bk-err`, avisos `.bk-warn` (danger-text), select `.bk-sel` (13px)
+- HTML estático sin inline styles — todo va a clases
+
+## Eventos — delegación única (norma)
+
+PROHIBIDO `onclick=`/`onchange=`/`oninput=` inline. Todo va por `data-act`/`data-args` (click), `data-input`/`data-change`/`data-focus`/`data-keydown`. El dispatcher global en `document` es el único punto de entrada.
+
+## Ejemplos de Uso
+
+### Nuevo Botón Circular
+
+```html
+<button class="btn-circle" data-act="miAccion" title="Acción" data-i18n-title="key">
+  <svg class="ico"><use href="#i-icono"/></svg>
+</button>
+```
+
+### Nuevo Input en Modal
+
+```html
+<input type="text" class="modal-input" data-i18n-ph="key.placeholder" placeholder="Texto...">
+```
+
+### Nuevo Custom-Select en Modal
+
+```html
+<div id="select-container"></div>
+<script>
+nexusCustomSelectWrap(document.getElementById('select-container'), {
+  options: [...],
+  onChange: function(val) { ... }
+});
+</script>
+```
+
+### Nuevo Toggle Button
+
+```html
+<button id="btn-toggle" class="btn btn-trailer" data-act="toggleMiCosa">
+  <svg class="ico ico-sm"><use href="#i-icono"/></svg> <span data-i18n="key.label">Texto</span>
+</button>
+```
+
+```javascript
+function toggleMiCosa() {
+  var btn = document.getElementById('btn-toggle');
+  var span = btn.querySelector('span');
+  var svg = btn.querySelector('.ico use');
+  // Manipular DOM sin innerHTML
+  svg.setAttribute('href', '#i-otro');
+  span.textContent = t('key.otro');
+}
+```
+
+## Notas
+
+- Mantener consistencia con tema dark mode + cyan accents
+- Usar variables CSS globales para colores, transiciones, z-index
+- i18n: todas las claves deben existir en ES y EN
+- Scrollbar: cubierto por regla global del proyecto
+- Botones circulares: siempre display:inline-flex para centrar iconos
+- Inputs: height fija + padding horizontal (padding vertical 0)
+- Eventos: PROHIBIDO handlers inline (`onclick=` etc.) — siempre `data-act`/`data-args` + delegación
+- HTML estático: sin inline `style=` — extraer a clases del sistema

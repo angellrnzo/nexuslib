@@ -10,7 +10,7 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
 | Capa | Que | Frecuencia | Donde |
 |---|---|---|---|
 | GitHub Action | `pg_dump` schema `public` (custom format) | Semanal (lunes 5AM UTC) + manual | Artifacts del repo (90 dias) |
-| Standby Supabase | Espejo vivo automatico | Semanal (mismo workflow) | `uxixiwrvobkulkjkicjm` (us-west-2) — **REPLICA 100% FUNCIONAL**: schema + datos (mirror vivo via `mirror_to_standby.py`, NO pg_restore — auth UUIDs difieren) + 2 auth users + 6 Edge Functions + secrets + auth URLs. Workflow verificado E2E 2026-11-26 (run 45730023321 todo verde). Switch = cambiar NEXUS_URL/KEY en Index.html |
+| Standby Supabase | Espejo vivo automatico | Semanal (mismo workflow) | `uxixiwrvobkulkjkicjm` (us-west-2) — **REPLICA 100% FUNCIONAL**: schema + datos (mirror vivo via `mirror_to_standby.py`) + auth users **con mismos ids y passwords de prod** (migrado 2026-11-29, ver paso 4) + Edge Functions + secrets + auth URLs + SMTP/templates espejo. Workflow verificado E2E 2026-11-26 (run 45730023321 todo verde). Front: `?env=standby` en localhost |
 | Local cifrado | JSON.gz + Fernet de todas las tablas | Manual (`backup_local.py`) | `_local/backups/` (NO commitear) |
 
 ## Secrets de GitHub Actions (Settings -> Secrets and variables -> Actions)
@@ -29,7 +29,8 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    python database/apply_schema.py --project-ref <ref>
    ```
 
-   Aplica en orden numerico `00` a `06` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`).
+   Aplica en orden numerico `00` a `08` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`).
+   `09_ttl_refresh_cron.sql` NO va en apply_schema (requiere prerequisitos por proyecto: deploy de `catalog-ttl-refresh` con `--no-verify-jwt`, secret `CRON_SECRET`, y 2 secretos en vault `ttl_refresh_url`/`ttl_refresh_secret` — ver header del archivo).
    Manual (SQL Editor): mismo orden — `database/legacy/` (phase5b/5f/5g)
    queda subsumido por `05_phase5h_username.sql`, NO correrlo.
 
@@ -39,7 +40,10 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
      CONFLICT). **Probado: 1093 filas**
    - `python database/apply_schema.py --url <standby> --deltas` — sync de schema (solo 02+, idempotente). **El Action ya lo corre antes del mirror** — un delta nuevo en `database/` se propaga solo al
      standby en el proximo backup semanal
-   - `python database/mirror_to_standby.py --source-url <url> --target-url <url>` — espejo vivo source→target (TRUNCATE+INSERT con remap). Es lo que corre el Action semanal
+   - `python database/mirror_to_standby.py --source-url <url> --target-url <url>` — espejo vivo source→target (TRUNCATE+INSERT con remap). Es lo que corre el Action semanal.
+     **Verificado E2E 2026-11-29** (1101 filas, remap=identidad tras alinear auth ids).
+     **OJO:** si hay un usuario nuevo en prod, hay que replicarlo a standby ANTES del
+     lunes — el mirror no crea `auth.users`/`profiles` nuevos (WARN + posible FK fail).
    - Desde dump del Action: `pg_restore <url> --data-only --disable-triggers dump.dump`
    - Catalogo (`media_items`/`library_items`): re-ETL desde `database/etl/*.py` si el dump falla
 
@@ -47,6 +51,26 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    `python database/sync_auth_users.py --standby-ref <ref> --standby-key <service_role>`
    los recrea via Admin API (password aleatoria + email_confirm -> entran por
    magic link). **Ya corrido en standby: 2 usuarios creados.**
+
+   **Espejo real de usuarios (2026-11-29):** en standby los `auth.users` se migraron
+   a los **mismos ids de prod** con el mismo `encrypted_password` — las claves de
+   prod funcionan igual en standby y `auth.uid()` matchea `profile_id`. Procedimiento
+   (Management API `database/query`, por cada usuario):
+
+   ```sql
+   SET session_replication_role = replica;
+   UPDATE auth.identities SET user_id='<prod_id>' WHERE user_id='<standby_id>';
+   UPDATE auth.users SET id='<prod_id>', encrypted_password='<prod_hash>'
+     WHERE id='<standby_id>';
+   SET session_replication_role = DEFAULT;
+   ```
+
+   `session_replication_role=replica` es necesario porque `identities.user_id` y
+   `users.id` tienen FK circular. Limpiar sesiones huérfanas después:
+   `DELETE FROM auth.sessions WHERE user_id NOT IN (SELECT id::text FROM auth.users)`.
+   **Regla:** alta/baja/cambio de usuario o password en prod -> replicar en standby
+   (mismo id). `sync_auth_users.py` queda como fallback para proyecto nuevo desde
+   cero (genera ids nuevos; en ese caso hay que re-correr esta migracion de ids).
 
 5. **Edge Functions** — `npx supabase functions deploy <fn> --project-ref <ref>`
    con PAT account-level (guardado en `_local` como `SUPABASE_ADMIN_TOKEN`,
@@ -56,22 +80,26 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    deployadas + secrets + auth URLs — E2E verificado 2026-11-25**
    (catalog-search devuelve resultados reales, get_items_merged 251 items).
 
-6. **Frontend** — `Index.html`: actualizar `NEXUS_URL` =
-   `https://uxixiwrvobkulkjkicjm.supabase.co`, `NEXUS_KEY` = publishable del
-   standby (esta en `_local/supabase_credentials.env` ->
-   `SUPABASE_STANDBY_PUBLISHABLE_KEY`). Auth del standby ya tiene
-   site_url=Pages + redirects configurados.
+6. **Frontend** — desde `1154ff8` el front tiene selector de entorno:
+   `?env=standby` (solo localhost, persiste en localStorage) o `?env=prod`.
+   En GitHub Pages siempre prod — el standby solo se prueba en local.
+   Las publishable keys de ambos proyectos van en el bundle (RLS protege).
+   Auth del standby ya tiene site_url=Pages + redirects configurados.
 
 ## Switch al standby
 
-El standby recibe el restore semanal. Para conmutar:
+El standby recibe el mirror semanal y es espejo completo (datos + auth ids +
+SMTP/templates). Para apuntar el front a el:
 
-1. Verificar que el standby esta al dia (ultimo run del Action exitoso).
-2. En `Index.html`: `NEXUS_URL` -> `https://<standby-ref>.supabase.co`,
-   `NEXUS_KEY` -> publishable key del standby (Dashboard -> Settings -> API).
-3. Auth URLs del nuevo proyecto: agregar la misma Site URL/redirects.
-4. Redeploy Edge Functions en el standby si no se copiaron.
-5. Deploy del front (hoy: GH Pages; mientras tanto: re-pegar Index.html en /dev).
+1. **Local (beta):** abrir `index.html?env=standby` — el selector
+   (`NEXUS_ENVS` en Index.html) resuelve URL+key y persiste en localStorage.
+2. **Produccion (conmutacion real):** cambiar `NEXUS_ENVS.prod` por las
+   credenciales del standby en Index.html y deployar — pero como los auth
+   users comparten ids+passwords, el switch es transparente para usuarios.
+3. Verificar que el standby esta al dia (ultimo run del Action exitoso) y
+   que auth URLs del standby tienen Site URL/redirects correctos.
+4. Edge Functions: el standby las tiene deployadas; tras un desastre nuevo,
+   redeploy con `npx supabase functions deploy <fn> --project-ref <ref>`.
 
 ## Backup local cifrado
 

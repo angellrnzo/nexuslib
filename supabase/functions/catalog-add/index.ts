@@ -1,10 +1,10 @@
 import {
   buscarCatalogoExterno, extraerIdDirecto, obtenerMetadataDetallada,
-  obtenerMetadataParIdiomas, flatMetaToRow, Category,
+  obtenerMetadataParIdiomas, flatMetaToRow, Category, Lang,
 } from '../_shared/providers.ts';
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
-const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
+const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 
 // libraries personales donde se inserta el item:
 //   - la mía
@@ -91,6 +91,200 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
   return (data || []).length > 0;
 }
 
+// Para coleccionables: si no hay metadata detallada, usar datos del search
+async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: Lang, authHeader: string) {
+  // Si es manual-full:{json}, crear con metadata completa
+  if (input.startsWith('manual-full:')) {
+    try {
+      const meta = JSON.parse(input.slice(12)); // quitar 'manual-full:'
+      return await addManualCollectibleFull(admin, userId, libIds, meta);
+    } catch (e) {
+      return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
+    }
+  }
+  
+  // Si es manual:título, crear directamente sin buscar en APIs
+  if (input.startsWith('manual:')) {
+    const title = input.slice(7); // quitar 'manual:'
+    return await addManualCollectible(admin, userId, libIds, title);
+  }
+
+  // external_id 'manual-xxx' ya almacenado: no es resoluble por APIs —
+  // crear otro manual-* con el id como título sería basura duplicada
+  if (/^manual-[a-z0-9]+$/i.test(input)) {
+    return json({ success: false, msg: 'Este elemento manual ya existe en el catálogo.' });
+  }
+
+  // Id directo 'provider-extid' (resultado de búsqueda clicado en la UI):
+  // resolver metadata del provider sin re-buscar — si no, el composite
+  // caería como query de texto y terminaría en un item manual basura.
+  const directMeta = await obtenerMetadataDetallada('Coleccionables', input, lang).catch(() => null);
+  if (directMeta) {
+    const row = flatMetaToRow('Coleccionables', directMeta);
+    row.metadata.catalog_lang = lang;
+    if (await alreadyInLibrary(admin, libIds, row.external_id, 'Coleccionables')) {
+      return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
+    }
+    let item = await findMediaItem(admin, 'Coleccionables', row.provider, row.external_id);
+    if (!item) {
+      const ins = await admin.from('media_items').insert({
+        category: 'Coleccionables', provider: row.provider, external_id: row.external_id,
+        title: row.title, cover_url: row.cover_url, trailer_url: row.trailer_url,
+        metadata: row.metadata, metadata_updated_at: new Date().toISOString(),
+      }).select('id, title').single();
+      if (ins.error) {
+        item = await findMediaItem(admin, 'Coleccionables', row.provider, row.external_id);
+        if (!item) throw new Error(ins.error.message);
+      } else {
+        item = ins.data;
+      }
+    }
+    for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
+    return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+  }
+  
+  // Llamar a collectibles-search Edge Function.
+  // OJO: requiere JWT de USUARIO (requireUser) — el service_role daría 401
+  // y todo alta por texto caería al fallback manual silenciosamente.
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/collectibles-search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': authHeader || `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+    body: JSON.stringify({ query: input, lang })
+  });
+  
+  if (!res.ok) {
+    // Si la Edge Function falla, usar fallback manual
+    return await addManualCollectible(admin, userId, libIds, input);
+  }
+  
+  const data = await res.json();
+  const results = data.results || [];
+  
+  if (!results.length) {
+    // Fallback manual: crear item con provider='manual'
+    return await addManualCollectible(admin, userId, libIds, input);
+  }
+  
+  // Usar el primer resultado
+  const primero = results[0];
+  const externalId = primero.provider + '-' + primero.external_id;
+  
+  if (await alreadyInLibrary(admin, libIds, externalId, 'Coleccionables')) {
+    return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.title });
+  }
+  
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: primero.provider,
+    external_id: externalId,
+    title: primero.title,
+    cover_url: primero.cover_url,
+    metadata: { subtype: primero.subtype, year: primero.year, pieces: primero.pieces, theme: primero.theme }
+  };
+  
+  // Dedup interno: si el item ya existe en media_items (lo añadió otro
+  // usuario o una importación), reutilizar la fila en vez de duplicar.
+  let item = await findMediaItem(admin, 'Coleccionables', primero.provider, externalId);
+  if (!item) {
+    const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+    if (ins.error) {
+      // Race condition: re-leer
+      item = await findMediaItem(admin, 'Coleccionables', primero.provider, externalId);
+      if (!item) throw new Error(ins.error.message);
+    } else {
+      item = ins.data;
+    }
+  }
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, item.id, userId);
+  }
+  
+  return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+}
+
+async function addManualCollectible(admin: any, userId: string, libIds: string[], input: string) {
+  const externalId = 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: 'manual',
+    external_id: externalId,
+    title: input,
+    cover_url: null,
+    metadata: { subtype: 'otro', manual: true }
+  };
+  
+  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+  if (ins.error) throw new Error(ins.error.message);
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+  }
+  
+  return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
+}
+
+async function addManualCollectibleFull(admin: any, userId: string, libIds: string[], meta: any) {
+  if (!meta || typeof meta !== 'object' || typeof meta.title !== 'string' || !meta.title.trim()) {
+    return json({ success: false, msg: 'Datos manuales inválidos.' }, 400);
+  }
+  const externalId = 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  // Campos de ficha manual -> metadata jsonb (paridad con providers:
+  // subtype/year/theme/collectorNumber/rarity/pieces/barcode/publisher/
+  // description los lee la ficha técnica por fuente del frontend)
+  const m: Record<string, unknown> = { manual: true, subtype: meta.subtype || 'otro' };
+  for (const k of ['year', 'theme', 'collectorNumber', 'rarity', 'pieces', 'barcode', 'publisher', 'description'] as const) {
+    const v = meta[k];
+    if (v !== undefined && v !== null && v !== '') m[k] = v;
+  }
+  const coverUrl = typeof meta.coverUrl === 'string' && /^https?:\/\//.test(meta.coverUrl) ? meta.coverUrl : null;
+  const mediaItem = {
+    category: 'Coleccionables',
+    provider: 'manual',
+    external_id: externalId,
+    title: meta.title,
+    cover_url: coverUrl,
+    metadata: m
+  };
+  
+  const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();
+  if (ins.error) throw new Error(ins.error.message);
+  
+  for (const libId of libIds) {
+    await ensureLibraryItem(admin, libId, ins.data.id, userId);
+  }
+  
+  // Upsert user_media_tracking con ownership fields
+  // userId es el profile_id (profiles.id = auth.users.id)
+  const { data: existing } = await admin.from('user_media_tracking')
+    .select('id')
+    .eq('media_item_id', ins.data.id)
+    .eq('profile_id', userId)
+    .maybeSingle();
+  
+  const trackingData = {
+    status: 'backlog',
+    ownership_status: meta.ownership_status || 'tengo',
+    condition: meta.condition || null,
+    value: meta.value != null && isFinite(Number(meta.value)) ? Number(meta.value) : null,
+    personal_notes: meta.notes || null
+  };
+  
+  if (existing) {
+    await admin.from('user_media_tracking')
+      .update(trackingData)
+      .eq('id', existing.id);
+  } else {
+    await admin.from('user_media_tracking').insert({
+      profile_id: userId,
+      media_item_id: ins.data.id,
+      ...trackingData
+    });
+  }
+  
+  return json({ success: true, msg: '¡Añadido: ' + meta.title + '!' });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -104,7 +298,9 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const category = String(body.category || '') as Category;
-    const input = String(body.idOrUrlOrName || '').trim().slice(0, 300);
+    const rawInput = String(body.idOrUrlOrName || '').trim();
+    // manual-full:{json} lleva la ficha completa — el cap de 300 la rompería a la mitad
+    const input = rawInput.startsWith('manual-full:') ? rawInput.slice(0, 20000) : rawInput.slice(0, 300);
     const lang = body.lang === 'en' ? 'en' : 'es';
     if (!CATEGORIES.includes(category)) return json({ success: false, msg: 'Categoría inválida.' }, 400);
     if (!input) return json({ success: false, msg: 'Introduce un valor válido.' });
@@ -112,12 +308,17 @@ Deno.serve(async (req: Request) => {
     const libIds = await targetLibraries(admin, userId);
     if (!libIds.length) return json({ success: false, msg: 'No tienes biblioteca personal.' });
 
+    // 0) Coleccionables: manejo especial con APIs + fallback manual
+    if (category === 'Coleccionables') {
+      return await handleCollectible(admin, userId, libIds, input, lang, req.headers.get('Authorization') || '');
+    }
+
     // 1) ID/URL directo
     const idDirecto = extraerIdDirecto(category, input);
     if (idDirecto) {
       // normalizar a external_id de almacenamiento para el check "ya existe"
       let probeId = idDirecto;
-      if (category === 'Libros' && !/^isbn:/i.test(probeId)) probeId = probeId.replace(/^OL/i, '');
+      if (category === 'Libros' && !/^isbn:/i.test(probeId)) probeId = probeId; // mantener formato OL completo
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
       if (await alreadyInLibrary(admin, libIds, probeId, category)) {
         return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
@@ -160,7 +361,6 @@ Deno.serve(async (req: Request) => {
     if (resultados && resultados.length > 0) {
       const primero = resultados[0];
       let probeId = primero.id;
-      if (category === 'Libros') probeId = probeId.replace(/^OL/i, '');
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
       if (await alreadyInLibrary(admin, libIds, probeId, category)) {
         return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.titulo });

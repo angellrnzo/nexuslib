@@ -245,12 +245,15 @@ Steam Reviews breakdown (Phase 3.5 item 5): fetched on modal open, never at cata
   translations first.
 - Edge cases: works with 1 edition → show section anyway (confirms no alternatives); `translators` often empty → show "sin dato"; non-OL books (manual entries) → section hidden.
 
-**Half B — "My edition" ownership (✂️ right of the cut):**
+**Half B — "My edition" ownership (✂️ right of the cut) — IMPLEMENTADO en beta:**
 
-- Each user marks which edition they own (dropdown populated from Half A + free-text fallback). Needs a stored field → `user_media_tracking.edition jsonb` (or `edition_id` + `edition_label`) in Phase
-  4 schema.
-- **Synergy with Phase 5A:** edition becomes a visibility-matrix field — Angel can expose "tengo la edición de Enrique de Juan" to `pareja` while hiding it from `amigo`. Same mechanism, one more
-  field.
+- Usó `user_media_tracking.edition text` (ya existía en schema, sin migración). Cada usuario marca su edición: botón `☆/★` por fila en `#m-editions-box` (ediciones OpenLibrary) + input de
+  texto libre al pie (`ed-custom`) para ediciones fuera de OL.
+- Valor almacenado = label legible (`Título · Traductores · Año`, vía `edLabel()`); el toggle apaga el estado si se vuelve a clicar (`edition = null`).
+- Funciones: `nexusFetchMyEdition()` (select edition), `nexusSetMyEdition()` (upsert vía `nexusTrackingUpsert`), `nexusRenderEditionMine()` (estado ★ + handlers).
+- **Synergy con Phase 5A — IMPLEMENTADA** (`10_edition_visibility.sql`, standby 2026-11-29): `edition` es campo de la visibility matrix (`default_visibility` = false en todas partes,
+  opt-in por vínculo desde el editor de vínculos — `vf.edition` ES/EN). `get_items_merged` emite `edicion{Sufijo}` (propio siempre; vinculado solo si `can_see` + matrix on).
+  `v_cross_library_matches` gana `owner_edition` con el mismo gate. Front: el panel de ediciones muestra "Edición de {nombre}: {label}" para vinculados visibles.
 - Community "best translation" ratings → out of scope (would need per-edition social layer; revisit only if editions get heavy use).
 
 ---
@@ -548,7 +551,7 @@ See [AppScript/BETA.md](BETA.md) — one entry per working session: what was don
   (`phase4_5.sql` consolidado + `schema.sql` corregido).
 - [x] **Batería de pruebas Phase 4 completa — VERDE** (2026-11-25, JWT real vía admin generate_link): library_members/items/libraries/links GET 200, ciclo papelera soft-delete→restore OK,
   catalog-search ×4 categorías, item-refresh ×4 con shape v1 completa (37-42 keys), `set_media_total_chapters` RPC OK.
-- [ ] **Pendiente no-bloqueante Phase 4:** scheduler refresh TTL (pg_cron vs Edge Function scheduled — decidir), verificar backups diarios en dashboard, parity checklist `doGet`→actions, deploy formal
+- [ ] **Pendiente no-bloqueante Phase 4:** ~~scheduler refresh TTL~~ **RESUELTO 2026-11-30 (standby)**: Edge Function `catalog-ttl-refresh` (batch 20, TTL 30d, secret `x-cron-secret`) + pg_cron `nexuslib-ttl-refresh` diario 06:00 UTC vía pg_net; secretos en vault (`ttl_refresh_url`/`ttl_refresh_secret`); verificado E2E (20 items, 21s). **Prod en deploy.** Resta: verificar backups diarios en dashboard, parity checklist `doGet`→actions, deploy formal
   `/exec` (esperando `Confirmar deploy`).
 - [ ] Google Apps Script → Edge Function parity checklist (every `doGet` action mapped to a function or dropped).
 - [ ] **Web launch checklist Phase 4 items** — security headers/rate limiting, auth E2E flows, error monitoring, DB backups, cookies review → see "Web Launch Checklist" section.
@@ -700,8 +703,7 @@ E2E (ambos sufijos, privacidad, is_private). Aplicado en principal + standby.
 Schema ya cubre casi todo lo que Phase 3+ necesita — **no hay SQL nuevo urgente**:
 
 - `mods` tabla + RLS + `mod_source` enum: listos para Mods Tracker (solo Edge Function + UI).
-- `user_media_tracking.edition text`: existe ("mi edición" libros). **Pendiente menor:** cuando se implemente Book Editions Half B, `get_items_merged` debe emitir `edicion{Persona}` para
-  mostrarla/compartirla — delta SQL chico en `05_phase5h` o archivo `06_` nuevo.
+- `user_media_tracking.edition text`: existe ("mi edición" libros). `get_items_merged` ya emite `edicion{Sufijo}` — ver `10_edition_visibility.sql` (Half B completo).
 - `item_touches`: lista para Phase 5D social layer.
 - Game Update History / Steam Reviews / Book Editions Half A: lazy-fetch, cero storage.
 - Visibilidad: la matriz `visibility` ya incluye campo `mods` por defecto en todas las categorías.

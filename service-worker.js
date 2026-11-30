@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v102';
+const CACHE_NAME = 'nexuslib-cache-v103';
 const urlsToCache = [
   './index.html',
   './manifest.json',

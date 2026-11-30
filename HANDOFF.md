@@ -1,14 +1,14 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último commit: `1c3120e` (main/beta sincronizadas, web launch cerrado).
+Estado actual para la próxima sesión. Último commit: `9e951d8` en `beta` (deuda diseño: offline + color-mix + delegación clicks).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
 **Rama:** `beta` — working tree limpio, commits pusheados.
 **Producción:** `main` — **NO tocar sin autorización explícita** (regla estricta reinstaurada).
-**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 07; auth/email replicado 2026-11-29).
-**Último commit:** `1c3120e` (docs: standby espejo).
+**DB:** prod + standby en espejo (datos idénticos, schema sincronizado tras delta 12; auth/email replicado 2026-11-29).
+**Último commit:** `9e951d8` — reducción de deuda de diseño (ver sección abajo).
 
 ## Regla de trabajo (2026-11-29, usuario)
 
@@ -16,6 +16,57 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 - **Las pruebas que toquen la base de datos se hacen contra el proyecto STANDBY** (`uxixiwrvobkulkjkicjm`, `SUPABASE_STANDBY_*` en `_local/supabase_credentials.env`).
 - **Deploy:** lo hecho en beta se replica a prod (`vkmgnwnlceycauleluwl` + rama `main`) de forma que **nada rompa el funcionamiento de main** — prod solo recibe cambios ya validados en standby.
 - **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
+- **Usuarios también son espejo (regla 2026-11-29):** alta/baja/cambio de usuarios o passwords en prod → replicar en standby (mismo `id` en `auth.users` — ver procedimiento en la sección "Pendiente de deploy"). Sin esto, un usuario nuevo de prod no podría probar en beta y los ids divergirían.
+
+## Pendiente de deploy (beta → main + prod) — revisar al promover
+
+**ALERTA 2026-11-30 (verificado contra prod):** prod tiene aplicadas 14 y 15 pero **NO 11, 12 ni 13**. En prod faltan: función `bulk_import_library_items` (11), constraint `media_items_category_check` sin 'Coleccionables' + columnas `ownership_status`/`condition`/`value` en `user_media_tracking` + `default_visibility` vieja (12), columnas `recommended_by`/`watching_now`/`watching_now_by` + policies + funciones touches (13). Consecuencia: `export_library_backup` (15) **falla en prod** (`column t.ownership_status does not exist`) — hoy no afecta porque main no expone la feature. **Orden de deploy:** aplicar 11+12+13 en prod ANTES o junto al merge (son aditivas/idempotentes, seguras anticipadas), verificar `export_library_backup`, luego merge beta→main.
+
+Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
+
+- **Controles unificados + botones circulares** (`a0efb37` → `9b8a837`): layout restaurado a barras dobles (search-row + add-row). Botones circulares (btn-circle 34x34px) para filtros, añadir, manual, menú. Iconos nuevos: `i-add` (signo+), `i-edit` (lápiz), `i-manual-add` (documento+plus). Action-bar separada con botones circulares.
+- **Bug OpenLibrary resuelto** (`0993949`): catalog-add y providers.ts mantienen formato `OL*` completo en external_id (antes recortaba prefijo OL). Verificado: añade Harry Potter correctamente.
+- **Inputs unificados + hover mejorado** (`3ab2a01`): .modal-input height 38px unificado, focus box-shadow cyan. .btn-circle:hover cyan más visible.
+- **Template string i18n corregido** (`0384517`): search-result-badge usa ${t('toast.addbtn')} en lugar de concatenación literal.
+- **Toggle-editions consistente** (`ecef491` → `9b8a837`): manipula DOM (icono+texto) sin innerHTML. Selector SVG corregido (.ico use). display:flex + clase active en box. Scrollbar oculto.
+- **Componente ediciones visual** (`7eb1f51` → `f943233`): scroll eliminado, colores morado en box/botón cerrado, azul en elementos internos. Botón .ed-mine justificado derecha (float:right).
+- **Modales scroll oculto** (`63f0de9`): .modal-content scrollbar-width:none + ::-webkit-scrollbar display:none. Aplica a todos los modales.
+- **Auditoría de diseño + fixes** (`b1c4f34`, `1091f99`): tokens on-dark nuevos (`--accent-text`, `--mods-text`, `--warning-text`, `--success-text`, `--wish-text`, `--price`); hex hardcodeados 42→9 (resto justificados: paletas de datos, negro media, scrollbar, star-off); z-index globales migrados a `--layer-dropdown`; sombras flotantes a `--shadow-popover`/`--shadow-base`; emojis eliminados (5 import-tabs → SVG sprite, 10 subtipos coleccionable → `i-sub-*` + `html` en custom-select, ★/☆ → `i-star`); `:root` duplicados y `will-change` eliminados; `color:white`→`var(--bright)`; focus rings en `.ed-custom`/`.chapter-num-input`/`.modal-close`; touch target chapter-input en `pointer:coarse`; `i-manual-add` duplicado corregido; clases nuevas `.import-tab`, `.vinc-field`, `.cs-ico`, `.ed-star`.
+- **Deuda de diseño reducida** (`6e944fe`, `9e951d8`): `body.offline` refactorizado — de lista frágil de ~15 selectores a regla por contenedores (`.modal-content`, `.player-details`, `.perfil-edit`, `.action-bar`, `#search-dropdown`) que cubre controles futuros; navegación/vista quedan libres, `data-stop`/`data-act` preservan barreras. **388 `rgba()` → `color-mix(in srgb, var(--token) N%, transparent)`** (CSS + JS + style attrs); nuevos tokens `--mods-deep` (#9b59b6), `--ink` (#000); fix tokens on-dark auto-referenciados restaurados a literales. **101 `onclick` → `data-act`/`data-args`/`data-self`/`data-stop`** con dispatcher único en `document.click` (evento va siempre último arg; `menuRun` acepta string→`window[fn]`; helpers `menuIrEstadisticas`, `nexusSharePanelHide`). Verificado en standby: tabs, menú, sb-action dinámico. Restan ~16 `rgba()` one-off sin token equivalente.
+- **Auditoría de animaciones + handlers restantes** (`a1a1340`, `820ea8b`): duraciones/easings literales → tokens `--t-*`/`--ease-*` (incl. lightbox JS), `transition: all` ×2 → propiedades explícitas. Los 9 handlers `onchange`/`oninput`/`onfocus`/`onkeydown` restantes migrados a delegación por tipo de evento (`data-change`/`data-input`/`data-focus`/`data-keydown`, args JSON con fallback por evento) — **0 handlers inline restantes**. Auditoría animaciones (Gemini+NVIDIA): keyframes 100% compuestos, kill-switch reduced-motion global, shimmer pausado al scroll.
+- **Norma global scrollbar oculto** (`aee51d9`, `fa6a21d`): `* { scrollbar-width:none }` + `::-webkit-scrollbar{display:none}` una sola vez; ~30 reglas por elemento eliminadas. Scroll sigue funcional; **PROHIBIDO re-añadir por elemento** (NORMS.md + DESIGN.md). Modal import: close `sticky`→`absolute`, tabs `overflow-x`→`flex-wrap` (Coleccionables ya no se corta).
+
+- **Custom-selects en modal coleccionable** (`77cb996`, `a982ba4`): modal de coleccionable manual ahora usa `nexusCustomSelectWrap` + `initCustomSelect` para subtipo/estado/condición (mismo estilo que resto de app). `nexusCSAccSync` extendido para liberar overflow en modal. CSS: `.modal-content.cs-open` + z-index 200 en menú.
+- **Botón manual coleccionables** (`5b9f9fc`): botón "Manual" en controls-row (solo Coleccionables) abre modal con formulario completo: título, subtipo (lego/juego_mesa/figura/funko/rompecabezas/tcg/miniatura/blind_box/vinilo/memorabilia/otro), estado (tengo/quiero/vendido), condición, valor, notas. catalog-add maneja `manual-full:{json}` con upsert en user_media_tracking.
+- **Coleccionables manual fallback fix** (`ff72b7a`, `32fd178`): formato `manual:título` consistente entre frontend y catalog-add. Dropdown usa `data-id` attribute en lugar de onclick inline (evita problemas con comillas en títulos). Sin API keys, búsqueda retorna opción manual que crea item con `provider='manual'`.
+- **Bulk import con tabs de categoría** (`1c4c5cd`): modal de import ahora tiene menú deslizable con 5 categorías (Juegos, Peliculas_Series, Libros, Mangas, Coleccionables). Cada categoría muestra sus campos esperados y ejemplo CSV. La categoría seleccionada se usa como default si el item no la tiene.
+- **Coleccionables** (`database/12_collectibles.sql` + Edge Functions): nueva categoría 'Coleccionables' con provider manual + Rebrickable (lego) + BoardGameGeek (juegos de mesa). Campos ownership_status/condition/value en user_media_tracking. **Deploy DB:** aplicar `12_collectibles.sql` en prod (ya en standby). **Deploy Functions:** `collectibles-search`, `catalog-search`, `catalog-add` ya desplegadas en standby.
+- **Bulk import CSV/JSON** (`database/11_bulk_import.sql` + frontend): RPC `bulk_import_library_items` para importar items en lote desde CSV/JSON. Botón "Importar" en menú hamburguesa + modal con dropzone + parser + chunking 50 items + feedback progreso. **Deploy DB:** aplicar `11_bulk_import.sql` en prod (ya en standby, verificado).
+- **Modal UX rediseño completo** (`8f24bef` series):
+
+- **Modal UX rediseño completo** (`8f24bef` series):
+  - Tabs de persona enriquecidos (spec Gemini): avatar + nombre + mini-resumen en vivo (estado, estrellas, wish, nota) en la tabbar
+  - Slide lateral al cambiar de persona (track con `:has()` y `--active-index`, cero JS extra, 60fps GPU)
+  - Card unificada con borde/glow estilo Mods, fondo oscuro coherente
+  - Toggle: click en tab activo repliega panel; modal abre colapsado (un click siempre abre)
+  - Custom-select refinado: bordes más limpios, contraste mejorado, menú pegado al trigger, alineado en panel
+  - Fix línea doble entre tabbar y panel (border-bottom transparent, border-top sutil)
+- **Landing/auth redesign + landing bilingüe** (`6f04f45`, `5082b77`): overlay rediseñado, chips ES/EN, selector de idioma pre-login, emblema SVG inline.
+- **Locale por usuario** (`6f04f45` + `database/08_profile_locale.sql`): signup manda `locale` en metadata; `handle_new_user` lo persiste en `profiles.locale`. **Deploy DB:** aplicar `08_profile_locale.sql` en prod (ya está en standby). Sin él, el front funciona igual pero no persiste el idioma del registro.
+- **pg_cron TTL refresh** (`cfa3851`): `catalog-ttl-refresh` Edge Function + `09_ttl_refresh_cron.sql` + vault secrets. **Deploy:** redeploy function a prod, `supabase secrets set` del cron secret en prod, aplicar SQL + vault en prod. Secret en `_local/ttl_cron_secret.txt`.
+- **Book Editions Half B** (`3b74dda`, `36dc91f`): "mi edición" en `user_media_tracking.edition` + `10_edition_visibility.sql` (edition en visibility matrix, default OFF, opt-in por vínculo). **Deploy DB:** aplicar `10_edition_visibility.sql` en prod (ya en standby, verificado E2E).
+- **Selector de entorno** (`1154ff8`): `?env=standby` solo funciona en localhost (hostname check); en GitHub Pages siempre prod. Las publishable keys de ambos proyectos van en el bundle — es el mismo modelo que ya tenía prod (RLS protege).
+- **Auth standby = espejo real de prod (2026-11-29):** los `auth.users` de standby fueron migrados a los mismos ids de prod (`5f40cc6c` angellrnzo, `086bec26` talmai) con el mismo `encrypted_password` — **las claves de prod funcionan igual en standby**. Se usó `session_replication_role=replica` para romper el ciclo FK identities↔users. Ojo: `devin-test@nexuslib.dev` tiene ids distintos por proyecto (e86217a6 prod / 9efb9401 standby) — las cuentas de prueba NO comparten password entre entornos. Si se recrean usuarios en standby, repetir esta migración de ids.
+- **Cuenta de prueba standby:** `devin-test@nexuslib.dev` / `TestNexus2026!` (sigue válida solo en standby). La del prod es `devin-test@nexuslib.dev` con otro id — NO borrar ninguna, las usan las pruebas E2E. Registrado en `_local/supabase/TEST_ACCOUNT.txt`.
+- **Tercero de prueba standby:** `devin-test2@nexuslib.dev` / `TestNexus2026!` (id `958cefd5`) — sin vínculos ni items; sirve para verificar aislamiento (no debe ver nada de otros). **Depuración 2026-11-29:** se borraron todos los artefactos de prueba social en standby (24 item_touches, 4 shares, 6 links de testers, tracking/items de ambos testers, `recommended_by`/`shared_note` de prueba en usuarios reales). Aislamiento verificado: test2 ve 0 items/0 vínculos/merged vacío. Ojo: los touches insertan `is_private=true` en el tracking del destinatario — decisión pendiente si debe ser visible.
+- **Datos de prueba en standby:** `user_media_tracking.edition` de Анна Каренина tiene "Test Edition" — inocuo, es espejo de pruebas.
+- **Phase 5D social layer** (`6e652bc` + `database/13_phase5d_touches.sql`): toques sobre items + inbox de actividad.
+  RPCs `send_item_touch` (vínculo aceptado, allowlist por link_type — pareja 11/amigo 6/familia 2/custom 5 —, rate-limit **10/h por remitente**, efectos touch→`user_media_tracking`: interested/save/later→wishlist/status+`recommended_by`, note/miss_you_note→`shared_note`, watching_now/date_night→broadcast efímero 12h en tracking del remitente, react_*/inside→solo fila), `get_my_touches`, `mark_touches_read`, `get_unread_touches_count`.
+  Columnas nuevas: `user_media_tracking.recommended_by/watching_now/watching_now_by`, `item_touches.read_at` + policy `touches_sender`.
+  UI: FAB inferior-DERECHA (`--layer-fab`, icono i-bell, badge = vínculos+items pendientes+toques no leídos, refresh 30s + focus/visibilitychange) → panel inbox con 2 tabs: **Actividad** (toques, dot unread, click abre item) y **Vínculos** (triage: solicitudes + shares pendientes con Aceptar/Rechazar inline + botón al modal completo); badges por tab; interacciones recíprocas con menú hamburguesa/filtros/buscador, cierre por click-fuera/Escape/atrás. `navigator.setAppBadge` sincroniza el badge del icono PWA. Panel "Toques" en modal de item junto a Compartir/Enviar con chips por link_type + input de nota.
+  **Deploy DB:** aplicar `13_phase5d_touches.sql` en prod (ya en standby, E2E multiusuario verificado: devin-test↔talmai↔angellrnzo↔devintest2).
+  **Deuda conocida:** `library_items.shared_note` se escribe pero el frontend aún no la muestra; el ancla prefiere el library_item del REMITENTE si existe (la nota cae en su item, no necesariamente en el del destinatario). `watching_now` tampoco tiene lector UI (filtrar >3h al pintar).
+
 **Ubicación:** `Workspace/master_nexuslib/NexusLib/` — los datos locales
 (secretos `.env`, `backup_key.key`, `backups/`) viven en la carpeta
 hermana `master_nexuslib/_local/` (los scripts `database/*.py` la
@@ -134,7 +185,58 @@ git log --oneline -3 beta main
 git rev-parse main beta origin/main origin/beta
 ```
 
-## Ruta crítica de testeo
+## Estado actual (2026-12-01)
+
+**Último commit:** `04bb049` en `beta` — calendario de lanzamientos TCG + backup de biblioteca.
+
+**Nuevas features (`04bb049`, migración `15_releases_backup.sql` en standby+prod):**
+- **Calendario de lanzamientos**: modal `#modal-calendario` desde menú hamburguesa con DOS fuentes — (a) items propios con `metadata.release_date` futura en TODAS las categorías (it.fecha, chips de filtro por categoría, click abre el modal del item) y (b) chip "Sets TCG" lazy → edge fn `releases-calendar` → `cached_releases` (Magic vía Scryfall `/sets`, Pokémon vía pokemontcg.io `/v2/sets` — API muy inestable: retries×3 + paginación; lazy refresh si cache >24h, sin cron). Pokémon aún no tiene sets 2027 → hoy solo Magic (correcto). Ojo al generar `data-args` en HTML strings: `data-args='…'` con comilla simple de cierre — `"` suelto rompe el attr (bug real corregido).
+- **Backup biblioteca**: RPCs `export_library_backup()` / `import_library_backup(p_backup, p_mode, p_dry_run)` — JSON `{version:1, exported_at, entries[]}` keyed por `(category,provider,external_id)`; merge (default, no borra) / replace (wipe+reimport, doble click de confirmación en UI) / dry-run preview. Sección "Copia de seguridad" en el acordeón de perfil (`#perfil-edit`). Verificado en vivo: export 264 entries, previews correctos.
+- Iconos sprite nuevos: `i-calendar`, `i-shield`.
+
+**Auditoría 2026-12 (3 agentes + test en vivo :8960):**
+- Bugs corregidos (`d9e5d89`): `manual-full:` truncado a 300 chars (guardado manual roto), catalog-add→collectibles-search con service_role (401 → alta por texto caía a manual basura; ahora reenvía JWT usuario), ids VT/rebrickable/bgg sin formato canónico, alias bgg/boardgamegeek duplicaba items, TTL-refresh hinchaba batch con Coleccionables sin refrescarlas, toApiId corrompía ids googlebooks-/jikan-, fetches sin timeout (ahora AbortSignal 15s), placeholders Coleccionables vacíos, parseCSV sin comillas, nexusRun._exec {success:false} resuelto = fallo silencioso, VINCULOS_CATS sin Coleccionables
+- i18n (`bc8da11`): modales import + manual coleccionable 100% ES/EN (~70 claves cm.*/imp.*), opciones select por idioma, 'Leer ↗'→t('ed.read')
+- Deuda rgba (`bc8da11`): ~15 literales → color-mix; nuevo token --panel-deep; quedan 6 rgba() justificados
+
+**Deuda pendiente conocida:**
+- `will-change` en .tracking-panels (capa GPU permanente), z-index 99999 ×3 (env badge/landing/reset — pre-app)
+- onerror ×3 + ~20 handlers por propiedad JS (bypass dispatcher data-act) — migrables a delegación
+- 6 claves i18n muertas (tip.import, btn.add, btn.import, toast.coming, toast.nocolec, cat.collectdesc)
+- bulk_import_library_items ignora ownership_status/condition/value (migración 15 si se quiere)
+- external_id no único por categoría (provider|external_id como id — refactor mayor)
+- RESTORE.md desactualizado (dice 00-08, real es 00-14)
+
+**Deploys recientes:**
+- `collectibles-search`, `catalog-add`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh` deployados en standby + prod
+- Secrets en ambos entornos: `VENDOR_TOOLS_KEY/SECRET`, `DISCOGS_CONSUMER_KEY/SECRET`
+- Migración `14_collectibles_ficha.sql` aplicada en standby **y prod**: `get_items_merged` emite `provider`, `meta` (metadata jsonb completo), `ownership`/`condicion`/`valor` para Coleccionables
+- `CACHE_VERSION` = `v25` (obligatorio: las cachés v24 no tienen meta/provider)
+
+**Ficha técnica Coleccionables (verificada en vivo standby):**
+- `renderFichaColeccionable` en el modal: secciones Fuente / Datos del ítem / Atributos por provider / Datos / Tu ejemplar
+- Charizard (VT): HP, tipos, ataques, habilidades, flavor_text, debilidad, retreat, regulation mark
+- Random Access Memories (Discogs): géneros, estilos, tracklist con artistas, barcode/EAN, notas — enriquecido vía botón "Reparar" (`item-refresh` ahora soporta Coleccionables)
+- Emeritus (Scryfall): rareza, colores, precios EUR/USD/TIX, finishes, collector number
+- Modal: aspect-ratio dinámico según proporción real de imagen (clamp 1:2–2:1)
+- Búsqueda Discogs: top-8 resultados enriquecidos con portadas Deezer (`cover_xl`, sin API key)
+- Alta manual ampliada: año, colección/set, nº colección, rareza, piezas, barcode/EAN, editorial, portada URL, descripción → todo cae en `media_items.metadata` (sin cambio de schema)
+- Descripciones por fuente (`8dd78ef`): Discogs `notes` ya no va entero a `description` — limpia+trunca ~700 chars al modal y el texto íntegro queda en `metadata.notes` → sección "Notas" de la ficha; Scryfall cubre `card_faces` (double-faced); `flavor_text` VT deduplicado de Atributos. Items viejos se arreglan con "Reparar"
+
+**Providers de coleccionables — verificados en vivo (standby):**
+- Vendor Tools ✓ — funko-pop, pokemon, lego, comic-books. external_id `game:expSlug:cardSlug` (VT no tiene GET /cards/{id}: detalle es `/expansions/{exp}/cards/{card}`). Search `?name=`; metadata rica (HP, ataques, rarity, barcode…) persistida vía merge de `meta.metadata` en `flatMetaToRow`
+- Discogs ✓ — OAuth 1.0a PLAINTEXT. Search NO trae imágenes; el detalle `/releases/{id}` sí (cover_url se resuelve al añadir)
+- Rebrickable (LEGO) ✓ · Scryfall (Magic) ✓ · Comic Vine (comics, ruidoso) ✓
+- BGG — aplicación en aprobación · Pokémon TCG API — deprecated (Vendor Tools lo cubre)
+
+**Ojo:** `collectibles-search/index.ts` tiene providers INLINE (no usa `_shared/providers.ts`) — hay que editar ambos lados al tocar providers de coleccionables.
+
+## Tareas pendientes
+
+- **Discord:** SERVER CREADO Y CONFIGURADO (2026-11-30). Guild "NexusLib" id `1576770191440744549`. Estructura por API: categorías `📢・INFO` (#reglas #anuncios #bienvenida — solo lectura @everyone, mensajes de reglas+bienvenida fijados) y `💬・COMUNIDAD` (#general #off-topic #coleccionables #sugerencias #bugs). Invite permanente `https://discord.gg/UKPUUABgZP` (max_age=0, max_uses=0) ya en el menú hamburguesa. Bot "NexusLib" id `1576775357464449097`, token en `master_nexuslib/_local/discord_bot_token.txt` (NUNCA commitear). **Pendiente opcional:** rol @Moderador — el bot NO puede crearlo (la autorización solo dio ManageRoles/Channels/Guild/Send/View/Embed/History/Invite; para crear roles con perms de moderación hay que re-autorizar el bot añadiendo Manage Messages + Kick + Moderate Members + Manage Nicknames en OAuth2 URL Generator). Posibles siguientes: webhook saliente para anuncios automáticos (p.ej. nuevos sets del calendario), Linked Roles para auto-roles.
+- **BGG (BoardGameGeek):** revisar periódicamente la aprobación de la aplicación (enviada a boardgamegeek.com/applications) — puede tardar ~1 semana
+- **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras) — Vendor Tools comic-books ya cubre cómics
+- **Items de test en standby:** Spider-Man #35 (funko), Charizard (pokemon), Random Access Memories (discogs) — borrar si molestan
 
 1. TESTING.md completo (~93 puntos)
 2. Verificar fixes móviles (flash, swipe, modal centrado)

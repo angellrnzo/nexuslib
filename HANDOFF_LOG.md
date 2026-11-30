@@ -5,7 +5,20 @@
 
 ---
 
-Generado 2026-11-26. Último commit: `8383b87`.
+Generado 2026-11-26. Último commit: `19135db`.
+
+## 2026-11-29/30 — Deploy infra + UI massiva + Coleccionables + Social 5D + Calendario/Backup/Discord
+
+Batch grande (~130 commits). Resumen por tema:
+
+- **Infra deploy (11-28 noche):** selector `?env=standby` solo-localhost (persistente en localStorage), `profiles.locale` + landing bilingüe, Book Editions Half B (`user_media_tracking.edition` + `10_edition_visibility.sql`), `catalog-ttl-refresh` + pg_cron diario (`09_ttl_refresh_cron.sql` + vault), auth standby migrado a ids/passwords de prod (espejo real), checklist beta→main en HANDOFF.
+- **UI/UX massiva (11-29):** controles unificados barras dobles + botones circulares, custom-selects en modal coleccionable, **norma global scrollbar oculto** (prohibido re-añadir por elemento), ~388 `rgba()`→`color-mix` tokens, 101 `onclick`→delegación `data-act`, handlers change/input/focus/keydown→delegación, duraciones/easings→tokens motion, chips de persona tintados por vínculo, stat-pills ordenadas, fixes mods/estrellas/foco modal.
+- **Social layer 5D:** toques en items + inbox de actividad (FAB, pestañas Actividad/Vínculos, bottom-sheet móvil), badge PWA vía Badging API, dots no-leido + pushState, fixes interacciones inbox. Migración `13_phase5d_touches.sql`.
+- **Coleccionables providers:** Vendor Tools multi-catalog (Funko, Pokémon, LEGO, Comics), Discogs OAuth + portadas Deezer, BGG xmlapi2 con Bearer token, metadata extra persistida en `media_items.metadata`, **ficha técnica por fuente** (migración `14_collectibles_ficha.sql`: `get_items_merged` emite `provider`/`meta`/ownership) + formulario manual ampliado (15 campos) + descripciones saneadas por fuente (notas Discogs→ficha, oracle_text doble-face Scryfall, flavor_text VT). `CACHE_VERSION` v25.
+- **Auditoría E2E (3 agentes + test en vivo):** ~15 bugs corregidos — `manual-full:` truncado a 300 chars (guardado manual nunca funcionaba), catalog-add→collectibles-search con service_role (401 → fallback manual basura), ids VT/BGG sin formato canónico, `bgg`/`boardgamegeek` alias duplicaban items, TTL-refresh inanición Coleccionables + `toApiId` corrompía ids, 27 fetches sin timeout, `parseCSV` comas entrecomilladas, `nexusRun._exec` tragaba `{success:false}`, `VINCULOS_CATS` sin Coleccionables, placeholders vacíos, ~70 claves i18n modales Import/Manual ES/EN, deuda rgba→tokens (`--panel-deep`).
+- **Calendario + Backup + Discord:** edge fn `releases-calendar` (lazy refresh >24h, Scryfall sets + pokemontcg paginado con retries) → `cached_releases`; modal con items propios de fecha futura en todas las categorías + chips filtro + chip TCG sets lazy; backup `export/import_library_backup` (migración `15_releases_backup.sql`: merge/replace + dry-run + validación schema) en Perfil; Discord server "NexusLib" creado por API (categorías INFO/COMUNIDAD, canales, reglas+bienvenida fijadas, invite permanente `discord.gg/UKPUUABgZP` en menú).
+- **Review diseño (Gemini+NORMS):** badges TCG hex→tokens `--set-*`, inline styles sección backup→clases `.bk-*`.
+- **Hallazgo prod:** migraciones **11, 12, 13 NO aplicadas en prod** (14 y 15 sí) — `export_library_backup` falla en prod hasta aplicar 12. Orden de deploy documentado en HANDOFF §"Pendiente de deploy".
 
 ## Sesión UI — dropdowns custom en TODOS los filtros (commit `384acfc`, SW v93)
 
@@ -136,4 +149,16 @@ Generado 2026-11-26. Último commit: `8383b87`.
   aplicados (title padding, mods-panel scroll 400px, focus-visible
   btn-trailer, targets tactiles 40px). Cache bumps: v23 items / SW v102.
 - Token SUPABASE_ACCESS_TOKEN renovado en _local (el viejo estaba
-  revocado); deploy via npx supabase functions deploy.
+  revocado); deploy via npx supabase functions deploy.---
+
+## 2026-12-01 — UX boot/idioma/logout + Discord reorganizado + prod al día
+
+- **Boot splash `#nexus-boot`**: cubre el arranque hasta que auth resuelve (adiós flash de esqueleto antes del login); `nexusHideBoot()` llamado desde `nexusInitApp`/`nexusShowLogin`/`nexusShowPasswordReset`.
+- **Fix doble reload por idioma**: `cambiarIdioma` actualizaba `profiles.locale` sin await → `nexusSyncLocale` revertía en boot (parpadeo). Ahora espera el update (race 2s) + `nexusFadeReload()` (fade-out 200ms) compartido con `nexusSignOut`.
+- **Cerrar sesión en menú hamburguesa** (antes solo en panel perfil) — `menuRun nexusSignOut`, icono `i-logout` danger, reutiliza `pf.logout`.
+- **Discord reorganizado por categorías web**: 📢 INFO (reglas/anuncios/bienvenida) · 💬 COMUNIDAD (general/off-topic/sugerencias/bugs) · 🎮 JUEGOS (#juegos) · 📺 VIDEO (#series #anime #doramas) · 📚 LECTURA (#libros #mangas) · 🃏 COLECCIONABLES (#coleccionables). Posiciones fijadas vía PATCH bulk.
+- **Prod DB completada**: migraciones 11+12+13 aplicadas a prod (`vkmgnwnlceycauleluwl`) — `bulk_import_library_items`, columnas ownership/condition/value/watching_now*, 4 funciones 5D, policies. Verificado E2E en prod: `export_library_backup` OK (2 entries cuenta test), `bulk_import_library_items` OK.
+- **SW bump v103** para purgar cachés stale (fix `menu.discord` literal por clave i18n faltante).
+- Fixes previos del día: icono Discord oficial Clyde + token `--discord`, clave `menu.discord` ES/EN, revisión Gemini+NORMS de calendario/backup (tokens `--set-*`, clases `.bk-*`), test E2E sintético completo standby.
+
+

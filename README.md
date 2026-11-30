@@ -1,210 +1,221 @@
 <!-- markdownlint-disable MD041 MD001 -->
 <div align="center">
 
-# 🌌 NexusLib
+# NexusLib
 
 ### *Collaborative Multimedia Platform & Progressive Web App (PWA)*
 
-Real-time tracking and synchronization of **Video Games, Movies/Series, Books, and Manga**.  
-Cloud-synced via **Google Sheets**, powered by a **Google Apps Script** backend, and statically hosted on **GitHub Pages**.
+Real-time tracking and synchronization of **Video Games, Movies/Series, Books, Manga, and Collectibles**.
+Cloud-synced via **Supabase** (Postgres + Auth + Edge Functions), statically hosted on **GitHub Pages**.
 
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-brightgreen?style=for-the-badge&logo=github)](https://angellrnzo.github.io/nexuslib/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable%20Mobile%20%26%20Desktop-orange?style=for-the-badge&logo=pwa)](https://angellrnzo.github.io/nexuslib/)
-[![Google Apps Script](https://img.shields.io/badge/Backend-Google%20Apps%20Script-4285F4?style=for-the-badge&logo=google)](https://developers.google.com/apps-script)
-[![Google Sheets](https://img.shields.io/badge/Database-Google%20Sheets-34A853?style=for-the-badge&logo=googlesheets)](https://www.google.com/sheets/about/)
+[![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com)
+[![Discord](https://img.shields.io/badge/Community-Discord-5865F2?style=for-the-badge&logo=discord)](https://discord.gg/UKPUUABgZP)
 
 ---
 
-[🌐 Live App](https://angellrnzo.github.io/nexuslib/) • [📖 Technical Wiki](WIKI.md) • [🗺️ Roadmap & Audit](AppScript/road.md) • [🎨 Design System](DESIGN.md) • [Report a
-Bug](https://github.com/angellrnzo/nexuslib/issues)
+[Live App](https://angellrnzo.github.io/nexuslib/) • [CHANGELOG](CHANGELOG.md) • [HANDOFF](HANDOFF.md) • [TESTING](TESTING.md) • [Design System](DESIGN.md) • [Discord](https://discord.gg/UKPUUABgZP)
 
-> **Status (2026-11-23):** v1.x in production — Phase 1 UX fixes deployed (`v1.9.0`). Dev on `beta`; `main` = production (docs sync freely, app code frozen until an explicit deploy). Next: Phase 2
-> motion → Phase 3 backend/mods/reviews/updates/editions → Phase 4 is the **v1→v2 cut** to Supabase (see `road.md` for the cut-over rule + pre-flight inputs checklist).
+> **Status (2026-11-30):** v2 (Supabase) in production on `main`. Dev on `beta` with a permanent `standby` Supabase project as a full mirror for testing. Next promotion: `beta` → `main` pending (see `HANDOFF.md` deploy checklist — prod DB needs migrations 11–13 first).
 
 </div>
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [✨ Key Features](#-key-features)
-- [🏛️ System Architecture](#️-system-architecture)
-- [🛠️ Tech Stack](#️-tech-stack)
-- [📂 Repository Structure](#-repository-structure)
-- [🚀 Deployment & Setup](#-deployment--setup)
-- [🔄 Automation & Backups](#-automation--backups)
-- [📖 Technical Wiki](#-technical-wiki)
-- [👨‍💻 Author](#-author)
-- [📄 License](#-license)
-
----
-
-## ✨ Key Features
-
-### 🎮 Multi-Category Media Management
-
-- **Video Games:** Steam AppID detection, stable builds, beta branches, patch notes, Steam Deck compatibility, tags, and high-resolution screenshots.
-- **Movies & Series:** TMDB catalog integration, seasons/episodes, airing status, streaming platform availability (Netflix, Prime, Max, Crunchyroll, etc.), and embedded trailers.
-- **Books:** Search by ISBN or Work ID on Open Library, pages, audience demographics, publisher, and publication date.
-- **Manga:** AniList GraphQL search (compatible with MyAnimeList IDs), volume count, demographics, and total chapters.
-
-### 👥 Couple Collaborative Tracking (Angel & Talmai)
-
-- **Independent profiles:** Per-user status (*Pending, In Progress, Completed*), personal notes, wishlists, and 1-to-10 star ratings.
-- **❤️ Couple Match:** Interactive algorithm that cross-references both libraries to instantly surface titles both users have pending or mutually wishlisted.
-- **📊 Comparative Statistics:** Cross metrics, average ratings, completion percentages, and dynamic bar charts per profile.
-- **📖 Reading Progress:** Percentage progress bar and dynamic chapter tracking for manga and books.
-- **🎮 Game Mods Tracker** *(planned)* — per-user mod lists inside each game's detail (Nexus Mods / Steam Workshop / CurseForge / custom URL), grouped by game version. Spec in `AppScript/road.md`.
-- **🎮 Game Update History** *(planned)* — Steam patch log per game (news RSS, lazy fetch on modal open) with links to full patch notes. Spec in `road.md` → Phase 3 item 6.
-- **📚 Book Editions** *(planned)* — per-work editions browser (translator · publisher · year · language · ISBN) via Open Library; "my edition" ownership is a v2 field feeding Phase 5A visibility. Spec
-  in `road.md` → Phase 3 item 7.
-
-### 📱 High-Performance PWA Experience
-
-- **60 FPS on Mobile:** Virtualization and infinite pagination with `IntersectionObserver` and `content-visibility: auto` (batches of 36 cards).
-- **Touch Navigation (Swipe):** Natural horizontal swiping between category tabs.
-- **HLS & YouTube Player:** In-app trailer streaming without leaving the app (dynamic `hls.js` injection for `.m3u8`).
-- **Smart Cache:** `v19` local storage with 12-hour expiration for lightning-fast loads and reduced Google Sheets quota usage.
-- **Native Mobile Integration:** `popstate` history handling for smooth modal dismissal via the Android/iOS hardware "Back" button.
+- [Key Features](#key-features)
+- [System Architecture](#system-architecture)
+- [Tech Stack](#tech-stack)
+- [Repository Structure](#repository-structure)
+- [Deployment & Setup](#deployment--setup)
+- [Automation & Backups](#automation--backups)
+- [Documentation](#documentation)
+- [Author](#author)
+- [License](#license)
 
 ---
 
-## 🏛️ System Architecture
+## Key Features
+
+### Multi-Category Media Management
+
+- **Video Games:** Steam/AppID detection, stable builds, beta branches, patch notes, Steam Deck compatibility, mods tracker, review statistics, update history.
+- **Movies & Series:** TMDB catalog, seasons/episodes, airing status, streaming availability, trailers (HLS/YouTube).
+- **Books:** Open Library search (ISBN/Work ID), editions browser, "my edition" ownership, chapter progress.
+- **Manga:** AniList GraphQL search, volumes, demographics, chapter tracking.
+- **Collectibles:** Vendor Tools (Funko, Pokémon, LEGO, Comics), Discogs, Rebrickable, BoardGameGeek — per-source technical datasheet, manual entry with 15 fields, ownership/condition/value tracking.
+
+### Couple & Social Layer
+
+- **Independent profiles** per linked user: status, notes, wishlist, ratings, per-persona visibility matrix.
+- **Couple Match:** cross-references both libraries for mutual pending/wishlist items.
+- **Comparative Statistics:** per-persona metrics, Balance y Retos card.
+- **Social 5D:** item "touches" (toques), activity inbox (FAB, Actividad/Vínculos tabs), unread dots, PWA badge via Badging API.
+- **Vínculos:** link requests with per-relationship visibility editor and shared notes.
+
+### Data Portability & Discovery
+
+- **Library backup:** JSON export/import with merge/replace modes and dry-run preview (`export_library_backup` / `import_library_backup` RPCs).
+- **Bulk import:** CSV/JSON batch import per category (`bulk_import_library_items`).
+- **Release calendar:** upcoming releases from your own library (all categories) + future TCG sets (Magic via Scryfall, Pokémon via pokemontcg.io) with monthly timeline.
+- **Smart Cache:** versioned `localStorage` cache with 12h expiration; invalidated via `CACHE_VERSION` bumps.
+
+### PWA Experience
+
+- Installable, offline read-only shell, 60 FPS virtualization, swipe navigation, Android back-button aware modals.
+- Full ES/EN internationalization (UI + provider metadata).
+
+---
+
+## System Architecture
 
 ```mermaid
 flowchart TD
     subgraph Frontend["Frontend Layer (GitHub Pages / PWA)"]
-        UI["SPA Wrapper (index.html)"]
-        SW["Service Worker (nexuslib-cache-v2)"]
-        Manifest["manifest.json (Standalone / Maskable)"]
+        UI["index.html SPA (vanilla JS, ~8k lines)"]
+        SW["service-worker.js (cache-first assets)"]
+        Manifest["manifest.json"]
     end
 
-    subgraph Backend["Backend Layer (Google Apps Script - V8)"]
-        Router["doGet() - XFrameOptionsMode.ALLOWALL"]
-        API["CRUD Controller / getItems()"]
-        Batch["Batch Processor (15s Triggers)"]
+    subgraph Backend["Backend Layer (Supabase)"]
+        Auth["Supabase Auth (email+password, magic link)"]
+        DB[("Postgres (media_items, library_items, user_media_tracking, links, touches...)")]
+        RPC["RPCs security definer (get_items_merged, backup, bulk_import, touches)")]
+        EF["Edge Functions (Deno): catalog-search/add, item-refresh, catalog-ttl-refresh, collectibles-search, releases-calendar"]
+        Cron["pg_cron -> pg_net (TTL refresh daily)"]
     end
 
     subgraph ExternalAPIs["External Metadata Providers"]
         Steam["Steam API / Store / PICS / SteamGridDB"]
-        TMDB["The Movie Database (TMDB v3)"]
-        OpenLib["Open Library REST API"]
-        AniList["AniList GraphQL API (AL / MAL)"]
+        TMDB["TMDB API v3"]
+        OpenLib["Open Library REST"]
+        AniList["AniList GraphQL"]
+        Discogs["Discogs API (OAuth)"]
+        VT["Vendor Tools (Funko/Pokémon/LEGO/Comics)"]
+        Scryfall["Scryfall /sets"]
+        PokeTCG["pokemontcg.io /v2"]
     end
 
-    subgraph Database["Persistence Layer"]
-        Sheets[("Google Sheets (GameList)")]
-        Trash[("Papelera Tab (JSON Stored)")]
-        DriveBackup[("Google Drive (.xlsx Backups)")]
-    end
-
-    subgraph Automation["GitHub Actions Automation"]
-        DeployAction["GitHub Pages (native branch deploy)"]
-        BackupAction["backup-excel.yml (Weekly .xlsx export)"]
-    end
-
-    UI <--> |PostMessage / Secure Iframe| Router
-    Router --> API
-    API <--> ExternalAPIs
-    API <--> Sheets
-    API <--> Trash
-    Batch --> Sheets
-    Sheets --> DriveBackup
-    Sheets -.-> |Weekly .xlsx export| BackupAction
-    DeployAction --> UI
+    UI --> |PostgREST + RPC| DB
+    UI --> |functions.invoke| EF
+    UI --> |JWT| Auth
+    EF --> ExternalAPIs
+    EF --> |service role| DB
+    Cron --> EF
+    DB -.-> |row level security| UI
 ```
+
+Two Supabase projects: **prod** (`main` branch) and **standby** (`beta` branch, full mirror incl. auth users) — selector `?env=standby` works on localhost only.
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Semantic HTML5, Modern CSS3 (Custom Properties, Flexbox, Grid), Vanilla JavaScript (ES6+), Service Worker API |
-| **Design / UI** | Dark Mode Theme (Steam / Plex style), Inline Vector SVG Iconography, Backdrop Filter Blur |
-| **Backend** | Google Apps Script (V8 Engine), `UrlFetchApp`, `PropertiesService`, `ScriptApp` (Time Triggers) |
-| **Database** | Google Sheets API with dynamic header mapping (`HEADER_TO_KEY`) |
-| **External APIs** | Steam Store API, SteamCMD PICS, TMDB API v3, Open Library API, AniList GraphQL API |
-| **CI/CD & DevOps** | GitHub Actions (`deploy-pages`, Cron Workflows), GitHub Pages |
+| **Frontend** | Semantic HTML5, CSS3 custom properties (`--*` tokens only), vanilla JS ES6+, single-file `index.html`, Service Worker |
+| **Backend** | Supabase (Postgres + Auth + PostgREST + Edge Functions Deno/TS), pg_cron + pg_net |
+| **Database** | Postgres 15, RLS on all user tables, `security definer` RPCs, soft deletes, versioned SQL migrations (`database/NN_*.sql`) |
+| **External APIs** | Steam, TMDB, Open Library, AniList, Discogs, Vendor Tools, Rebrickable, BoardGameGeek, Scryfall, pokemontcg.io, Deezer (covers) |
+| **CI/CD** | GitHub Pages (native `main` deploy), Supabase GitHub integration (Edge Functions auto-deploy on `main`) |
+| **Community** | Discord server (invite in app menu) |
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```text
 NexusLib/
-├── .github/
-│   └── workflows/
-│       └── backup-excel.yml      # Weekly cron: Exports and commits GameList.xlsx to the repo
-│                                  # (Pages deploys natively from main — no workflow needed)
-├── AppScript/                    # Backend source code and database
-│   ├── WebAPP.gs                 # Google Apps Script API server
-│   ├── Index.html                # Single Page Application (SPA) run inside Apps Script
-│   ├── road.md                   # Project overview, audit & execution roadmap
-│   ├── BETA.md                   # Daily beta-branch progress log & test checklist
-│   └── GameList.xlsx             # Example relational database template
-├── .gitignore                    # System file and Excel lock exclusions
-├── .nojekyll                     # Disables the Jekyll processor on GitHub Pages
-├── icons/                        # PWA icons
-│   ├── icon-192.png              # Mobile icon (192x192)
-│   ├── icon-512.png              # High-resolution icon (512x512)
-│   └── icon-maskable-512.png     # Adaptive maskable icon (512x512)
-├── index.html                    # PWA container with secure iframe policies
-├── manifest.json                 # PWA manifest (adaptive maskable icons, theme #0b0e14)
-├── service-worker.js             # Service Worker with v2 cache strategy and auto-cleanup
-├── README.md                     # Main project documentation
-├── WIKI.md                       # Exhaustive technical specification & dev handbook
-└── DESIGN.md                     # Design system reference (tokens, components, motion)
+├── .github/workflows/         # backup-excel.yml (legacy weekly export)
+├── AppScript/                 # LEGACY v1 backend (frozen — WebAPP.legacy.gs, road.md)
+├── assets/                    # Static assets
+├── database/                  # SQL migrations (00-15) + apply_schema.py + backup/restore/sync tools
+│   ├── NN_*.sql               # Versioned, idempotent migrations
+│   ├── apply_schema.py        # Applies migrations to a Supabase project
+│   ├── backup_local.py        # Encrypted DB dumps -> ../_local/backups/
+│   ├── RESTORE.md             # Restore procedure
+│   └── SQL_STANDARDS.md       # SQL conventions
+├── docs/standards/            # Per-flow standards (POR-FLUJO.md)
+├── icons/                     # PWA icons (192/512/maskable)
+├── supabase/                  # Edge Functions source (catalog-search, catalog-add, item-refresh, ...)
+├── index.html                 # THE app — HTML+CSS+JS single file (~8k lines)
+├── manifest.json              # PWA manifest
+├── service-worker.js          # Cache-first assets, network-first navigations
+├── privacy.html               # Privacy policy page
+├── 404.html                   # Themed error page
+├── HANDOFF.md                 # Granular project state + deploy checklist
+├── HANDOFF_LOG.md             # Session log (append-only)
+├── CHANGELOG.md               # Release notes
+├── TESTING.md                 # Absolute E2E checklist
+├── AUDIT.md                   # Static-analysis bug registry
+├── DESIGN.md                  # Design system conventions
+├── MAPA.md                    # index.html code map
+├── WIKI.md                    # Legacy technical wiki (v1 Apps Script era)
+├── README.md                  # This file
+└── search.py                  # Quick index.html pattern searcher
+```
+
+Local secrets live in `master_nexuslib/_local/` (never committed — see `SOLO_LOCAL.txt`).
+
+---
+
+## Deployment & Setup
+
+### Environments
+
+| Env | Branch | Supabase project | URL |
+| :--- | :--- | :--- | :--- |
+| **prod** | `main` | `vkmgnwnlceycauleluwl` | https://angellrnzo.github.io/nexuslib/ |
+| **standby** | `beta` | `uxixiwrvobkulkjkicjm` | localhost `?env=standby` only |
+
+### Deploy flow
+
+1. Work happens on `beta` (push freely). `main` = production — **only with explicit user approval**.
+2. Migrations: `python database/apply_schema.py` against the target project (see `database/RESTORE.md`); must be applied to **both** prod and standby.
+3. Edge Functions: `npx supabase functions deploy <fn> --project-ref <ref>` (auto-deploys on `main` merge via GitHub integration).
+4. Frontend: GitHub Pages deploys `main` automatically; `CACHE_VERSION`/SW bumps invalidate client caches.
+5. **User mirror rule:** account changes in prod must be replicated in standby (same `id` in `auth.users`).
+
+### Local development
+
+```text
+python -m http.server 8960   # serve repo root, open http://localhost:8960/?env=standby
 ```
 
 ---
 
-## 🚀 Deployment & Setup
+## Automation & Backups
 
-### 1. Deploying the Backend (Google Apps Script)
-
-1. Create a new spreadsheet in [Google Sheets](https://sheets.new) or import `AppScript/GameList.xlsx`.
-2. Go to **Extensions** → **Apps Script**.
-3. Copy the contents of `AppScript/WebAPP.gs` into the code file (`Code.gs`) and create an HTML file named `Index` with the contents of `AppScript/Index.html`.
-4. In **Project Settings** → **Script Properties**, add your API keys:
-   - `TMDB_API_KEY`: Your The Movie Database key.
-   - `STEAMGRIDDB_API_KEY` *(Optional)*: For alternative Steam covers.
-5. Click **Deploy** → **New deployment**:
-   - Type: *Web app*.
-   - Execute as: *Me*.
-   - Who has access: *Anyone*.
-6. Copy the URL ending in `/exec` and paste it into the iframe `src` attribute in `index.html`.
-
-### 2. Deploying the Frontend (GitHub Pages)
-
-1. Push this repository to your GitHub account.
-2. Go to **Settings** → **Pages**.
-3. Under **Build and deployment** → **Source**, select **`GitHub Actions`**.
-4. Done! The PWA will be published automatically on your GitHub Pages subdomain.
+1. **DB backups:** `database/backup_local.py` → encrypted Fernet dumps in `master_nexuslib/_local/backups/` (key: `backup_key.key` — back it up separately).
+2. **In-app library backup:** users export/import their full library as versioned JSON (Profile → Copia de seguridad).
+3. **TTL refresh:** `catalog-ttl-refresh` Edge Function on pg_cron keeps provider metadata fresh (daily, vault secret).
+4. **Legacy:** `backup-excel.yml` weekly workflow is frozen with the v1 Apps Script stack.
 
 ---
 
-## 🔄 Automation & Backups
+## Documentation
 
-The project includes a dual automatic backup system:
+| Doc | Content |
+| :--- | :--- |
+| [HANDOFF.md](HANDOFF.md) | Granular state, pending deploy checklist, conventions |
+| [HANDOFF_LOG.md](HANDOFF_LOG.md) | Session log (append-only) |
+| [CHANGELOG.md](CHANGELOG.md) | Release notes |
+| [TESTING.md](TESTING.md) | E2E verification checklist |
+| [AUDIT.md](AUDIT.md) | Static-analysis bug registry + lessons |
+| [DESIGN.md](DESIGN.md) | Visual conventions (tokens, components, motion) |
+| [MAPA.md](MAPA.md) | index.html code map |
+| [database/RESTORE.md](database/RESTORE.md) | DB restore procedure |
+| [database/SQL_STANDARDS.md](database/SQL_STANDARDS.md) | SQL conventions |
+| [docs/standards/](docs/standards/) | Per-flow standards |
+| [WIKI.md](WIKI.md) | Legacy v1 technical wiki (Apps Script era — historical) |
 
-1. **Weekly GitHub Actions Backup:**  
-   The workflow [.github/workflows/backup-excel.yml](.github/workflows/backup-excel.yml) runs **every Sunday at 3:00 AM UTC**. It downloads the live spreadsheet as `.xlsx` and automatically updates
-   `AppScript/GameList.xlsx` with a commit — no human intervention required.
-2. **Weekly Google Drive Backup:**  
-   From the **NexusLib** menu in Google Sheets, you can enable `Activar backup semanal automático (.xlsx)` to save dated historical copies inside a `NexusLib_Backups` folder in your own Google Drive.
+Workspace-level rules: `../NORMS.md` (root) — mandatory for all code.
 
 ---
 
-## 📖 Technical Wiki
-
-For deep architecture, data flow, API-failure recovery algorithms, and the detailed data model:
-
-👉 **[Read the Full NexusLib Wiki (WIKI.md)](WIKI.md)**
-
----
-
-## 👨‍💻 Author
+## Author
 
 Developed with dedication by **Angel Lorenzo**.
 
@@ -219,6 +230,6 @@ Developed with dedication by **Angel Lorenzo**.
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the **MIT License**. See the `LICENSE` file for more information.

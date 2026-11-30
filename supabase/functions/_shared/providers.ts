@@ -2,7 +2,7 @@
 // Misma lógica: búsqueda por categoría + metadata detallada por provider.
 // Secrets: STEAMGRIDDB_API_KEY, TMDB_API_KEY (Deno.env)
 
-export type Category = 'Juegos' | 'Peliculas_Series' | 'Libros' | 'Mangas';
+export type Category = 'Juegos' | 'Peliculas_Series' | 'Libros' | 'Mangas' | 'Coleccionables';
 
 export interface SearchResult {
   id: string;
@@ -51,6 +51,7 @@ const I18N_KEYS: Record<Category, string[]> = {
   Peliculas_Series: ['description', 'genres', 'platforms', 'seasons_episodes'],
   Libros: [],   // OpenLibrary no localiza
   Mangas: [],   // AniList no localiza description por idioma
+  Coleccionables: ['description'],
 };
 
 // Fetch en ambos idiomas (Steam/TMDB). null para providers sin localización
@@ -67,8 +68,14 @@ export async function obtenerMetadataParIdiomas(
   return { es: es || undefined, en: en || undefined };
 }
 
+// fetch con timeout: una API externa colgada no debe tumbar la Edge Function.
+// Si el caller ya pasa init.signal se respeta.
+function fetchTO(url: string, init?: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(15000) });
+}
+
 async function getJson(url: string, init?: RequestInit): Promise<any> {
-  const res = await fetch(url, { ...init, headers: { ...(init?.headers || {}) } });
+  const res = await fetchTO(url, init);
   if (!res.ok) return null;
   try { return await res.json(); } catch { return null; }
 }
@@ -173,7 +180,7 @@ async function buscarLibros(query: string, lang: Lang = 'es'): Promise<SearchRes
   if (!q) return [];
   const url = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q) +
     '&fields=key,title,author_name,first_publish_year,cover_i,isbn&limit=8';
-  const res = await fetch(url, { headers: { 'User-Agent': OL_UA } });
+  const res = await fetchTO(url, { headers: { 'User-Agent': OL_UA } });
   if (!res.ok) return [];
   const json: any = await res.json();
   const docs = (json && json.docs) ? json.docs : [];
@@ -195,7 +202,7 @@ async function buscarLibros(query: string, lang: Lang = 'es'): Promise<SearchRes
 
 async function buscarMangasAniList(query: string, lang: Lang = 'es'): Promise<SearchResult[]> {
   const gql = 'query ($search: String) { Page(page: 1, perPage: 8) { media(search: $search, type: MANGA, sort: POPULARITY_DESC) { id title { romaji english native } startDate { year } chapters status coverImage { medium large } } } }';
-  const res = await fetch('https://graphql.anilist.co', {
+  const res = await fetchTO('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: gql, variables: { search: query } }),
@@ -215,14 +222,390 @@ async function buscarMangasAniList(query: string, lang: Lang = 'es'): Promise<Se
   });
 }
 
+// ---------------------------------------------------------------------------
+// Fallbacks por categoría — solo se consultan si el provider primario
+// devuelve vacío. Los ids van prefijados ('rawg-123') para que
+// extraerIdDirecto/obtenerMetadataDetallada los enruten al provider real
+// y flatMetaToRow guarde provider+external_id nativos (dedup seguro).
+// ---------------------------------------------------------------------------
+
+const RAWG_KEY = (Deno.env.get('RAWG_API_KEY') || '').trim();
+const IGDB_ID = (Deno.env.get('IGDB_CLIENT_ID') || '').trim();
+const IGDB_SECRET = (Deno.env.get('IGDB_CLIENT_SECRET') || '').trim();
+const OMDB_KEY = (Deno.env.get('OMDB_API_KEY') || '').trim();
+const GB_KEY = (Deno.env.get('GOOGLE_BOOKS_API_KEY') || '').trim();
+
+async function buscarRawg(query: string): Promise<SearchResult[]> {
+  if (!RAWG_KEY) return [];
+  const json: any = await getJson('https://api.rawg.io/api/games?key=' + encodeURIComponent(RAWG_KEY) +
+    '&page_size=8&search=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json && json.results) || []).map((g: any) => ({
+    id: 'rawg-' + g.id,
+    titulo: g.name,
+    subtitulo: ui('catalogo', 'es') + (g.released ? ' • ' + String(g.released).slice(0, 4) : ''),
+    portada: g.background_image || '',
+  }));
+}
+
+let igdbTok: { token: string; exp: number } | null = null;
+async function igdbToken(): Promise<string | null> {
+  if (igdbTok && igdbTok.exp > Date.now() + 60000) return igdbTok.token;
+  if (!IGDB_ID || !IGDB_SECRET) return null;
+  const res = await fetchTO('https://id.twitch.tv/oauth2/token?' + new URLSearchParams({
+    client_id: IGDB_ID, client_secret: IGDB_SECRET, grant_type: 'client_credentials',
+  }), { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) return null;
+  const j: any = await res.json();
+  if (!j.access_token) return null;
+  igdbTok = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+  return igdbTok.token;
+}
+
+async function igdbGames(body: string): Promise<any[]> {
+  const token = await igdbToken();
+  if (!token) return [];
+  const res = await fetchTO('https://api.igdb.com/v4/games', {
+    method: 'POST',
+    headers: { 'Client-ID': IGDB_ID, 'Authorization': 'Bearer ' + token, 'Content-Type': 'text/plain' },
+    body,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  try { return await res.json(); } catch { return []; }
+}
+
+async function buscarIgdb(query: string): Promise<SearchResult[]> {
+  const rows = await igdbGames('search "' + query.replace(/"/g, '') + '"; fields name,first_release_date,cover.url; limit 8;');
+  return rows.map((g: any) => ({
+    id: 'igdb-' + g.id,
+    titulo: g.name,
+    subtitulo: 'IGDB' + (g.first_release_date ? ' • ' + new Date(g.first_release_date * 1000).getFullYear() : ''),
+    portada: g.cover?.url ? 'https:' + g.cover.url.replace('t_thumb', 't_cover_big') : '',
+  }));
+}
+
+async function buscarOmdb(query: string): Promise<SearchResult[]> {
+  if (!OMDB_KEY) return [];
+  const json: any = await getJson('https://www.omdbapi.com/?apikey=' + encodeURIComponent(OMDB_KEY) +
+    '&s=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json && json.Search) || []).slice(0, 8).map((m: any) => ({
+    id: 'omdb-' + m.imdbID,
+    titulo: m.Title,
+    subtitulo: (m.Type === 'series' ? ui('serie', 'es') : ui('pelicula', 'es')) + ' • ' + (m.Year || ''),
+    portada: m.Poster && m.Poster !== 'N/A' ? m.Poster : '',
+  }));
+}
+
+async function buscarTvmaze(query: string): Promise<SearchResult[]> {
+  const json: any = await getJson('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(query), { signal: AbortSignal.timeout(8000) });
+  return ((json || [])).slice(0, 8).map((r: any) => ({
+    id: 'tvmaze-' + r.show.id,
+    titulo: r.show.name,
+    subtitulo: ui('serie', 'es') + (r.show.premiered ? ' • ' + String(r.show.premiered).slice(0, 4) : ''),
+    portada: r.show.image?.medium || '',
+  }));
+}
+
+async function buscarGoogleBooks(query: string): Promise<SearchResult[]> {
+  const keyPart = GB_KEY ? '&key=' + encodeURIComponent(GB_KEY) : '';
+  const json: any = await getJson('https://www.googleapis.com/books/v1/volumes?q=' +
+    encodeURIComponent(query) + '&maxResults=8&printType=books' + keyPart, { signal: AbortSignal.timeout(8000) });
+  return ((json && json.items) || []).map((it: any) => {
+    const v = it.volumeInfo || {};
+    return {
+      id: 'googlebooks-' + it.id,
+      titulo: v.title || ui('sintitulo', 'es'),
+      subtitulo: (v.authors || []).slice(0, 2).join(', ') +
+        (v.publishedDate ? ' • ' + String(v.publishedDate).slice(0, 4) : ''),
+      portada: v.imageLinks?.thumbnail?.replace('http://', 'https://') || '',
+    };
+  }).filter((x: SearchResult) => Boolean(x.id));
+}
+
+async function buscarJikan(query: string): Promise<SearchResult[]> {
+  const json: any = await getJson('https://api.jikan.moe/v4/manga?q=' + encodeURIComponent(query) + '&limit=8',
+    { headers: { 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' } });
+  return ((json && json.data) || []).map((m: any) => ({
+    id: 'jikan-' + m.mal_id,
+    titulo: m.title,
+    subtitulo: ui('manga', 'es') + (m.type ? ' • ' + m.type : '') +
+      (m.score ? ' • ★' + Number(m.score).toFixed(1) : ''),
+    portada: m.images?.jpg?.image_url || '',
+  }));
+}
+
 export async function buscarCatalogoExterno(category: Category, query: string, lang: Lang = 'es'): Promise<SearchResult[]> {
   const q = String(query || '').trim();
   if (!q) return [];
-  if (category === 'Juegos') return buscarSteam(q, lang);
-  if (category === 'Peliculas_Series') return buscarTmdb(q, lang);
-  if (category === 'Libros') return buscarLibros(q, lang);
-  if (category === 'Mangas') return buscarMangasAniList(q, lang);
+  if (category === 'Juegos') {
+    const r = await buscarSteam(q, lang);
+    if (r.length) return r;
+    const g = await buscarRawg(q);
+    return g.length ? g : buscarIgdb(q);
+  }
+  if (category === 'Peliculas_Series') {
+    const r = await buscarTmdb(q, lang);
+    if (r.length) return r;
+    const o = await buscarOmdb(q);
+    return o.length ? o : buscarTvmaze(q);
+  }
+  if (category === 'Libros') {
+    const r = await buscarLibros(q, lang);
+    return r.length ? r : buscarGoogleBooks(q);
+  }
+  if (category === 'Mangas') {
+    const r = await buscarMangasAniList(q, lang);
+    return r.length ? r : buscarJikan(q);
+  }
+  if (category === 'Coleccionables') return buscarColeccionables(q, lang);
   return [];
+}
+
+async function buscarColeccionables(query: string, lang: Lang): Promise<SearchResult[]> {
+  // Rebrickable (lego) + BoardGameGeek (juegos de mesa)
+  // REBRICKABLE_API_KEY y BGG_TOKEN (Bearer de app registrada en
+  // boardgamegeek.com/applications) — sin credenciales devuelve []
+  const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+  const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+  const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
+  const DISCOGS_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
+  const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
+  const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
+  const results: SearchResult[] = [];
+
+  // Rebrickable
+  if (REBRICKABLE_KEY) {
+    try {
+      const res = await fetchTO(`https://rebrickable.com/api/v3/lego/sets/?search=${encodeURIComponent(query)}&page_size=20`, {
+        headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: `rebrickable-${r.set_num}`,
+            titulo: r.name,
+            subtitulo: `LEGO · ${r.theme_name || ''}`,
+            portada: r.set_img_url || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // BoardGameGeek (XML — extraccion minima, sin dependencia de parser)
+  if (BGG_TOKEN) {
+    try {
+      const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+        headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
+      });
+      if (res.ok) {
+        const xml = await res.text();
+        const itemRe = /<item\b([^>]*)>([\s\S]*?)<\/item>/g;
+        let m: RegExpExecArray | null;
+        let n = 0;
+        while ((m = itemRe.exec(xml)) && n < 20) {
+          n++;
+          const attrs = m[1], body = m[2];
+          const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
+          const idObj = attrs.match(/\bid="([^"]*)"/);
+          if (nameObj && idObj) {
+            results.push({
+              id: `bgg-${idObj[1]}`,
+              titulo: nameObj[1],
+              subtitulo: `BGG · boardgame`,
+              portada: ''
+            });
+          }
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // Scryfall — Magic: The Gathering (sin key)
+  try {
+    const res = await fetchTO(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const c of (data.data || []).slice(0, 20)) {
+        results.push({
+          id: `scryfall-${c.id}`,
+          titulo: c.name,
+          subtitulo: `Magic · ${c.set_name || c.set || ''}`,
+          portada: c.image_uris?.normal || ''
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // Pokemon TCG (sin key)
+  try {
+    const res = await fetchTO(`https://api.pokemontcg.io/v2/cards?q=name:*${encodeURIComponent(query)}*&pageSize=20`, {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const c of (data.data || [])) {
+        results.push({
+          id: `pokemontcg-${c.id}`,
+          titulo: c.name,
+          subtitulo: `Pokémon TCG · ${c.set?.name || ''}`,
+          portada: c.images?.large || c.images?.small || ''
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
+  // Comic Vine — figuras/funko/comics (key)
+  if (COMICVINE_KEY) {
+    try {
+      const res = await fetchTO(`https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: `comicvine-${r.id}`,
+            titulo: r.name,
+            subtitulo: 'Comic Vine · figura',
+            portada: r.cover_image?.super_url || r.image?.super_url || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // Discogs — vinilos (OAuth 1.0a)
+  const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
+  const DISCOGS_SECRET = (Deno.env.get('DISCOGS_CONSUMER_SECRET') || '').trim();
+  if (DISCOGS_KEY && DISCOGS_SECRET) {
+    try {
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const nonce = crypto.randomUUID();
+      const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`;
+      const params = {
+        oauth_consumer_key: DISCOGS_KEY,
+        oauth_nonce: nonce,
+        oauth_signature_method: 'PLAINTEXT',
+        oauth_signature: `${DISCOGS_SECRET}&`,
+        oauth_timestamp: timestamp,
+        oauth_version: '1.0'
+      };
+      const authHeader = Object.entries(params)
+        .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
+        .join(', ');
+
+      const res = await fetchTO(url, {
+        headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const r of (data.results || [])) {
+          results.push({
+            id: `discogs-${r.id}`,
+            titulo: r.title,
+            subtitulo: `Discogs · ${(r.format || [])[0] || 'release'}`,
+            portada: r.cover_image || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // Vendor Tools — Funko Pop (key + secret)
+  if (VT_KEY && VT_SECRET) {
+    try {
+      const res = await fetchTO(`https://api.vendortools.net/v1/funko-pop/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-funko-pop:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Funko Pop · ${c.attributes?.genre || c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — Pokémon TCG (alternativa a pokemontcg.io deprecated)
+    try {
+      const res = await fetchTO(`https://api.vendortools.net/v1/pokemon/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-pokemon:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Pokémon TCG · ${c.attributes?.setCode || c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — LEGO (complemento a Rebrickable)
+    try {
+      const res = await fetchTO(`https://api.vendortools.net/v1/lego/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-lego:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `LEGO · ${c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    // Vendor Tools — Comic Books (complemento a Comic Vine)
+    try {
+      const res = await fetchTO(`https://api.vendortools.net/v1/comic-books/cards?name=${encodeURIComponent(query)}`, {
+        headers: {
+          'X-Vendor-Tools-Key': VT_KEY,
+          'X-Vendor-Tools-Secret': VT_SECRET,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        for (const c of (data.data?.items || []).slice(0, 20)) {
+          results.push({
+            id: `vendortools-comic-books:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
+            titulo: c.name,
+            subtitulo: `Comic · ${c.expansion?.name || ''}`,
+            portada: c.imageUrl || ''
+          });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  return results;
 }
 
 // ---------------------------------------------------------------------------
@@ -268,9 +651,15 @@ export function extraerIdDirecto(category: Category, input: string): string | nu
       const m = val.match(/\/manga\/(\d+)/);
       return m ? ('mal-' + m[1]) : null;
     }
+    if (/^jikan-\d+$/i.test(val)) return val.toLowerCase();
     if (/^al-\d+$/i.test(val)) return val.toLowerCase();
     if (/^\d+$/.test(val)) return 'al-' + val;
   }
+
+  // ids prefijados de providers fallback (results del search alternativo)
+  if (/^(rawg|igdb)-\d+$/i.test(val)) return val.toLowerCase();
+  if (/^(omdb|tvmaze)-[a-z0-9]+$/i.test(val)) return val.toLowerCase();
+  if (/^googlebooks-[\w-]+$/i.test(val)) return val;
 
   return null;
 }
@@ -333,7 +722,7 @@ export async function obtenerMetadataSteam(appId: string, lang: Lang = 'es'): Pr
 
   if (!encontradoEnTienda) {
     try {
-      const res = await fetch('https://store.steampowered.com/app/' + cleanId + '/?l=' + steamL(lang) + '&cc=US', {
+      const res = await fetchTO('https://store.steampowered.com/app/' + cleanId + '/?l=' + steamL(lang) + '&cc=US', {
         headers: {
           'Cookie': 'birthtime=283993201; wants_mature_content=1; lastagecheckage=1-0-1979; mature_content=1',
           'Accept-Language': acceptL(lang),
@@ -571,7 +960,7 @@ async function resolverAutoresOpenLibrary(authorsArr: any, fallbackTitulo?: stri
       const pathKey = aKey.indexOf('/') === 0 ? aKey : ('/authors/' + aKey);
       fetches.push((async () => {
         try {
-          const aRes = await fetch('https://openlibrary.org' + pathKey + '.json', { headers: { 'User-Agent': OL_UA } });
+          const aRes = await fetchTO('https://openlibrary.org' + pathKey + '.json', { headers: { 'User-Agent': OL_UA } });
           if (!aRes.ok) return '';
           const aJson: any = await aRes.json();
           return (aJson && (aJson.name || aJson.personal_name)) ? String(aJson.name || aJson.personal_name).trim() : '';
@@ -594,7 +983,7 @@ async function resolverAutoresOpenLibrary(authorsArr: any, fallbackTitulo?: stri
   if (fallbackTitulo) {
     try {
       const sUrl = 'https://openlibrary.org/search.json?title=' + encodeURIComponent(fallbackTitulo) + '&fields=author_name&limit=3';
-      const sRes = await fetch(sUrl, { headers: { 'User-Agent': OL_UA } });
+      const sRes = await fetchTO(sUrl, { headers: { 'User-Agent': OL_UA } });
       if (sRes.ok) {
         const sJson: any = await sRes.json();
         const docs = (sJson && sJson.docs) ? sJson.docs : [];
@@ -627,7 +1016,7 @@ export async function obtenerMetadataLibro(idOIsbn: string, _lang: Lang = 'es'):
     endpoint = 'https://openlibrary.org/works/' + encodeURIComponent(workClean) + '.json';
   }
 
-  const res = await fetch(endpoint, { headers: { 'User-Agent': OL_UA } });
+  const res = await fetchTO(endpoint, { headers: { 'User-Agent': OL_UA } });
   if (!res.ok) return null;
   const d: any = await res.json();
   if (!d) return null;
@@ -635,7 +1024,7 @@ export async function obtenerMetadataLibro(idOIsbn: string, _lang: Lang = 'es'):
   let workData: any = null;
   if (Array.isArray(d.works) && d.works.length > 0 && d.works[0].key) {
     try {
-      const wRes = await fetch('https://openlibrary.org' + d.works[0].key + '.json', { headers: { 'User-Agent': OL_UA } });
+      const wRes = await fetchTO('https://openlibrary.org' + d.works[0].key + '.json', { headers: { 'User-Agent': OL_UA } });
       if (wRes.ok) workData = await wRes.json();
     } catch { /* sin work data */ }
   }
@@ -696,7 +1085,7 @@ export async function obtenerMetadataManga(idStr: string, _lang: Lang = 'es'): P
     ? 'query ($id: Int) { Media(idMal: $id, type: MANGA) { id title { romaji english native } description(asHtml: false) chapters volumes status genres averageScore startDate { year month day } coverImage { extraLarge large } staff(perPage: 3) { edges { role node { name { full } } } } tags { name rank } } }'
     : 'query ($id: Int) { Media(id: $id, type: MANGA) { id title { romaji english native } description(asHtml: false) chapters volumes status genres averageScore startDate { year month day } coverImage { extraLarge large } staff(perPage: 3) { edges { role node { name { full } } } } tags { name rank } } }';
 
-  const res = await fetch('https://graphql.anilist.co', {
+  const res = await fetchTO('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: gql, variables: { id: numId } }),
@@ -746,11 +1135,383 @@ export async function obtenerMetadataManga(idStr: string, _lang: Lang = 'es'): P
   };
 }
 
+// Metadata de providers fallback — devuelven FlatMeta con id prefijado
+// ('rawg-123') y provider nativo para que flatMetaToRow guarde ambos.
+
+function stripHtml(s: unknown): string {
+  return decodificarHtml(s).replace(/\s+/g, ' ').trim();
+}
+
+async function obtenerMetadataRawg(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  if (!RAWG_KEY) return null;
+  const id = prefixedId.replace(/^rawg-/i, '');
+  const j: any = await getJson('https://api.rawg.io/api/games/' + encodeURIComponent(id) +
+    '?key=' + encodeURIComponent(RAWG_KEY), { signal: AbortSignal.timeout(8000) });
+  if (!j || !j.name) return null;
+  return {
+    id: 'rawg-' + j.id, provider: 'rawg', titulo: j.name,
+    subtitulo: 'RAWG' + (j.released ? ' • ' + String(j.released).slice(0, 4) : ''),
+    portada: j.background_image || '',
+    descripcion: stripHtml(j.description_raw || j.description) || undefined,
+    generos: (j.genres || []).map((g: any) => g.name).join(', ') || undefined,
+    fecha: j.released || undefined,
+    puntuacion: j.rating ? String(Math.round(j.rating)) + '/5' : undefined,
+  };
+}
+
+async function obtenerMetadataIgdb(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^igdb-/i, '');
+  const rows = await igdbGames('fields name,summary,first_release_date,cover.url,genres.name,platforms.name,aggregated_rating,total_rating_count; where id = ' + id + '; limit 1;');
+  const g = rows[0];
+  if (!g) return null;
+  return {
+    id: 'igdb-' + g.id, provider: 'igdb', titulo: g.name,
+    subtitulo: 'IGDB' + (g.first_release_date ? ' • ' + new Date(g.first_release_date * 1000).getFullYear() : ''),
+    portada: g.cover?.url ? 'https:' + g.cover.url.replace('t_thumb', 't_cover_big') : '',
+    descripcion: stripHtml(g.summary) || undefined,
+    generos: (g.genres || []).map((x: any) => x.name).join(', ') || undefined,
+    fecha: g.first_release_date ? new Date(g.first_release_date * 1000).toISOString().slice(0, 10) : undefined,
+    puntuacion: g.aggregated_rating ? String(Math.round(g.aggregated_rating * 10)) + '/100' : undefined,
+  };
+}
+
+async function obtenerMetadataOmdb(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  if (!OMDB_KEY) return null;
+  const id = prefixedId.replace(/^omdb-/i, '');
+  const j: any = await getJson('https://www.omdbapi.com/?apikey=' + encodeURIComponent(OMDB_KEY) +
+    '&i=' + encodeURIComponent(id) + '&plot=full', { signal: AbortSignal.timeout(8000) });
+  if (!j || j.Response === 'False' || !j.Title) return null;
+  const esSerie = j.Type === 'series';
+  return {
+    id: 'omdb-' + j.imdbID, provider: 'omdb', titulo: j.Title,
+    subtitulo: (esSerie ? ui('serie', 'es') : ui('pelicula', 'es')) + ' • ' + (j.Year || ''),
+    portada: j.Poster && j.Poster !== 'N/A' ? j.Poster : '',
+    tipo: esSerie ? 'Serie' : 'Película',
+    creador: j.Director && j.Director !== 'N/A' ? j.Director : undefined,
+    extension: j.Runtime && j.Runtime !== 'N/A' ? j.Runtime : undefined,
+    generos: j.Genre && j.Genre !== 'N/A' ? j.Genre : undefined,
+    puntuacion: j.imdbRating && j.imdbRating !== 'N/A' ? j.imdbRating + ' IMDb' : undefined,
+    descripcion: j.Plot && j.Plot !== 'N/A' ? j.Plot : undefined,
+    fecha: j.Released && j.Released !== 'N/A' ? j.Released : undefined,
+  };
+}
+
+async function obtenerMetadataTvmaze(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^tvmaze-/i, '');
+  const j: any = await getJson('https://api.tvmaze.com/shows/' + encodeURIComponent(id), { signal: AbortSignal.timeout(8000) });
+  if (!j || !j.name) return null;
+  return {
+    id: 'tvmaze-' + j.id, provider: 'tvmaze', titulo: j.name,
+    subtitulo: ui('serie', 'es') + (j.premiered ? ' • ' + String(j.premiered).slice(0, 4) : ''),
+    portada: j.image?.original || j.image?.medium || '',
+    tipo: 'Serie',
+    estadoEmision: j.status || undefined,
+    plataformas: [j.network?.name, j.webChannel?.name].filter(Boolean).join(', ') || undefined,
+    generos: (j.genres || []).join(', ') || undefined,
+    puntuacion: j.rating?.average ? String(j.rating.average) + '/10' : undefined,
+    descripcion: stripHtml(j.summary) || undefined,
+    fecha: j.premiered || undefined,
+  };
+}
+
+async function obtenerMetadataGoogleBook(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^googlebooks-/i, '');
+  const keyPart = GB_KEY ? '?key=' + encodeURIComponent(GB_KEY) : '';
+  const j: any = await getJson('https://www.googleapis.com/books/v1/volumes/' +
+    encodeURIComponent(id) + keyPart, { signal: AbortSignal.timeout(8000) });
+  const v = j && j.volumeInfo;
+  if (!v || !v.title) return null;
+  const isbn = (v.industryIdentifiers || []).find((x: any) => x.type === 'ISBN_13')?.identifier
+    || (v.industryIdentifiers || []).find((x: any) => x.type === 'ISBN_10')?.identifier;
+  return {
+    id: 'googlebooks-' + j.id, provider: 'googlebooks', titulo: v.title,
+    subtitulo: (v.authors || []).slice(0, 2).join(', '),
+    portada: v.imageLinks?.thumbnail?.replace('http://', 'https://') || '',
+    autor: (v.authors || []).join(', ') || undefined,
+    editorial: v.publisher || undefined,
+    isbn: isbn || undefined,
+    extension: v.pageCount ? String(v.pageCount) + ' pgs' : undefined,
+    generos: (v.categories || []).slice(0, 3).join(', ') || undefined,
+    descripcion: stripHtml(v.description) || undefined,
+    fecha: v.publishedDate || undefined,
+  };
+}
+
+async function obtenerMetadataJikan(prefixedId: string, _lang: Lang): Promise<FlatMeta | null> {
+  const id = prefixedId.replace(/^jikan-/i, '');
+  const j: any = await getJson('https://api.jikan.moe/v4/manga/' + encodeURIComponent(id),
+    { headers: { 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' } });
+  const d = j && j.data;
+  if (!d || !d.title) return null;
+  return {
+    id: 'jikan-' + d.mal_id, provider: 'jikan', titulo: d.title,
+    subtitulo: 'Manga • ' + (d.type || ''),
+    portada: d.images?.jpg?.image_url || d.images?.jpg?.small_image_url || '',
+    creador: (d.authors || []).map((a: any) => a.name).join(', ') || undefined,
+    estadoEmision: d.status || undefined,
+    extension: [d.volumes ? d.volumes + ' vols' : '', d.chapters ? d.chapters + ' caps' : ''].filter(Boolean).join(', ') || undefined,
+    capitulosTotales: d.chapters || undefined,
+    demografia: (d.demographics || [])[0]?.name || undefined,
+    generos: (d.genres || []).map((g: any) => g.name).join(', ') || undefined,
+    puntuacion: d.score ? String(d.score) + '/10' : undefined,
+    descripcion: stripHtml(d.synopsis) || undefined,
+    fecha: d.start_date || d.published?.from || undefined,
+  };
+}
+
 export async function obtenerMetadataDetallada(category: Category, id: string, lang: Lang = 'es'): Promise<FlatMeta | null> {
+  const prov = /^([a-z]+)-/i.exec(String(id))?.[1].toLowerCase() || '';
+  if (prov === 'rawg') return obtenerMetadataRawg(id, lang);
+  if (prov === 'igdb') return obtenerMetadataIgdb(id, lang);
+  if (prov === 'omdb') return obtenerMetadataOmdb(id, lang);
+  if (prov === 'tvmaze') return obtenerMetadataTvmaze(id, lang);
+  if (prov === 'googlebooks') return obtenerMetadataGoogleBook(id, lang);
+  if (prov === 'jikan') return obtenerMetadataJikan(id, lang);
   if (category === 'Juegos') return obtenerMetadataSteam(id, lang);
   if (category === 'Peliculas_Series') return obtenerMetadataTmdb(id, lang);
   if (category === 'Libros') return obtenerMetadataLibro(id, lang);
   if (category === 'Mangas') return obtenerMetadataManga(id, lang);
+  if (category === 'Coleccionables') return obtenerMetadataColeccionable(id, lang);
+  return null;
+}
+
+async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<FlatMeta | null> {
+  // Para coleccionables, el id puede ser 'rebrickable-123', 'scryfall-<uuid>',
+  // 'pokemontcg-base1-4', 'comicvine-123', 'discogs-123' o 'manual-xxx'.
+  // OJO: split en el PRIMER guion — scryfall usa UUIDs y pokemontcg ids con guion.
+  const sep = id.indexOf('-');
+  const provider = sep === -1 ? id : id.slice(0, sep);
+  const extId = sep === -1 ? '' : id.slice(sep + 1);
+  
+  if (provider === 'rebrickable') {
+    const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
+    if (!REBRICKABLE_KEY) return null;
+    const res = await fetchTO(`https://rebrickable.com/api/v3/lego/sets/${extId}/`, {
+      headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      id: `rebrickable-${extId}`,
+      titulo: data.name,
+      subtitulo: `LEGO · ${data.theme_name || ''}`,
+      portada: data.set_img_url,
+      year: data.year,
+      pieces: data.num_parts,
+      theme: data.theme_name
+    };
+  }
+  
+  if (provider === 'bgg' || provider === 'boardgamegeek') {
+    const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
+    if (!BGG_TOKEN) return null;
+    const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
+    });
+    if (!res.ok) return null;
+    const xml = await res.text();
+    const body = (xml.match(/<item\b[^>]*>([\s\S]*?)<\/item>/) || [])[1] || '';
+    if (!body) return null;
+    const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
+    const yearObj = body.match(/<yearpublished[^>]*value="([^"]*)"/);
+    if (!nameObj) return null;
+    return {
+      id: `bgg-${extId}`,
+      titulo: nameObj[1],
+      subtitulo: `BGG · boardgame`,
+      portada: null,
+      year: yearObj ? yearObj[1] : undefined
+    };
+  }
+
+  if (provider === 'scryfall') {
+    const res = await fetchTO(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`);
+    if (!res.ok) return null;
+    const c: any = await res.json();
+    return {
+      id: `scryfall-${extId}`,
+      titulo: c.name,
+      subtitulo: `Magic · ${c.set_name || c.set || ''}`,
+      portada: c.image_uris?.normal || null,
+      subtype: 'tcg',
+      year: c.released_at ? Number(String(c.released_at).slice(0, 4)) : undefined,
+      theme: c.set_name || c.set,
+      descripcion: c.oracle_text || c.flavor_text
+        || (c.card_faces || []).map((f: any) => f.oracle_text || f.flavor_text).filter(Boolean).join('\n//\n')
+        || undefined,
+      metadata: {
+        rarity: c.rarity,
+        colors: c.colors,
+        colorIdentity: c.color_identity,
+        collectorNumber: c.collector_number,
+        finishes: c.finishes,
+        lang: c.lang,
+        setCode: c.set,
+        scryfallUri: c.uri,
+        prices: c.prices
+      }
+    };
+  }
+
+  if (provider === 'pokemontcg') {
+    const res = await fetchTO(`https://api.pokemontcg.io/v2/cards/${encodeURIComponent(extId)}`);
+    if (!res.ok) return null;
+    const c: any = await res.json();
+    const d = c.data || c;
+    return {
+      id: `pokemontcg-${extId}`,
+      titulo: d.name,
+      subtitulo: `Pokémon TCG · ${d.set?.name || ''}`,
+      portada: d.images?.large || d.images?.small || null,
+      subtype: 'tcg',
+      year: d.set?.releaseDate ? Number(String(d.set.releaseDate).slice(0, 4)) : undefined,
+      theme: d.set?.name || d.setSeries,
+      descripcion: d.flavorText || undefined,
+      metadata: {
+        rarity: d.rarity,
+        hp: d.hp,
+        types: d.types,
+        supertype: d.supertype,
+        subtypes: d.subtypes,
+        number: d.number,
+        setCode: d.set?.id
+      }
+    };
+  }
+
+  if (provider === 'comicvine') {
+    const CV_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
+    if (!CV_KEY) return null;
+    const res = await fetchTO(`https://comicvine.gamespot.com/api/volume/${encodeURIComponent(extId)}/?api_key=${encodeURIComponent(CV_KEY)}&format=json&field_list=name,cover_image,start_year,deck`);
+    if (!res.ok) return null;
+    const r: any = (await res.json())?.results;
+    if (!r) return null;
+    return {
+      id: `comicvine-${extId}`,
+      titulo: r.name,
+      subtitulo: 'Comic Vine',
+      portada: r.cover_image?.super_url || null,
+      subtype: 'figura',
+      year: r.start_year ? Number(r.start_year) : undefined,
+      theme: r.deck ? String(r.deck).slice(0, 120) : undefined
+    };
+  }
+
+  if (provider === 'discogs') {
+    const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
+    const DISCOGS_SECRET = (Deno.env.get('DISCOGS_CONSUMER_SECRET') || '').trim();
+    if (!DISCOGS_KEY || !DISCOGS_SECRET) return null;
+
+    // OAuth 1.0a signature simple para Discogs
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const nonce = crypto.randomUUID();
+    const url = `https://api.discogs.com/releases/${encodeURIComponent(extId)}`;
+    const params = {
+      oauth_consumer_key: DISCOGS_KEY,
+      oauth_nonce: nonce,
+      oauth_signature_method: 'PLAINTEXT',
+      oauth_signature: `${DISCOGS_SECRET}&`,
+      oauth_timestamp: timestamp,
+      oauth_version: '1.0'
+    };
+    const authHeader = Object.entries(params)
+      .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
+      .join(', ');
+
+    const res = await fetchTO(url, {
+      headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
+    });
+    if (!res.ok) return null;
+    const r: any = await res.json();
+    // notes de Discogs: notas de coleccionista largas con markup [a=..]/[r=..]/[l=..].
+    // Van ÍNTEGRAS a metadata.notes (sección Datos de la ficha); description recibe
+    // una versión limpia y acotada para el modal.
+    const rawNotes = typeof r.notes === 'string' ? r.notes : '';
+    const cleanNotes = rawNotes
+      .replace(/\[a=([^\]]*)\]/g, '$1')
+      .replace(/\[\/?(?:b|i|u|s|url|img)[^\]]*\]/gi, '')
+      .replace(/\[(?:r|l|ly|da|release|master|label|artist|url)=[^\]]*\]/gi, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const descripcion = cleanNotes.length > 700
+      ? cleanNotes.slice(0, 700).replace(/\s+\S*$/, '') + '…'
+      : (cleanNotes || undefined);
+    return {
+      id: `discogs-${extId}`,
+      titulo: r.title,
+      subtitulo: 'Discogs',
+      portada: r.cover_image || r.images?.[0]?.uri || null,
+      subtype: 'vinilo',
+      year: r.year ? Number(r.year) : undefined,
+      theme: (r.genres || [])[0] || (r.styles || [])[0] || undefined,
+      descripcion,
+      metadata: {
+        notes: rawNotes || undefined,
+        genres: (r.genres || []).map((g: any) => (typeof g === 'string' ? g : g?.name)).filter(Boolean),
+        styles: (r.styles || []).map((s: any) => (typeof s === 'string' ? s : s?.name)).filter(Boolean),
+        labels: (r.labels || []).map((l: any) => l?.name).filter(Boolean),
+        identifiers: (r.identifiers || []).map((i: any) => ({ type: i.type, value: i.value })),
+        masterId: r.master_id,
+        tracklist: (r.tracklist || []).slice(0, 40).map((tr: any) => {
+          const artists = (tr.extraartists || tr.artists || []).map((a: any) => a.name).filter(Boolean).join(', ');
+          return `${tr.position}. ${tr.title}${artists ? ' — ' + artists : ''}${tr.duration ? ' (' + tr.duration + ')' : ''}`;
+        })
+      }
+    };
+  }
+  
+  if (provider === 'vendortools') {
+    const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
+    const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
+    if (!VT_KEY || !VT_SECRET) return null;
+    // extId formato: 'game:expansionSlug:cardSlug' (ej. 'funko-pop:funko-pop-art-series:spider-man-35').
+    // Vendor Tools no tiene GET /cards/{id}: el detalle es /{game}/expansions/{exp}/cards/{card}
+    const p1 = extId.indexOf(':');
+    const game = p1 === -1 ? 'funko-pop' : extId.slice(0, p1);
+    const rest = p1 === -1 ? '' : extId.slice(p1 + 1);
+    const p2 = rest.indexOf(':');
+    const expSlug = p2 === -1 ? '' : rest.slice(0, p2);
+    const cardSlug = p2 === -1 ? rest : rest.slice(p2 + 1);
+    const path = expSlug && expSlug !== '_'
+      ? `/${encodeURIComponent(game)}/expansions/${encodeURIComponent(expSlug)}/cards/${encodeURIComponent(cardSlug)}`
+      : `/${encodeURIComponent(game)}/cards?name=${encodeURIComponent(cardSlug.replace(/-/g, ' '))}`;
+    const res = await fetchTO(`https://api.vendortools.net/v1${path}`, {
+      headers: {
+        'X-Vendor-Tools-Key': VT_KEY,
+        'X-Vendor-Tools-Secret': VT_SECRET,
+        'Accept': 'application/json'
+      }
+    });
+    if (!res.ok) return null;
+    const body: any = await res.json();
+    const r: any = body?.data?.items?.[0] || body?.data;
+    if (!r || !r.name) return null;
+    const subtypeMap: Record<string, string> = {
+      'funko-pop': 'funko', 'pokemon': 'tcg', 'lego': 'lego', 'comic-books': 'figura'
+    };
+    const labelMap: Record<string, string> = {
+      'funko-pop': 'Funko Pop', 'pokemon': 'Pokémon TCG', 'lego': 'LEGO', 'comic-books': 'Comic'
+    };
+    return {
+      id: `vendortools-${extId}`,
+      titulo: r.name,
+      subtitulo: `${labelMap[game] || game} · ${r.attributes?.genre || r.expansion?.name || ''}`,
+      portada: r.imageUrl || null,
+      subtype: subtypeMap[game] || 'figura',
+      year: r.expansion?.releaseDate ? Number(String(r.expansion.releaseDate).slice(0, 4)) : undefined,
+      theme: r.expansion?.name,
+      descripcion: r.attributes?.flavor_text || undefined,
+      metadata: {
+        game,
+        slug: r.slug,
+        collectorNumber: r.collectorNumber,
+        rarity: r.rarity,
+        attributes: r.attributes,
+        expansion: r.expansion
+      }
+    };
+  }
+
+  // Manual: no hay metadata externa
   return null;
 }
 
@@ -762,6 +1523,7 @@ export async function obtenerMetadataDetallada(category: Category, id: string, l
 
 const PROVIDER: Record<Category, string> = {
   Juegos: 'steam', Peliculas_Series: 'tmdb', Libros: 'openlibrary', Mangas: 'anilist',
+  Coleccionables: 'manual', // se sobrescribe según el provider real del item
 };
 
 function csvToArray(v: unknown): string[] | undefined {
@@ -797,8 +1559,8 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
   cover_url: string | null; trailer_url: string | null; metadata: Record<string, unknown>;
 } {
   let externalId = String(meta.id || '');
-  if (category === 'Libros') externalId = externalId.replace(/^OL/i, '');
   if (category === 'Mangas') externalId = externalId.replace(/^al-/i, '');
+  // Coleccionables: mantener prefijo provider- en external_id para identificar origen
 
   const m: Record<string, unknown> = {};
   const set = (k: string, v: unknown) => { if (v !== undefined && v !== null && v !== '') m[k] = v; };
@@ -863,6 +1625,20 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     set('description', strOrUndef(meta.descripcion));
     const rel = parseIsoOrRaw(meta.fecha);
     set('release_date', rel.iso); set('release_date_raw', rel.raw);
+  } else if (category === 'Coleccionables') {
+    set('subtype', strOrUndef(meta.subtype));
+    set('year', numOrUndef(meta.year));
+    set('pieces', numOrUndef(meta.pieces));
+    set('theme', strOrUndef(meta.theme));
+    set('description', strOrUndef(meta.descripcion));
+    // providers que devuelven bloque metadata propio (Vendor Tools:
+    // slug/collectorNumber/rarity/attributes/expansion) — se fusiona tal cual
+    const extra = meta.metadata;
+    if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+      for (const [k, v] of Object.entries(extra as Record<string, unknown>)) {
+        if (v !== undefined && v !== null && v !== '') m[k] = v;
+      }
+    }
   }
 
   // metadata.i18n: subconjunto localizado por idioma (sin recursión: sin i18nPair)
@@ -884,8 +1660,9 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     if (Object.keys(i18nObj).length) m.i18n = i18nObj;
   }
 
+  const metaProvider = strOrUndef(meta.provider);
   return {
-    provider: PROVIDER[category],
+    provider: metaProvider || (category === 'Coleccionables' ? externalId.split('-')[0] : PROVIDER[category]),
     external_id: externalId,
     title: String(meta.titulo || 'Sin título'),
     cover_url: strOrUndef(meta.portada) || null,
