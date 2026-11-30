@@ -1825,6 +1825,7 @@
     .bk-desc { font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
     .bk-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .bk-btn { flex: 1; min-width: 140px; }
+    #confirm-msg { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
     .bk-file { display: none; }
     .bk-panel { display: none; margin-top: 10px; }
     .bk-info { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
@@ -1836,6 +1837,7 @@
     .bk-res-danger { color: var(--danger-text); }
     /* ---- Notificaciones (perfil) ---- */
     .nt-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+    label.nt-row { cursor: pointer; }
     .nt-row:first-of-type { border-top: none; }
     .nt-check { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 2px 0 0; flex: none; border-radius: 5px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--ink) 25%, transparent); cursor: pointer; position: relative; transition: background var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out); }
     .nt-check:checked { background: var(--accent); border-color: var(--accent); }
@@ -1844,8 +1846,10 @@
     .nt-check:disabled { opacity: 0.45; cursor: not-allowed; }
     .nt-row:has(.nt-check:hover:not(:disabled)) .nt-name { color: var(--accent); transition: color var(--t-fast) var(--ease-out); }
     .nt-body { flex: 1; min-width: 0; }
-    .nt-name { font-size: 12px; font-weight: 700; color: var(--bright); }
-    .nt-hint { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .nt-body.nt-full { width: 100%; }
+    .nt-row .na-in { margin-top: 6px; }
+    .nt-name { display: block; font-size: 12px; font-weight: 700; color: var(--bright); }
+    .nt-hint { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
     /* ---- Retos anuales ---- */
     .ch-card { margin: 10px 0 0; padding: 14px 18px; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--mods) 10%, transparent)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
     .ch-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

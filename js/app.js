@@ -3022,6 +3022,7 @@
     function nexusConfirm(opts) {
       opts = opts || {};
       return new Promise(function(resolve) {
+        if (_confirmResolve) { var prev = _confirmResolve; _confirmResolve = null; prev(false); }
         _confirmResolve = resolve;
         var m = document.getElementById('modal-confirm');
         if (!m) { resolve(!!opts.defaultYes); return; }
@@ -3029,7 +3030,7 @@
         document.getElementById('confirm-msg').textContent = opts.message || '';
         var yes = document.getElementById('confirm-yes');
         yes.textContent = opts.confirmText || t('confirm.yes');
-        yes.className = 'btn bk-btn' + (opts.danger ? ' btn-danger' : '');
+        yes.className = 'pf-btn bk-btn ' + (opts.danger ? 'pf-btn-danger' : 'pf-btn-save');
         m.style.display = 'flex';
         requestAnimationFrame(function() { requestAnimationFrame(function() { m.style.opacity = '1'; }); });
         history.pushState(null, '', window.location.href);
@@ -3200,8 +3201,8 @@
         '</label>';
       }).join('') +
       '<div class="bk-btns" style="margin-top:10px;">' +
-        '<button type="button" class="btn bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
-        '<button type="button" class="btn bk-btn" data-act="nexusChallengesCancel" style="background:transparent;color:var(--muted);border:1px solid var(--border);">' + escaparHTML(t('ch.cancel')) + '</button>' +
+        '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
+        '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
       '</div>';
       body.style.display = 'none';
       editor.style.display = 'block';

@@ -333,40 +333,40 @@
           <div>
             <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
             <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
-            <div class="nt-row">
+            <label class="nt-row">
               <input type="checkbox" id="nt-releases" class="nt-check" checked>
-              <div class="nt-body">
-                <div class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</div>
-                <div class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</div>
-              </div>
-            </div>
-            <div class="nt-row">
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</span>
+                <span class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</span>
+              </span>
+            </label>
+            <label class="nt-row">
               <input type="checkbox" id="nt-reminders" class="nt-check" checked>
-              <div class="nt-body">
-                <div class="nt-name" data-i18n="nt.reminders">Recordatorios</div>
-                <div class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</div>
-              </div>
-            </div>
-            <div class="nt-row">
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.reminders">Recordatorios</span>
+                <span class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</span>
+              </span>
+            </label>
+            <label class="nt-row">
               <input type="checkbox" id="nt-partner" class="nt-check" checked>
-              <div class="nt-body">
-                <div class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</div>
-                <div class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</div>
-              </div>
-            </div>
-            <div class="nt-row">
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</span>
+                <span class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</span>
+              </span>
+            </label>
+            <label class="nt-row">
               <input type="checkbox" id="nt-push" class="nt-check">
-              <div class="nt-body">
-                <div class="nt-name" data-i18n="nt.push">Notificaciones del navegador</div>
-                <div class="nt-hint" id="nt-push-hint" data-i18n="nt.pushhint">Avisos push en este dispositivo. Requiere permiso del navegador y service worker.</div>
-              </div>
-            </div>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.push">Notificaciones del navegador</span>
+                <span class="nt-hint" id="nt-push-hint" data-i18n="nt.pushhint">Avisos push en este dispositivo. Requiere permiso del navegador y service worker.</span>
+              </span>
+            </label>
             <div class="nt-row">
-              <div class="nt-body" style="width:100%;">
-                <div class="nt-name" data-i18n="nt.discord">Webhook de Discord</div>
-                <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph" style="margin-top:6px;">
-                <div class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</div>
-              </div>
+              <span class="nt-body nt-full">
+                <span class="nt-name" data-i18n="nt.discord">Webhook de Discord</span>
+                <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph">
+                <span class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</span>
+              </span>
             </div>
           </div>
           <div class="pf-sep"></div>
@@ -576,10 +576,10 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:380px;">
       <button class="modal-close" data-act="cerrarConfirmModal"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title" id="confirm-title"></h2>
-      <p id="confirm-msg" style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5;"></p>
+      <p id="confirm-msg"></p>
       <div class="bk-btns">
-        <button type="button" class="btn bk-btn" id="confirm-yes" data-act="confirmAccept"></button>
-        <button type="button" class="btn bk-btn" data-act="cerrarConfirmModal" style="background:transparent;color:var(--muted);border:1px solid var(--border);" data-i18n="confirm.cancel">Cancelar</button>
+        <button type="button" class="pf-btn pf-btn-save bk-btn" id="confirm-yes" data-act="confirmAccept"></button>
+        <button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="cerrarConfirmModal" data-i18n="confirm.cancel">Cancelar</button>
       </div>
     </div>
   </div>
