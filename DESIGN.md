@@ -253,12 +253,41 @@ Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEM
 - Respetar `prefers-reduced-motion` para transiciones
 - Usar `var(--t-micro)` para transiciones muy rápidas
 
+## Chips, badges y filas de timeline
+
+### Chips tipo pill (.cal-chip)
+
+- Filtros seleccionables: `padding 6px 11px`, `border-radius 20px`, `font-size 11px`, `font-weight 700`
+- Hover: borde `color-mix` accent; activo: `background: var(--accent)`, `color: var(--bg)`
+- SIEMPRE con `data-act` + `data-args='["valor"]'` — nunca `onclick`
+
+### Badges de fuente (.cal-badge-*)
+
+- Colores de marca de providers como tokens semánticos de datos: `--set-magic`, `--set-pokemon`, `--set-pokemon-text`
+- Patrón: `background: color-mix(in srgb, var(--set-x) N%, transparent)` + `border` + `color` del token
+
+### Filas de timeline (.cal-row/.cal-list/.cal-month)
+
+- `.cal-row`: fila item `border 1px var(--border)` + `background: color-mix(in srgb, var(--ink) 30%, transparent)`, `border-radius 10px`, thumb 40x40
+- `.cal-month`: header de grupo `font-size 11px`, `letter-spacing .06em`, uppercase, `color: var(--muted)`
+- `.cal-title`: ellipsis (`nowrap` + `overflow hidden` + `text-overflow`), `min-width:0` en `.cal-info`
+
+### Secciones de formulario en perfil (.bk-*)
+
+- Texto auxiliar `.bk-desc` (11px muted), fila de botones `.bk-btns` + `.bk-btn` (`flex:1; min-width:140px`)
+- Resultados `.bk-res`/`.bk-res-danger`, errores `.bk-err`, avisos `.bk-warn` (danger-text), select `.bk-sel` (13px)
+- HTML estático sin inline styles — todo va a clases
+
+## Eventos — delegación única (norma)
+
+PROHIBIDO `onclick=`/`onchange=`/`oninput=` inline. Todo va por `data-act`/`data-args` (click), `data-input`/`data-change`/`data-focus`/`data-keydown`. El dispatcher global en `document` es el único punto de entrada.
+
 ## Ejemplos de Uso
 
 ### Nuevo Botón Circular
 
 ```html
-<button class="btn-circle" onclick="accion()" title="Acción">
+<button class="btn-circle" data-act="miAccion" title="Acción" data-i18n-title="key">
   <svg class="ico"><use href="#i-icono"/></svg>
 </button>
 ```
@@ -266,7 +295,7 @@ Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEM
 ### Nuevo Input en Modal
 
 ```html
-<input type="text" class="modal-input" placeholder="Texto...">
+<input type="text" class="modal-input" data-i18n-ph="key.placeholder" placeholder="Texto...">
 ```
 
 ### Nuevo Custom-Select en Modal
@@ -284,19 +313,19 @@ nexusCustomSelectWrap(document.getElementById('select-container'), {
 ### Nuevo Toggle Button
 
 ```html
-<button id="btn-toggle" class="btn btn-trailer" onclick="toggle()">
-  <svg class="ico ico-sm"><use href="#i-icono"/></svg> <span>Texto</span>
+<button id="btn-toggle" class="btn btn-trailer" data-act="toggleMiCosa">
+  <svg class="ico ico-sm"><use href="#i-icono"/></svg> <span data-i18n="key.label">Texto</span>
 </button>
 ```
 
 ```javascript
-function toggle() {
+function toggleMiCosa() {
   var btn = document.getElementById('btn-toggle');
   var span = btn.querySelector('span');
   var svg = btn.querySelector('.ico use');
   // Manipular DOM sin innerHTML
   svg.setAttribute('href', '#i-otro');
-  span.textContent = t('key');
+  span.textContent = t('key.otro');
 }
 ```
 
@@ -308,3 +337,5 @@ function toggle() {
 - Scrollbar: cubierto por regla global del proyecto
 - Botones circulares: siempre display:inline-flex para centrar iconos
 - Inputs: height fija + padding horizontal (padding vertical 0)
+- Eventos: PROHIBIDO handlers inline (`onclick=` etc.) — siempre `data-act`/`data-args` + delegación
+- HTML estático: sin inline `style=` — extraer a clases del sistema

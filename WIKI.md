@@ -1,8 +1,10 @@
-# 📚 NexusLib Technical Wiki
+# NexusLib Technical Wiki
+
+> **NOTA — documento histórico (v1, era Google Apps Script/Sheets).** La arquitectura actual es **Supabase** (Postgres + Auth + Edge Functions) — ver `README.md` §System Architecture, `HANDOFF.md` y `MAPA.md` para el estado real. Este wiki se conserva como referencia del backend legacy (`AppScript/WebAPP.legacy.gs`, congelado).
 
 **Comprehensive Architecture, API Specification, and Development Guide**
 
-This document is the technical and architectural reference manual for **NexusLib**, detailing the end-to-end design, the client-server communication protocol, external service integrations,
+This document is the technical and architectural reference manual for **NexusLib** (v1), detailing the end-to-end design, the client-server communication protocol, external service integrations,
 failure-recovery strategies, and mobile optimization patterns.
 
 ---

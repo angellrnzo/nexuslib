@@ -3,7 +3,7 @@
 Checklist E2E para la ronda de testeo previo al deploy `beta` → `main`.
 Marcar cada punto: `[x]` pasa / `[!]` falla (anotar en notas) / `[-]` no aplica.
 
-**Entorno de prueba:** preview local (`http://127.0.0.1:8080/index.html`) o `/dev` de Pages apuntando a `beta`. Modo Nexus (Supabase) — `NEXUS_MODE=true`.
+**Entorno de prueba:** `http://localhost:8960/?env=standby` (standby = espejo de prod; `?env=prod` para producción, `?env=` solo funciona en localhost). Servir con `python -m http.server 8960`. Modo Nexus (Supabase) siempre activo.
 
 **Preparación:**
 
@@ -27,7 +27,7 @@ Marcar cada punto: `[x]` pasa / `[!]` falla (anotar en notas) / `[-]` no aplica.
 
 ## 2. Biblioteca — CRUD por categoría
 
-Repetir para **Juegos, Películas/Series, Libros, Mangas**:
+Repetir para **Juegos, Películas/Series, Libros, Mangas, Coleccionables**:
 
 - [ ] Grid carga items de `get_items_merged` sin errores de consola
 - [ ] **Buscar**: filtra por título/dev/género/tag según placeholder de la categoría
@@ -38,7 +38,6 @@ Repetir para **Juegos, Películas/Series, Libros, Mangas**:
 - [ ] **Papelera**: mover a papelera, listar, restaurar, eliminar definitivo
 - [ ] Papelera vacía muestra empty-state con botón Reintentar
 - [ ] Scroll infinito / "cargar más" si aplica — no repite items ni se queda colgado
-- [ ] Coleccionables: muestra "próximamente", no rompe el grid
 
 ## 3. Tracking por persona
 
@@ -146,10 +145,50 @@ Repetir para **Juegos, Películas/Series, Libros, Mangas**:
 ## 10. Edge Functions y datos
 
 - [ ] `catalog-search` / `catalog-add` / `item-refresh`: búsqueda, alta y refresh OK
+- [ ] `collectibles-search`: búsqueda por provider (VT/Discogs/Rebrickable/BGG), resultados con `provider`/`external_id` canónicos
+- [ ] `releases-calendar`: devuelve sets con `source` (magic/pokemon), refresh lazy >24h sin cron
+- [ ] `export_library_backup` / `import_library_backup`: export JSON completo, dry-run merge/replace con contadores, restore real idempotente, archivo inválido rechazado
+- [ ] `bulk_import_library_items`: import CSV/JSON por categoría con feedback de progreso
 - [ ] `steam-updates` / `steam-reviews` / `book-editions` / `health`: 200 con auth, datos correctos
 - [ ] Functions con `lang` param (post-deploy): metadata en EN cuando UI en inglés
-- [ ] RPCs: `get_items_merged` (sufijos dinámicos, `visible`, `privado`), links, shares, tracking upsert
+- [ ] RPCs: `get_items_merged` (sufijos dinámicos, `visible`, `privado`, `provider`/`meta` en Coleccionables), links, shares, tracking upsert
 - [ ] RLS: otro usuario no puede leer/escribir tracking ajeno
+
+## 10.1 Coleccionables (detalle)
+
+- [ ] Búsqueda devuelve resultados multi-provider con portadas (Deezer fallback en Discogs)
+- [ ] Alta por texto crea item con provider correcto (no cae a manual basura si hay API)
+- [ ] **Ficha técnica**: Scryfall (rareza/colores/precios/finishes), Discogs (tracklist+barcode, notas en sección propia NO en descripción), VT (HP/ataques/flavor), manual (campos completos)
+- [ ] Descripción del modal corta y limpia; notas largas del provider en la ficha
+- [ ] **Manual**: modal con 15 campos, custom-selects, guardado persiste metadata completa (`manual-full:` NO se trunca)
+- [ ] Ownership/condition/value guardan en `user_media_tracking`
+- [ ] Ficha EN: etiquetas traducidas (sin claves crudas `juego_mesa` etc.)
+
+## 10.2 Social 5D (toques + inbox)
+
+- [ ] Toque en item llega al inbox del vinculado (FAB badge cuenta)
+- [ ] Inbox pestañas Actividad/Vínculos; item/toque muestra quién + acción + nota
+- [ ] Dots de no-leído; marcar leído persiste
+- [ ] Bottom-sheet en móvil; pushState con atrás de Android
+- [ ] Aislamiento: usuario sin vínculos no ve nada ajeno
+
+## 10.3 Calendario de lanzamientos
+
+- [ ] Menú hamburguesa → "Próximos lanzamientos" abre modal
+- [ ] Items propios con fecha futura aparecen agrupados por mes, en TODAS las categorías
+- [ ] Chips filtran por categoría + "TCG sets" (lazy, primera vez tarda por fetch)
+- [ ] Click en item cierra calendario, cambia de categoría y abre la ficha
+- [ ] Items en wishlist muestran badge "En lista de deseados"
+- [ ] Cierra con X, Escape y backdrop; sin errores de consola
+
+## 10.4 Backup de biblioteca
+
+- [ ] Perfil → "Copia de seguridad" → Descargar copia genera JSON `{version, exported_at, entries[]}`
+- [ ] Elegir archivo muestra preview (versión, fecha, nº entries) + selector merge/replace
+- [ ] "Vista previa" (dry-run) muestra contadores sin tocar la DB
+- [ ] Replace muestra aviso rojo + doble confirmación
+- [ ] Restore real merge es idempotente (re-importar el mismo archivo no duplica)
+- [ ] Archivo corrupto/no-JSON → error visible, no crash
 
 ## 11. Regresión y bugs conocidos a vigilar
 

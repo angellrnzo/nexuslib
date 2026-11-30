@@ -21,6 +21,18 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 | `812d135` | bajo | `.stat-detail-line` sin `overflow-wrap` → overflow con títulos largos | idem | `overflow-wrap:anywhere` |
 | fix `:root` | **crítico** | vars auto-referenciadas en `:root` tras sweep de tokens (--text: var(--text)) -> TODO el texto invisible | reporte visual usuario | valores literales restaurados en `:root` |
 | `1e27dc5` | **crítico** | Policy `links_owner for all` → lado invitado podía UPDATE/DELETE la fila del owner: auto-aceptar vínculos, exponer `visibility`/tracking ajeno | auditoría RLS cruzada | `07_links_rls_fix.sql` aplicada a prod; editor 'in' read-only |
+| `d9e5d89` | **alto** | `manual-full:{json}` truncado a 300 chars en `external_id` → `JSON.parse` fallaba → **guardado manual de coleccionables nunca funcionó** | test E2E en vivo | cap 20KB solo para prefijo `manual-full:` + validación `meta.title` |
+| `d9e5d89` | **alto** | catalog-add llamaba `collectibles-search` con service_role → `requireUser` 401 → todo alta por texto caía a item manual basura | auditoría edge functions | reenvía JWT del usuario |
+| `d9e5d89` | medio | Providers emitían `external_id` sin formato canónico (VT/BGG) → fetcher resolvía OTRO item silenciosamente; alias `bgg`/`boardgamegeek` duplicaban `media_items` | auditoría providers | ids canónicos + alias unificado |
+| `d9e5d89` | medio | TTL-refresh: Coleccionables ocupaban batch sin refrescar (inanición) + `toApiId` corrompía ids `googlebooks-`/`jikan-`; 27 fetches sin timeout | auditoría edge functions | categoría en batch + fix toApiId + `AbortSignal.timeout(15s)` |
+| `8dd78ef` | medio | Todo el texto del provider caía en `description`: notas Discogs 4789 chars con markup inundaban el modal; Scryfall double-faced con `oracle_text` en `card_faces[]` → descripción vacía | revisión visual usuario | description corta limpia + notas íntegras en ficha + card_faces |
+| `d9e5d89` | bajo | `parseCSV` split naïve rompía campos con comas entrecomilladas | auditoría frontend | parser con comillas |
+| `d9e5d89` | bajo | `nexusRun._exec` tragaba `{success:false}` resuelto → guardados fallaban en silencio sin toast | test E2E | `{success:false}` tratado como rechazo |
+| `d9e5d89` | bajo | `VINCULOS_CATS` sin Coleccionables → no se podía compartir la categoría | auditoría matriz visibilidad | añadida (jsonb genérico) |
+| `bc8da11` | bajo | ~15 literales `rgba()` restantes + modales Import/Manual con strings hardcodeados ES | auditoría i18n+deuda | tokens `color-mix`/`--panel-deep` + ~70 claves ES/EN |
+| `181a471` | bajo | `data-args` generado con `JSON.stringify()+ '\>'` producía HTML malformado → chips del calendario no filtraban | test E2E | cierre de atributo corregido |
+| sesión 11-29 | **crítico** | Cache `media_lib_v24_*` servía items sin `provider`/`meta` tras migración 14 → ficha técnica vacía pese a RPC correcto | test E2E | `CACHE_VERSION` → v25 (invalida caches viejas) |
+| sesión 11-30 | alto | **Prod sin migraciones 11/12/13** — `export_library_backup` falla (`column t.ownership_status does not exist`); funciones 14/15 aplicadas sobre schema incompleto | verificación directa prod | orden de deploy documentado en HANDOFF (aplicar 11-13 antes del merge) |
 
 ## Patrones que ya nos mordieron (lecciones)
 
@@ -41,6 +53,19 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
   almacenamiento ANTES de comparar (`isbn:`/`mal-`/`OL`/`al-` prefixes).
 - **Datos de privacidad en agregados**: cualquier `stats{}`/`match`/lista que
   itere items debe filtrar `visible{Sufijo} === false`.
+- **Payloads grandes por columnas con cap**: `external_id`/`metadata` con
+  `varchar(300)` truncan JSON serializado en silencio — verificar el cap del
+  schema antes de meter blobs (bug `manual-full:`).
+- **Service role vs requireUser**: una edge function que escribe con service
+  role NO puede ser llamada "como" por otra con el JWT del usuario — pasar el
+  token del usuario, no la service key, cuando el callee exige `requireUser`.
+- **Caché local versionada**: todo cambio de shape en items devueltos por RPC
+  exige bump de `CACHE_VERSION` — el localStorage viejo enmascara el fix.
+- **Atributos HTML generados en JS**: `data-args='` + `JSON.stringify` + cierre
+  manual de comilla rompe el atributo — usar template con comilla explícita.
+- **Esquema prod ≠ standby**: verificar SIEMPRE las migraciones aplicadas en
+  ambos proyectos antes de promover — una función puede existir y fallar por
+  columnas ausentes (verificación: `information_schema` + llamada real).
 
 ## Checklist de auditoría futura
 
