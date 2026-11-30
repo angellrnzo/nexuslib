@@ -3161,8 +3161,9 @@
     function nexusChallengesRow(cat, done, goal) {
       var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
       var ok = goal > 0 && done >= goal;
+      var cfg = CAT_CONFIG[cat] || {};
       return '<div class="ch-row">' +
-        '<span class="ch-cat">' + escaparHTML(catText(cat, 'label')) + '</span>' +
+        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(cat, 'label')) + '</span></span>' +
         '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%"></span></span>' +
         '<span class="ch-num">' + done + '/' + goal + '</span>' +
       '</div>';
@@ -3179,6 +3180,24 @@
         var editor = document.getElementById('ch-editor');
         if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        var yr = document.getElementById('ch-year');
+        if (yr) yr.textContent = _chYear;
+        var tot = document.getElementById('ch-total');
+        if (tot) {
+          var td = 0, tg = 0;
+          active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
+          tot.textContent = tg > 0 ? td + '/' + tg : '';
+        }
+        if (!card._chBound) {
+          card._chBound = true;
+          try {
+            if (localStorage.getItem('nexus_ch_open') === '0') card.removeAttribute('open');
+            else card.setAttribute('open', '');
+          } catch (e) {}
+          card.addEventListener('toggle', function() {
+            try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
+          });
+        }
         if (!active.length) {
           body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', _chYear)) + '</div>';
           return;
