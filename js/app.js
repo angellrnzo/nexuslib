@@ -396,6 +396,8 @@
         'nt.pushdenied': 'Permiso denegado — actívalo en los ajustes del navegador.',
         'nt.pushok': 'Notificaciones push activadas',
         'nt.pushfail': 'No se pudo activar. Inténtalo de nuevo.',
+        'ch.title': 'Retos anuales', 'ch.edit': 'Editar metas', 'ch.save': 'Guardar', 'ch.cancel': 'Cancelar',
+        'ch.nogoal': 'Aún no tienes metas para {year}. Pulsa "Editar metas" para definir cuántos items quieres completar por categoría.',
         'mods.nameph': 'Nombre del mod', 'mods.verph': 'Versión del juego (ej. v1.7.9b)', 'mods.urlph': 'URL del mod',
         'mods.notesph': 'Notas (load order, dependencias...)', 'mods.save': 'Guardar mod', 'mods.noversion': 'Sin versión',
         'mods.noname': 'Ponle nombre al mod.', 'btn.cerrar': 'Cerrar', 'btn.guardar': 'Guardar',
@@ -616,6 +618,8 @@
         'nt.pushdenied': 'Permission denied — enable it in browser settings.',
         'nt.pushok': 'Push notifications enabled',
         'nt.pushfail': 'Could not enable. Try again.',
+        'ch.title': 'Annual challenges', 'ch.edit': 'Edit goals', 'ch.save': 'Save', 'ch.cancel': 'Cancel',
+        'ch.nogoal': 'No goals set for {year} yet. Tap "Edit goals" to define how many items you want to complete per category.',
         'mods.nameph': 'Mod name', 'mods.verph': 'Game version (e.g. v1.7.9b)', 'mods.urlph': 'Mod URL',
         'mods.notesph': 'Notes (load order, dependencies...)', 'mods.save': 'Save mod', 'mods.noversion': 'No version',
         'mods.noname': 'Name the mod.', 'btn.cerrar': 'Close', 'btn.guardar': 'Save',
@@ -3080,10 +3084,124 @@
       } catch (e) { card.innerHTML = ''; }
     }
 
+    // ---- Retos anuales ----
+    var CH_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+    var _chYear = new Date().getFullYear();
+
+    async function nexusChallengesCounts() {
+      // completados en el año en curso, por categoria (tracking propio)
+      var sb = await nexusSb();
+      var yearStart = _chYear + '-01-01T00:00:00Z';
+      var r = await sb.from('user_media_tracking')
+        .select('media_item_id')
+        .eq('profile_id', _nexusUser.id)
+        .eq('status', 'completed')
+        .gte('updated_at', yearStart);
+      if (r.error || !r.data || !r.data.length) return {};
+      var ids = [...new Set(r.data.map(function(x) { return x.media_item_id; }))];
+      var counts = {};
+      // por lotes de 200 por si la biblioteca crece
+      for (var i = 0; i < ids.length; i += 200) {
+        var m = await sb.from('media_items').select('id,category').in('id', ids.slice(i, i + 200));
+        (m.data || []).forEach(function(x) { counts[x.category] = (counts[x.category] || 0) + 1; });
+      }
+      return counts;
+    }
+
+    function nexusChallengesGoals() {
+      var p = _nexusProfile || {};
+      var ch = (p.preferences && p.preferences.challenges) || {};
+      return ch[_chYear] || {};
+    }
+
+    function nexusChallengesRow(cat, done, goal) {
+      var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
+      var ok = goal > 0 && done >= goal;
+      return '<div class="ch-row">' +
+        '<span class="ch-cat">' + escaparHTML(catText(cat, 'label')) + '</span>' +
+        '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%"></span></span>' +
+        '<span class="ch-num">' + done + '/' + goal + '</span>' +
+      '</div>';
+    }
+
+    async function nexusRenderChallenges() {
+      var card = document.getElementById('ch-card');
+      if (!card || !NEXUS_MODE) return;
+      try {
+        await nexusEnsureProfile();
+        var goals = nexusChallengesGoals();
+        var counts = await nexusChallengesCounts();
+        var body = document.getElementById('ch-body');
+        var editor = document.getElementById('ch-editor');
+        if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
+        var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        if (!active.length) {
+          body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', _chYear)) + '</div>';
+          return;
+        }
+        body.innerHTML = active.map(function(c) {
+          return nexusChallengesRow(c, counts[c] || 0, goals[c]);
+        }).join('');
+      } catch (e) { /* silencioso: los retos no bloquean stats */ }
+    }
+
+    function nexusChallengesEdit() {
+      var body = document.getElementById('ch-body');
+      var editor = document.getElementById('ch-editor');
+      if (!body || !editor) return;
+      var goals = nexusChallengesGoals();
+      editor.innerHTML = CH_CATS.map(function(c) {
+        return '<label class="ch-editrow">' +
+          '<span>' + escaparHTML(catText(c, 'label')) + '</span>' +
+          '<input type="number" min="0" max="999" class="na-in ch-input" data-chcat="' + c + '" value="' + (goals[c] || '') + '" placeholder="0">' +
+        '</label>';
+      }).join('') +
+      '<div class="bk-btns" style="margin-top:10px;">' +
+        '<button type="button" class="btn bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
+        '<button type="button" class="btn bk-btn" data-act="nexusChallengesCancel" style="background:transparent;color:var(--muted);border:1px solid var(--border);">' + escaparHTML(t('ch.cancel')) + '</button>' +
+      '</div>';
+      body.style.display = 'none';
+      editor.style.display = 'block';
+    }
+
+    async function nexusChallengesSave() {
+      var editor = document.getElementById('ch-editor');
+      if (!editor) return;
+      var goals = {};
+      editor.querySelectorAll('.ch-input').forEach(function(inp) {
+        var v = parseInt(inp.value, 10);
+        if (v > 0) goals[inp.dataset.chcat] = v;
+      });
+      try {
+        var sb = await nexusSb();
+        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {});
+        var ch = Object.assign({}, prefs.challenges || {});
+        if (Object.keys(goals).length) ch[_chYear] = goals; else delete ch[_chYear];
+        prefs.challenges = ch;
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', _nexusUser.id);
+        if (r.error) throw new Error(r.error.message);
+        _nexusProfile.preferences = prefs;
+        showToast && showToast(t('toast.profile'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+        return;
+      }
+      nexusChallengesCancel();
+      nexusRenderChallenges();
+    }
+
+    function nexusChallengesCancel() {
+      var body = document.getElementById('ch-body');
+      var editor = document.getElementById('ch-editor');
+      if (body) body.style.display = '';
+      if (editor) { editor.style.display = 'none'; editor.innerHTML = ''; }
+    }
+
     function renderizarEstadisticas() {
       var container = document.getElementById('stats-cards-container');
       nexusRenderStatsProfButtons();
       nexusRenderProfileHeader();
+      nexusRenderChallenges();
       var pers = (_personas || []).slice();
       if (currentStatsProfile !== 'ambos' && !pers.some(function(p) { return p.key === currentStatsProfile; })) {
         currentStatsProfile = 'ambos';
