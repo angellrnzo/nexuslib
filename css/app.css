@@ -933,7 +933,7 @@
     .stat-bar-fill-talmai { height: 100%; background: var(--talmai-color); transition: width var(--t-slow) var(--ease-out); }
 
     /* MODALES GENERALES */
-    #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario {
+    #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: color-mix(in srgb, var(--bg) 88%, transparent); z-index: var(--layer-modal);
       overscroll-behavior: contain; touch-action: none;
@@ -977,7 +977,8 @@
     #modal-vinculos[style*="opacity: 1"] .modal-content,
     #modal-share[style*="opacity: 1"] .modal-content,
     #modal-import[style*="opacity: 1"] .modal-content,
-    #modal-collectible-manual[style*="opacity: 1"] .modal-content {
+    #modal-collectible-manual[style*="opacity: 1"] .modal-content,
+    #modal-install[style*="opacity: 1"] .modal-content {
       transform: translateY(0) scale(1); opacity: 1;
     }
     /* boton cerrar: sticky arriba-derecha — sigue visible al hacer scroll
@@ -1899,7 +1900,7 @@
     }
 
     @media (max-width: 768px) {
-      #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario {
+      #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
         align-items: center; padding: 0;
       }
       .modal-content {
