@@ -18,7 +18,11 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 - **Standby = espejo permanente de prod** (auth/email ya replicado 2026-11-29: SMTP + templates + rate limits). Cualquier cambio de config auth/DB en prod se aplica también en standby para que la próxima beta parta de un espejo fiel.
 - **Usuarios también son espejo (regla 2026-11-29):** alta/baja/cambio de usuarios o passwords en prod → replicar en standby (mismo `id` en `auth.users` — ver procedimiento en la sección "Pendiente de deploy"). Sin esto, un usuario nuevo de prod no podría probar en beta y los ids divergirían.
 
-## Pendiente de deploy (beta → main + prod) — revisar al promover
+## Deploy 2026-12-01 — COMPLETADO (beta → main + prod)
+
+Merge `ed88773` en main, Pages en vivo verificado. Migraciones 11+12+13 aplicadas a prod y verificadas E2E (export/import backup + bulk_import OK). Historial de lo desplegado:
+
+~~Historial~~
 
 **ALERTA 2026-11-30 (verificado contra prod):** prod tiene aplicadas 14 y 15 pero **NO 11, 12 ni 13**. En prod faltan: función `bulk_import_library_items` (11), constraint `media_items_category_check` sin 'Coleccionables' + columnas `ownership_status`/`condition`/`value` en `user_media_tracking` + `default_visibility` vieja (12), columnas `recommended_by`/`watching_now`/`watching_now_by` + policies + funciones touches (13). Consecuencia: `export_library_backup` (15) **falla en prod** (`column t.ownership_status does not exist`) — hoy no afecta porque main no expone la feature. **Orden de deploy:** aplicar 11+12+13 en prod ANTES o junto al merge (son aditivas/idempotentes, seguras anticipadas), verificar `export_library_backup`, luego merge beta→main.
 
@@ -163,7 +167,7 @@ resuelven como `../_local`). No mover ni renombrar.
 
 - **Trabajo:** todo va a `beta` primero
 - **Promoción:** `main` solo con autorización explícita del usuario
-- Versión estable actual en producción: `4d03a43` (main/beta sincronizadas)
+- Versión estable actual en producción: `ed88773` (merge beta→main 2026-12-01)
 
 ## Documentación actualizada
 
