@@ -76,6 +76,7 @@
       --layer-sticky: 600;
       --layer-fab: 950;
       --layer-boot: 99998;
+      --layer-top: 99999;
       --accent-text: #9fd0f7;
       --mods-text: #e6d4ff;
       --warning-text: #f4d03f;
@@ -1533,7 +1534,6 @@
     /* ---- slide lateral de paneles (track con :has()) ---- */
     .tracking-panels {
       display: flex; width: 100%; align-items: flex-start;
-      will-change: transform;
       transition: transform var(--t-slow) var(--ease-out);
       transform: translateX(calc(-100% * var(--active-index, 0)));
     }
@@ -2791,7 +2791,7 @@
     if (window.NEXUS_ENV === 'standby' && document.body) {
       var _envBadge = document.createElement('div');
       _envBadge.textContent = 'STANDBY';
-      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:99999;font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:rgba(255,180,0,0.18);color:#ffb400;border:1px solid rgba(255,180,0,0.5);pointer-events:none;';
+      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:rgba(255,180,0,0.18);color:#ffb400;border:1px solid rgba(255,180,0,0.5);pointer-events:none;';
       document.body.appendChild(_envBadge);
     }
 
@@ -3204,7 +3204,7 @@
       nexusAuthCSS();
       var ov = document.createElement('div');
       ov.id = 'nexus-login';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:var(--layer-top);background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
       ov.innerHTML =
         '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
         '<button class="na-lang" id="na-lang">' + (NEXUS_LANG === 'en' ? 'ES' : 'EN') + '</button>' +
@@ -3358,7 +3358,7 @@
       nexusAuthCSS();
       var ov = document.createElement('div');
       ov.id = 'nexus-reset';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:var(--layer-top);background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;';
       ov.innerHTML =
         '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
         '<div class="na-wrap"><div class="na-hero">' + NEXUS_EMBLEM_SVG + '<div class="na-logo">Nexus<b>Lib</b></div>' +
@@ -6076,6 +6076,15 @@
 
     const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><rect x='8' y='8' width='284' height='434' fill='none' stroke='%23333a45' stroke-width='2'/><path d='M150 190l40 78-40 78-40-78z' fill='none' stroke='%23556' stroke-width='3' stroke-linejoin='round'/></svg>";
 
+    // fallback de imagenes sin onerror inline: capture porque 'error' no burbujea
+    document.addEventListener('error', function(e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'IMG' || t.dataset.fbApplied) return;
+      if (t.classList.contains('cal-thumb')) { t.style.display = 'none'; return; }
+      t.dataset.fbApplied = '1';
+      t.src = FALLBACK_SVG;
+    }, true);
+
     // srcset por proveedor — el browser baja solo el peso que necesita:
     //   OpenLibrary: -S(128)/-M(250)/-L(500) · TMDB: w342/w500/w780 · Steam: header/capsule616
     function nexusCoverSrcset(url) {
@@ -6206,7 +6215,7 @@
         card.innerHTML = `
           <div class="img-container">
             ${topBadgeHTML} ${wishBadgeHTML}
-            <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+            <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}">
           </div>
           <div class="card-content">
             <div class="card-title">${escaparHTML(it.titulo)}</div>
@@ -6294,7 +6303,7 @@
           }
           dd.innerHTML = resultados.map(r => `
             <div class="search-result-item" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${JSON.stringify(String(r.id))}]'>
-              <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+              <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
                 <div class="search-result-sub">${escaparHTML(r.subtitulo)}</div>
@@ -7771,7 +7780,7 @@
 
       gridEl.innerHTML = matches.map(it => `
         <div class="match-card" data-act="seleccionarMatchItem" data-args='[${JSON.stringify(cat)},${JSON.stringify(it.id)}]'>
-          <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}" onerror="this.onerror=null;this.src=FALLBACK_SVG;">
+          <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}">
           <div class="match-card-body">
             <div class="match-card-title">${escaparHTML(it.titulo)}</div>
             <div style="font-size:10px;color:var(--accent);margin-top:auto;display:inline-flex;align-items:center;gap:4px;">${svgIcon('i-heart-fill', 'ico-sm ico-wish')}${t('match.coinc')}</div>
@@ -7974,7 +7983,7 @@
         h += '<div><div class="cal-month">' + escaparHTML(_calMonthLabel(first)) + '</div>';
         months[mk].forEach(function(x) {
           var img = x.portada
-            ? '<img class="cal-thumb" src="' + escaparHTML(x.portada) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+            ? '<img class="cal-thumb" src="' + escaparHTML(x.portada) + '" alt="" loading="lazy">'
             : '<div class="cal-thumb-ph">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + '</div>';
           h += '<div class="cal-row" role="button" tabindex="0" data-act="abrirItemCalendario" data-args=\'' + JSON.stringify([x.cat, String(x.id)]) + '\'>' + img +
             '<div class="cal-info"><div class="cal-title">' + escaparHTML(x.titulo) + '</div>' +
@@ -8015,7 +8024,7 @@
             .toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' });
           var isPokemon = r.source === 'pokemon';
           var img = r.image_url
-            ? '<img class="cal-thumb" src="' + escaparHTML(r.image_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+            ? '<img class="cal-thumb" src="' + escaparHTML(r.image_url) + '" alt="" loading="lazy">'
             : '<div class="cal-thumb-ph">' + svgIcon('i-calendar', 'ico-sm') + '</div>';
           h += '<div class="cal-row">' + img +
             '<div class="cal-info"><div class="cal-title">' + escaparHTML(r.title) + '</div>' +

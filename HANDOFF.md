@@ -206,11 +206,11 @@ git rev-parse main beta origin/main origin/beta
 - Deuda rgba (`bc8da11`): ~15 literales → color-mix; nuevo token --panel-deep; quedan 6 rgba() justificados
 
 **Deuda pendiente conocida:**
-- `will-change` en .tracking-panels (capa GPU permanente), z-index 99999 ×3 (env badge/landing/reset — pre-app)
-- onerror ×3 + ~20 handlers por propiedad JS (bypass dispatcher data-act) — migrables a delegación
+- ~~will-change/z-index~~ — `will-change` quitado de `.tracking-panels` (queda en shimmer/lb-track que sí animan); `z-index:99999` ×3 → token `--layer-top`; `onerror=` inline ×5 → delegación capture (`error` no burbujea) — TODO verificado en vivo 2026-12-01
+- ~~onerror ×3 + ~20 handlers~~ — ya no quedan atributos inline; solo `.onclick=` en JS dinámico (login overlay) que es legítimo
 - ~~claves i18n muertas~~ — limpiadas 2026-12-01 (17 claves ×2 idiomas: bk.mode, btn.add/import, tip.import, toast.coming/nocolec, cat.collectdesc/Estadisticas, ed/upd/rv.err, mods.loading, vinc.inprofile, land.f1-4d). OJO: muchas claves parecen muertas pero se usan vía concatenación (`t('rv.t'+i)`, `'cfg.'+cat+'.'+field`, mapas `VINCULOS_LINK_TYPES`→`lt.*`) — verificar siempre antes de borrar
-- ~~bulk_import sin ownership/condition/value~~ — migración `17_bulk_import_fields.sql` aplicada en standby+prod (2026-12-01): RPC acepta `ownership_status`/`condition`/`value` por item, validados contra el CHECK de la columna; schema del modal Coleccionables actualizado
-- external_id no único por categoría (provider|external_id como id — refactor mayor)
+- ~~bulk_import~~ — migración `17_bulk_import_fields.sql` aplicada en standby+prod (2026-12-01): RPC acepta `ownership_status`/`condition`/`value` por item, validados contra el CHECK de la columna; schema del modal Coleccionables actualizado
+- external_id no único por categoría — **verificado 2026-12-01: NO refactorizar.** El unique `(category, provider, external_id)` ya existe y cada provider usa una convención consistente (prefijado en collectibles API, sin prefijo en ETL); normalizar a "sin prefijo" exigiría migración de datos + tocar providers.ts sin ganancia real — deuda cerrada como "by design"
 - RESTORE.md desactualizado (dice 00-08, real es 00-16)
 - **APIs sin key en secrets (prod+standby):** `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` (videojuegos, igdb.com → Twitch dev console), `OMDB_API_KEY` (omdbapi.com — fallback pelis), `GOOGLE_BOOKS_API_KEY` (opcional, sube cuota de Google Books), `DISCOGS_TOKEN` (legado si se migra auth de Discogs). Con las actuales ya cubre: RAWG, TMDB, Google Books sin key, Jikan/MAL, OpenLibrary, TVmaze, SteamGridDB, ComicVine, VendorTools, BGG, BGDB, Rebrickable
 
