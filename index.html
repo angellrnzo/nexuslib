@@ -33,6 +33,7 @@
       --bg: #0b0e14;
       --ink: #000000;
       --panel: #1b2838;
+      --panel-deep: #101824;
       --accent: #66c0f4;
       --text: #c7d5e0;
       --gold: #ffd700;
@@ -164,7 +165,7 @@
     .category-tabs {
       display: flex;
       gap: 4px;
-      background: rgba(16, 24, 36, 0.82);
+      background: color-mix(in srgb, var(--panel-deep) 82%, transparent);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       padding: 4px 6px;
@@ -203,7 +204,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent) 0%, rgba(20, 30, 45, 0.9) 100%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 90%, transparent) 100%);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       padding: 10px 12px;
@@ -473,7 +474,7 @@
     .stats-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; margin-top: 6px; }
     .stat-pill {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px;
-      background: rgba(24, 35, 50, 0.78); border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+      background: color-mix(in srgb, var(--panel) 78%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
       font-size: 11px; font-weight: 700; color: var(--text);
     }
     .stat-pill strong { color: var(--bright); }
@@ -481,7 +482,7 @@
     /* PANEL DE FILTROS */
     .menu-panel {
       position: fixed; top: 0; right: 0; min-width: 210px; max-width: calc(100vw - 16px);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, rgba(18,27,40,.99) 100%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 14px;
       padding: 6px; box-shadow: var(--shadow-base);
       display: flex; flex-direction: column; gap: 2px; z-index: var(--layer-dropdown);
@@ -627,7 +628,7 @@
       right: 10px;
       max-width: 420px;
       margin: 0 auto;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, rgba(16, 24, 36, 0.99) 100%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
       border-radius: 16px;
       padding: 14px;
@@ -820,7 +821,7 @@
     .stats-selectors-row {
       display: flex;
       gap: 6px;
-      background: linear-gradient(135deg, rgba(16, 24, 36, 0.95) 0%, rgba(10, 15, 24, 0.98) 100%);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--panel-deep) 95%, transparent) 0%, color-mix(in srgb, var(--bg) 98%, transparent) 100%);
       padding: 5px;
       border-radius: 12px;
       border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
@@ -873,7 +874,7 @@
       gap: 12px;
     }
     .stat-card {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent) 0%, rgba(18, 27, 40, 0.95) 100%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 95%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
       border-radius: 12px;
       padding: 12px 14px;
@@ -952,7 +953,7 @@
     /* MODALES GENERALES */
     #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(6, 9, 14, 0.88); z-index: var(--layer-modal);
+      background: color-mix(in srgb, var(--bg) 88%, transparent); z-index: var(--layer-modal);
       overscroll-behavior: contain; touch-action: none;
       justify-content: center; align-items: center; opacity: 0;
       transition: opacity var(--t-base) var(--ease-out); padding: 10px;
@@ -1836,7 +1837,7 @@
       z-index: var(--layer-toast); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
     .toast {
-      background: rgba(24, 35, 50, 0.96); color: var(--bright); padding: 8px 16px; border-radius: 25px;
+      background: color-mix(in srgb, var(--panel) 96%, transparent); color: var(--bright); padding: 8px 16px; border-radius: 25px;
       border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 12px; font-weight: 700;
       text-align: center; max-width: 100%;
       opacity: 0; transform: translateY(10px); transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
@@ -1981,7 +1982,7 @@
       .tab-btn .tab-text { display: none; }
     }
 
-    .chapter-tracker-box { background: rgba(16, 24, 36, 0.75); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+    .chapter-tracker-box { background: color-mix(in srgb, var(--panel-deep) 75%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
     .chapter-inputs-row { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
     .chapter-num-input { width: 100%; min-width: 0; padding: 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 45%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent); color: var(--bright); font-size: 12px; font-weight: 700; text-align: center; outline: none; }
     .chapter-num-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); outline: none; }
@@ -2539,35 +2540,35 @@
   <div id="modal-import" role="presentation" data-act="cerrarModalImport">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:480px;">
       <button class="modal-close" data-act="cerrarModalImport"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> Importar items</h2>
+      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> <span data-i18n="imp.title">Importar items</span></h2>
       <div id="import-body" style="margin-top:14px;">
         <!-- TABS DE CATEGORÍA -->
         <div class="import-tabs" role="tablist">
-          <button type="button" class="import-tab active" data-cat="Juegos" role="tab" aria-selected="true"><svg class="ico"><use href="#i-gamepad"/></svg> Juegos</button>
-          <button type="button" class="import-tab" data-cat="Peliculas_Series" role="tab" aria-selected="false"><svg class="ico"><use href="#i-film"/></svg> Películas</button>
-          <button type="button" class="import-tab" data-cat="Libros" role="tab" aria-selected="false"><svg class="ico"><use href="#i-book"/></svg> Libros</button>
-          <button type="button" class="import-tab" data-cat="Mangas" role="tab" aria-selected="false"><svg class="ico"><use href="#i-manga"/></svg> Mangas</button>
-          <button type="button" class="import-tab" data-cat="Coleccionables" role="tab" aria-selected="false"><svg class="ico"><use href="#i-star"/></svg> Coleccionables</button>
+          <button type="button" class="import-tab active" data-cat="Juegos" role="tab" aria-selected="true"><svg class="ico"><use href="#i-gamepad"/></svg> <span data-i18n="cfg.Juegos.label">Juegos</span></button>
+          <button type="button" class="import-tab" data-cat="Peliculas_Series" role="tab" aria-selected="false"><svg class="ico"><use href="#i-film"/></svg> <span data-i18n="cfg.Peliculas_Series.label">Películas</span></button>
+          <button type="button" class="import-tab" data-cat="Libros" role="tab" aria-selected="false"><svg class="ico"><use href="#i-book"/></svg> <span data-i18n="cfg.Libros.label">Libros</span></button>
+          <button type="button" class="import-tab" data-cat="Mangas" role="tab" aria-selected="false"><svg class="ico"><use href="#i-manga"/></svg> <span data-i18n="cfg.Mangas.label">Mangas</span></button>
+          <button type="button" class="import-tab" data-cat="Coleccionables" role="tab" aria-selected="false"><svg class="ico"><use href="#i-star"/></svg> <span data-i18n="cfg.Coleccionables.label">Coleccionables</span></button>
         </div>
         
         <!-- INFO DE CAMPOS POR CATEGORÍA -->
         <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:color-mix(in srgb, var(--bright) 3%, transparent);padding:10px;border-radius:8px;">
-          <strong style="color:var(--text);">Campos CSV (en orden):</strong><br>
+          <strong style="color:var(--text);" data-i18n="imp.fields">Campos CSV (en orden):</strong><br>
           <span id="import-fields-list">title, category, provider, external_id, status, rating, progress, notes</span><br><br>
-          <strong style="color:var(--text);">Ejemplo CSV:</strong><br>
+          <strong style="color:var(--text);" data-i18n="imp.example">Ejemplo CSV:</strong><br>
           <code id="import-example" style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
-          <strong style="color:var(--text);">Estados:</strong> backlog, in_progress, completed
+          <strong style="color:var(--text);" data-i18n="imp.states">Estados:</strong> backlog, in_progress, completed
         </div>
         
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
-          <strong style="color:var(--text);">Formatos soportados:</strong><br>
-          • <strong>CSV:</strong> columnas separadas por coma<br>
-          • <strong>JSON:</strong> array de objetos
+          <strong style="color:var(--text);" data-i18n="imp.formats">Formatos soportados:</strong><br>
+          • <strong>CSV:</strong> <span data-i18n="imp.fmtcsv">columnas separadas por coma</span><br>
+          • <strong>JSON:</strong> <span data-i18n="imp.fmtjson">array de objetos</span>
         </div>
         <div id="import-dropzone" style="border:2px dashed color-mix(in srgb, var(--links) 30%, transparent);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:color-mix(in srgb, var(--links) 5%, transparent);">
           <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
-          <div style="font-size:13px;font-weight:700;color:var(--text);">Arrastra un archivo CSV/JSON aquí</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;">o haz click para seleccionar</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);" data-i18n="imp.drop">Arrastra un archivo CSV/JSON aquí</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;" data-i18n="imp.click">o haz click para seleccionar</div>
           <input type="file" id="import-file" accept=".csv,.json" style="display:none;">
         </div>
         <div id="import-preview" style="margin-top:12px;display:none;">
@@ -2585,79 +2586,79 @@
   <div id="modal-collectible-manual" role="presentation" data-act="cerrarModalCollectibleManual">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:420px;">
       <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> Añadir coleccionable</h2>
+      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Título *</label>
-          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" class="modal-input" style="width:100%;">
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.ftitle">Título *</label>
+          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input" style="width:100%;">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Subtipo</label>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fsubtype">Subtipo</label>
           <div id="cm-subtype-container"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Año</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fyear">Año</label>
             <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input" style="width:100%;">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Colección / Set</label>
-            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" class="modal-input" style="width:100%;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcollection">Colección / Set</label>
+            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input" style="width:100%;">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Nº colección</label>
-            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" class="modal-input" style="width:100%;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fnum">Nº colección</label>
+            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input" style="width:100%;">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Rareza</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.frarity">Rareza</label>
             <div id="cm-rarity-container"></div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Piezas</label>
-            <input type="number" id="cm-pieces" placeholder="Ej: 1876" min="0" class="modal-input" style="width:100%;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fpieces">Piezas</label>
+            <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input" style="width:100%;">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Barcode / EAN / UPC</label>
-            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" class="modal-input" style="width:100%;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
+            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input" style="width:100%;">
           </div>
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Editorial / Fabricante</label>
-          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" class="modal-input" style="width:100%;">
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
+          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input" style="width:100%;">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">URL de portada (opcional)</label>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcover">URL de portada (opcional)</label>
           <input type="url" id="cm-cover" placeholder="https://…" class="modal-input" style="width:100%;">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Descripción (opcional)</label>
-          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" class="modal-input" style="width:100%;resize:vertical;"></textarea>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fdesc">Descripción (opcional)</label>
+          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input" style="width:100%;resize:vertical;"></textarea>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Estado</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fownership">Estado</label>
             <div id="cm-ownership-container"></div>
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Condición</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcondition">Condición</label>
             <div id="cm-condition-container"></div>
           </div>
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Valor estimado (€)</label>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fvalue">Valor estimado (€)</label>
           <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input" style="width:100%;">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Notas (opcional)</label>
-          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." class="modal-input" style="width:100%;resize:vertical;"></textarea>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fnotes">Notas (opcional)</label>
+          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input" style="width:100%;resize:vertical;"></textarea>
         </div>
         <div style="display:flex;gap:10px;margin-top:8px;">
-          <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;">Cancelar</button>
-          <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Guardar</button>
+          <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.cancel">Cancelar</button>
+          <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.save">Guardar</button>
         </div>
       </div>
     </div>
@@ -3050,7 +3051,7 @@
         '@media (hover:hover) and (pointer:fine){.na-fcard:hover{transform:translateY(-2px);border-color:color-mix(in srgb, var(--accent) 35%, transparent);}}' +
         '.na-fcard .fi{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}' +
         '.na-ft{font-size:10px;font-weight:700;color:var(--text);line-height:1.2;text-align:center;}' +
-        '.na-card{background:linear-gradient(145deg,color-mix(in srgb, var(--panel) 92%, transparent),rgba(13,20,30,.96));border:1px solid var(--border);border-radius:20px;padding:20px 18px;text-align:left;box-shadow:0 24px 48px -12px color-mix(in srgb, var(--ink) 60%, transparent),0 0 0 1px color-mix(in srgb, var(--accent) 5%, transparent) inset;position:relative;overflow:hidden;}' +
+        '.na-card{background:linear-gradient(145deg,color-mix(in srgb, var(--panel) 92%, transparent),color-mix(in srgb, var(--panel-deep) 96%, transparent));border:1px solid var(--border);border-radius:20px;padding:20px 18px;text-align:left;box-shadow:0 24px 48px -12px color-mix(in srgb, var(--ink) 60%, transparent),0 0 0 1px color-mix(in srgb, var(--accent) 5%, transparent) inset;position:relative;overflow:hidden;}' +
         '.na-orb{position:absolute;border-radius:50%;filter:blur(46px);pointer-events:none;z-index:0;animation:naFade .6s var(--ease-out) both;}' +
         '.na-orb-a{width:170px;height:170px;background:color-mix(in srgb, var(--accent) 14%, transparent);top:-60px;left:-50px;}' +
         '.na-orb-b{width:150px;height:150px;background:color-mix(in srgb, var(--mods) 9%, transparent);bottom:-55px;right:-45px;animation-delay:.08s;}' +
@@ -3513,7 +3514,7 @@
         h += '<div style="margin-bottom:14px;"><div style="font-size:11px;color:#ffd479;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.requests') + '</div>';
         pendientesIn.forEach(function(x) {
           var nombre = vinculosNombre(x.other);
-          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,212,121,.06);border:1px solid rgba(255,212,121,.25);border-radius:8px;margin-bottom:6px;">' +
+          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--gold) 6%, transparent);border:1px solid color-mix(in srgb, var(--gold) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
                '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) +
                ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
                '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
@@ -4556,7 +4557,7 @@
       var isz = Math.max(8, Math.round(s * 0.62));
       var col = (p && p.color) ? p.color : 'var(--muted)';
       return '<span style="display:inline-flex;align-items:center;justify-content:center;width:' + s + 'px;height:' + s +
-        'px;border-radius:50%;background:' + col + ';flex-shrink:0;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35);">' +
+        'px;border-radius:50%;background:' + col + ';flex-shrink:0;box-shadow:0 0 0 1.5px color-mix(in srgb, var(--bright) 35%, transparent),0 1px 3px color-mix(in srgb, var(--ink) 35%, transparent);">' +
         '<svg width="' + isz + '" height="' + isz + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
     }
 
@@ -4766,6 +4767,34 @@
         'md.codigo': 'Barcode / EAN', 'md.posesion': 'Posesión', 'md.condicion': 'Condición',
         'md.valor': 'Valor', 'md.proveedor': 'Proveedor', 'md.datos': 'Datos',
         'md.tracklist': 'Tracklist', 'md.codset': 'Código set', 'md.notasf': 'Notas',
+        'cm.title': 'Añadir coleccionable', 'cm.ftitle': 'Título *', 'cm.ph.title': 'Ej: LEGO Star Wars AT-AT',
+        'cm.fsubtype': 'Subtipo', 'cm.fyear': 'Año', 'cm.fcollection': 'Colección / Set',
+        'cm.ph.collection': 'Ej: Marvel, Base Set…', 'cm.fnum': 'Nº colección', 'cm.ph.num': 'Ej: 35, 001/185',
+        'cm.frarity': 'Rareza', 'cm.fpieces': 'Piezas', 'cm.ph.pieces': 'Ej: 1876',
+        'cm.fbarcode': 'Barcode / EAN / UPC', 'cm.ph.barcode': 'Ej: 673419357841',
+        'cm.fpublisher': 'Editorial / Fabricante', 'cm.ph.publisher': 'Ej: Funko, LEGO, Panini…',
+        'cm.fcover': 'URL de portada (opcional)', 'cm.fdesc': 'Descripción (opcional)',
+        'cm.ph.desc': 'Flavor text, notas de diseño…', 'cm.fownership': 'Estado', 'cm.fcondition': 'Condición',
+        'cm.fvalue': 'Valor estimado (€)', 'cm.fnotes': 'Notas (opcional)', 'cm.ph.notes': 'Detalles adicionales...',
+        'cm.cancel': 'Cancelar', 'cm.save': 'Guardar', 'cm.saving': 'Guardando...',
+        'cm.errtitle': 'Introduce un título', 'cm.added': '¡Añadido!', 'cm.erradd': 'Error al añadir',
+        'cm.st.lego': 'LEGO', 'cm.st.juego_mesa': 'Juego de mesa', 'cm.st.figura': 'Figura',
+        'cm.st.funko': 'Funko Pop', 'cm.st.rompecabezas': 'Rompecabezas', 'cm.st.tcg': 'TCG (cartas)',
+        'cm.st.miniatura': 'Miniatura', 'cm.st.blind_box': 'Blind box', 'cm.st.vinilo': 'Vinilo',
+        'cm.st.memorabilia': 'Memorabilia', 'cm.st.otro': 'Otro',
+        'cm.o.tengo': 'Tengo', 'cm.o.quiero': 'Quiero', 'cm.o.vendido': 'Vendido',
+        'cm.r.common': 'Común', 'cm.r.uncommon': 'Poco común', 'cm.r.rare': 'Rara',
+        'cm.r.ultra_rare': 'Ultra-rara', 'cm.r.chase': 'Chase / Exclusiva', 'cm.r.holo': 'Holo / Foil',
+        'cm.r.first_edition': '1ª edición', 'cm.r.serialized': 'Serializado', 'cm.r.variant': 'Variante',
+        'cm.c.new_sealed': 'Nuevo sellado', 'cm.c.new_open': 'Nuevo abierto',
+        'cm.c.used_good': 'Usado bueno', 'cm.c.used_fair': 'Usado regular', 'cm.c.damaged': 'Dañado',
+        'imp.title': 'Importar items', 'imp.fields': 'Campos CSV (en orden):', 'imp.example': 'Ejemplo CSV:',
+        'imp.states': 'Estados:', 'imp.formats': 'Formatos soportados:',
+        'imp.fmtcsv': 'columnas separadas por coma', 'imp.fmtjson': 'array de objetos',
+        'imp.drop': 'Arrastra un archivo CSV/JSON aquí', 'imp.click': 'o haz click para seleccionar',
+        'imp.empty': 'Archivo vacío o inválido', 'imp.detected': 'items detectados',
+        'imp.processing': 'Procesando...', 'imp.imported': 'importados', 'imp.errors': 'errores',
+        'imp.done': 'items importados',
         'fl.todos': 'Todos', 'fl.allf': 'Todas', 'fl.cualquiera': 'Cualquiera', 'fl.ninguno': 'Ninguno',
         'fl.todosigual': 'Todos por igual', 'fl.solo': 'Solo {n}', 'fl.nota': 'Nota de {n}',
         'fl.todasnotas': 'Todas las notas', 'fl.nota5': '5+ (5/10 o superior)', 'fl.nota7': '7+ (7/10 o superior)', 'fl.nota9': '9+ (9/10 o superior)',
@@ -4925,6 +4954,34 @@
         'md.codigo': 'Barcode / EAN', 'md.posesion': 'Ownership', 'md.condicion': 'Condition',
         'md.valor': 'Value', 'md.proveedor': 'Provider', 'md.datos': 'Data',
         'md.tracklist': 'Tracklist', 'md.codset': 'Set code', 'md.notasf': 'Notes',
+        'cm.title': 'Add collectible', 'cm.ftitle': 'Title *', 'cm.ph.title': 'E.g.: LEGO Star Wars AT-AT',
+        'cm.fsubtype': 'Subtype', 'cm.fyear': 'Year', 'cm.fcollection': 'Collection / Set',
+        'cm.ph.collection': 'E.g.: Marvel, Base Set…', 'cm.fnum': 'Collector Nº', 'cm.ph.num': 'E.g.: 35, 001/185',
+        'cm.frarity': 'Rarity', 'cm.fpieces': 'Pieces', 'cm.ph.pieces': 'E.g.: 1876',
+        'cm.fbarcode': 'Barcode / EAN / UPC', 'cm.ph.barcode': 'E.g.: 673419357841',
+        'cm.fpublisher': 'Publisher / Manufacturer', 'cm.ph.publisher': 'E.g.: Funko, LEGO, Panini…',
+        'cm.fcover': 'Cover URL (optional)', 'cm.fdesc': 'Description (optional)',
+        'cm.ph.desc': 'Flavor text, design notes…', 'cm.fownership': 'Status', 'cm.fcondition': 'Condition',
+        'cm.fvalue': 'Estimated value (€)', 'cm.fnotes': 'Notes (optional)', 'cm.ph.notes': 'Additional details...',
+        'cm.cancel': 'Cancel', 'cm.save': 'Save', 'cm.saving': 'Saving...',
+        'cm.errtitle': 'Enter a title', 'cm.added': 'Added!', 'cm.erradd': 'Error adding',
+        'cm.st.lego': 'LEGO', 'cm.st.juego_mesa': 'Board game', 'cm.st.figura': 'Figure',
+        'cm.st.funko': 'Funko Pop', 'cm.st.rompecabezas': 'Puzzle', 'cm.st.tcg': 'TCG (cards)',
+        'cm.st.miniatura': 'Miniature', 'cm.st.blind_box': 'Blind box', 'cm.st.vinilo': 'Vinyl',
+        'cm.st.memorabilia': 'Memorabilia', 'cm.st.otro': 'Other',
+        'cm.o.tengo': 'Owned', 'cm.o.quiero': 'Want', 'cm.o.vendido': 'Sold',
+        'cm.r.common': 'Common', 'cm.r.uncommon': 'Uncommon', 'cm.r.rare': 'Rare',
+        'cm.r.ultra_rare': 'Ultra-rare', 'cm.r.chase': 'Chase / Exclusive', 'cm.r.holo': 'Holo / Foil',
+        'cm.r.first_edition': '1st edition', 'cm.r.serialized': 'Serialized', 'cm.r.variant': 'Variant',
+        'cm.c.new_sealed': 'New sealed', 'cm.c.new_open': 'New opened',
+        'cm.c.used_good': 'Used good', 'cm.c.used_fair': 'Used fair', 'cm.c.damaged': 'Damaged',
+        'imp.title': 'Import items', 'imp.fields': 'CSV fields (in order):', 'imp.example': 'CSV example:',
+        'imp.states': 'Statuses:', 'imp.formats': 'Supported formats:',
+        'imp.fmtcsv': 'comma-separated columns', 'imp.fmtjson': 'array of objects',
+        'imp.drop': 'Drag a CSV/JSON file here', 'imp.click': 'or click to select',
+        'imp.empty': 'Empty or invalid file', 'imp.detected': 'items detected',
+        'imp.processing': 'Processing...', 'imp.imported': 'imported', 'imp.errors': 'errors',
+        'imp.done': 'items imported',
         'fl.todos': 'All', 'fl.allf': 'All', 'fl.cualquiera': 'Any', 'fl.ninguno': 'None',
         'fl.todosigual': 'All equally', 'fl.solo': 'Only {n}', 'fl.nota': "{n}'s rating",
         'fl.todasnotas': 'All ratings', 'fl.nota5': '5+ (5/10 or higher)', 'fl.nota7': '7+ (7/10 or higher)', 'fl.nota9': '9+ (9/10 or higher)',
@@ -7919,7 +7976,7 @@
           if (e.languages && e.languages.length) meta.push(e.languages.join(', '));
           var links = [];
           if (e.isbn) links.push('<a href="https://openlibrary.org/isbn/' + encodeURIComponent(e.isbn) + '" target="_blank" rel="noopener noreferrer">ISBN ' + escaparHTML(e.isbn) + '</a>');
-          if (e.ocaid) links.push('<a href="https://archive.org/details/' + encodeURIComponent(e.ocaid) + '" target="_blank" rel="noopener noreferrer">Leer ↗</a>');
+          if (e.ocaid) links.push('<a href="https://archive.org/details/' + encodeURIComponent(e.ocaid) + '" target="_blank" rel="noopener noreferrer">' + escaparHTML(t('ed.read')) + '</a>');
           var lbl = edLabel(e);
           return '<div class="ed-row">'
             + '<div class="ed-title">' + escaparHTML(e.title || t('ed.edition')) + '</div>'
@@ -7973,7 +8030,7 @@
       var pos = Math.round(pct * total / 100);
       var neg = Math.max(0, total - pos);
       var fmt = function(n) { return n.toLocaleString(NEXUS_LANG === 'en' ? 'en-US' : 'es'); };
-      var tierColor = pct >= 60 ? 'var(--positive)' : pct >= 40 ? '#8f98a0' : '#ff8585';
+      var tierColor = pct >= 60 ? 'var(--positive)' : pct >= 40 ? 'var(--muted)' : 'var(--danger-text)';
       var segs = ['#c93b3b', '#d98e4a', '#8f98a0', '#a4c96b', '#5ba32b'];
       var bar = '<div class="rev-bar5">' + segs.map(function(c) {
         return '<div class="rev-seg" style="background:' + c + '"></div>';
@@ -8476,44 +8533,26 @@
 
     // ===== COLECCIONABLE MANUAL =====
     var _cmIco = function(id){ return '<svg class="ico ico-sm cs-ico"><use href="#' + id + '"/></svg>'; };
-    var _cmSubtypeOpts = [
-      { v: 'lego', text: 'LEGO', html: _cmIco('i-sub-lego') + ' LEGO' },
-      { v: 'juego_mesa', text: 'Juego de mesa', html: _cmIco('i-dice') + ' Juego de mesa' },
-      { v: 'figura', text: 'Figura', html: _cmIco('i-sub-figura') + ' Figura' },
-      { v: 'funko', text: 'Funko Pop', html: _cmIco('i-sub-funko') + ' Funko Pop' },
-      { v: 'rompecabezas', text: 'Rompecabezas', html: _cmIco('i-puzzle') + ' Rompecabezas' },
-      { v: 'tcg', text: 'TCG (cartas)', html: _cmIco('i-sub-tcg') + ' TCG (cartas)' },
-      { v: 'miniatura', text: 'Miniatura', html: _cmIco('i-sub-mini') + ' Miniatura' },
-      { v: 'blind_box', text: 'Blind box', html: _cmIco('i-sub-blind') + ' Blind box' },
-      { v: 'vinilo', text: 'Vinilo', html: _cmIco('i-sub-vinilo') + ' Vinilo' },
-      { v: 'memorabilia', text: 'Memorabilia', html: _cmIco('i-trophy') + ' Memorabilia' },
-      { v: 'otro', text: 'Otro', html: _cmIco('i-sub-otro') + ' Otro' }
-    ];
-    var _cmOwnershipOpts = [
-      { v: 'tengo', text: 'Tengo' },
-      { v: 'quiero', text: 'Quiero' },
-      { v: 'vendido', text: 'Vendido' }
-    ];
-    var _cmRarityOpts = [
-      { v: '', text: '—' },
-      { v: 'common', text: 'Común' },
-      { v: 'uncommon', text: 'Poco común' },
-      { v: 'rare', text: 'Rara' },
-      { v: 'ultra_rare', text: 'Ultra-rara' },
-      { v: 'chase', text: 'Chase / Exclusiva' },
-      { v: 'holo', text: 'Holo / Foil' },
-      { v: 'first_edition', text: '1ª edición' },
-      { v: 'serialized', text: 'Serializado' },
-      { v: 'variant', text: 'Variante' }
-    ];
-    var _cmConditionOpts = [
-      { v: '', text: '—' },
-      { v: 'new_sealed', text: 'Nuevo sellado' },
-      { v: 'new_open', text: 'Nuevo abierto' },
-      { v: 'used_good', text: 'Usado bueno' },
-      { v: 'used_fair', text: 'Usado regular' },
-      { v: 'damaged', text: 'Dañado' }
-    ];
+    // Opciones como funciones: se regeneran en cada apertura con t() del idioma activo
+    var _cmSubKeys = ['lego','juego_mesa','figura','funko','rompecabezas','tcg','miniatura','blind_box','vinilo','memorabilia','otro'];
+    var _cmSubIco = { lego:'i-sub-lego', juego_mesa:'i-dice', figura:'i-sub-figura', funko:'i-sub-funko', rompecabezas:'i-puzzle', tcg:'i-sub-tcg', miniatura:'i-sub-mini', blind_box:'i-sub-blind', vinilo:'i-sub-vinilo', memorabilia:'i-trophy', otro:'i-sub-otro' };
+    var _cmSubtypeOpts = function() {
+      return _cmSubKeys.map(function(k) {
+        var lbl = t('cm.st.' + k);
+        return { v: k, text: lbl, html: _cmIco(_cmSubIco[k]) + ' ' + lbl };
+      });
+    };
+    var _cmOwnershipOpts = function() {
+      return ['tengo','quiero','vendido'].map(function(k) { return { v: k, text: t('cm.o.' + k) }; });
+    };
+    var _cmRarityOpts = function() {
+      var keys = ['common','uncommon','rare','ultra_rare','chase','holo','first_edition','serialized','variant'];
+      return [{ v: '', text: '—' }].concat(keys.map(function(k) { return { v: k, text: t('cm.r.' + k) }; }));
+    };
+    var _cmConditionOpts = function() {
+      var keys = ['new_sealed','new_open','used_good','used_fair','damaged'];
+      return [{ v: '', text: '—' }].concat(keys.map(function(k) { return { v: k, text: t('cm.c.' + k) }; }));
+    };
 
     window.abrirModalCollectibleManual = function() {
       var m = document.getElementById('modal-collectible-manual');
@@ -8524,13 +8563,13 @@
         var el = document.getElementById(id); if (el) el.value = '';
       });
       document.getElementById('cm-save-btn').disabled = false;
-      document.getElementById('cm-save-btn').textContent = 'Guardar';
+      document.getElementById('cm-save-btn').textContent = t('cm.save');
       
       // Inicializar custom-selects
-      document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts, 'lego');
-      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts, 'tengo');
-      document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts, '');
-      document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts, '');
+      document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
+      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
+      document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
+      document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), '');
       
       initCustomSelect('cm-subtype-dropdown');
       initCustomSelect('cm-ownership-dropdown');
@@ -8548,11 +8587,11 @@
 
     window.guardarCollectibleManual = async function() {
       var title = document.getElementById('cm-title').value.trim();
-      if (!title) { showToast('Introduce un título', 'warning'); return; }
+      if (!title) { showToast(t('cm.errtitle'), 'warning'); return; }
       
       var btn = document.getElementById('cm-save-btn');
       btn.disabled = true;
-      btn.textContent = 'Guardando...';
+      btn.textContent = t('cm.saving');
       
       try {
         var sb = await nexusSb();
@@ -8601,17 +8640,17 @@
         }
         
         if (r.data && r.data.success) {
-          showToast(r.data.msg || '¡Añadido!', 'success');
+          showToast(r.data.msg || t('cm.added'), 'success');
           cerrarModalCollectibleManual();
           forzarSincronizacion();
         } else {
-          showToast(r.data.msg || 'Error al añadir', 'error');
+          showToast(r.data.msg || t('cm.erradd'), 'error');
         }
       } catch (err) {
-        showToast('Error: ' + err.message, 'error');
+        showToast(t('err.prefix') + err.message, 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Guardar';
+        btn.textContent = t('cm.save');
       }
     };
 
@@ -8700,15 +8739,15 @@
       if (!file) return;
       parseImportFile(file, async function(err, items) {
         if (err) { showToast(t('err.prefix') + err.message, 'error'); return; }
-        if (!items || !items.length) { showToast('Archivo vacío o inválido', 'warning'); return; }
+        if (!items || !items.length) { showToast(t('imp.empty'), 'warning'); return; }
         document.getElementById('import-preview').style.display = 'block';
-        document.getElementById('import-preview-info').textContent = items.length + ' items detectados';
+        document.getElementById('import-preview-info').textContent = items.length + ' ' + t('imp.detected');
         document.getElementById('import-progress-bar').style.width = '0%';
-        document.getElementById('import-result').textContent = 'Procesando...';
+        document.getElementById('import-result').textContent = t('imp.processing');
         var result = await processImportChunks(items);
-        document.getElementById('import-result').textContent = result.success + ' importados' + (result.errors.length ? ' | ' + result.errors.length + ' errores' : '');
+        document.getElementById('import-result').textContent = result.success + ' ' + t('imp.imported') + (result.errors.length ? ' | ' + result.errors.length + ' ' + t('imp.errors') : '');
         document.getElementById('import-result').style.color = result.errors.length ? 'var(--warning)' : 'var(--positive)';
-        showToast(result.success + ' items importados', 'success');
+        showToast(result.success + ' ' + t('imp.done'), 'success');
       });
     };
 
