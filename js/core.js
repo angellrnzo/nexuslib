@@ -49,7 +49,7 @@
         _nexusUser = u.data.user;
       }
       if (!_nexusProfile && _nexusUser) {
-        var p = await sb.from('profiles').select('id,display_name,username').eq('id', _nexusUser.id).single();
+        var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', _nexusUser.id).single();
         _nexusProfile = p.data;
         var lm = await sb.from('library_members').select('library_id').eq('profile_id', _nexusUser.id).limit(1);
         _nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
@@ -293,6 +293,11 @@
         var sb = await nexusSb();
         var lib = await sb.from('libraries').select('invite_code').eq('created_by', _nexusUser.id).eq('kind', 'personal').maybeSingle();
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
+        // notificaciones: preferencias persistidas en profiles.preferences.notifications
+        var ntf = (p.preferences && p.preferences.notifications) || {};
+        document.getElementById('nt-releases').checked = ntf.releases !== false;
+        document.getElementById('nt-reminders').checked = ntf.reminders !== false;
+        document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
       } catch (e) {
         document.getElementById('pf-invite').value = '';
       }
@@ -313,7 +318,14 @@
           .replace(/[^a-z0-9_]/g, '').slice(0, 30);
         if (!uname) { showToast && showToast(t('err.nouser'), 'error'); return; }
         var sb = await nexusSb();
-        var r = await sb.from('profiles').update({ display_name: nombre, username: uname }).eq('id', _nexusUser.id);
+        // notificaciones: merge sobre preferences existente (no pisa otras claves)
+        var ntf = {
+          releases: document.getElementById('nt-releases').checked,
+          reminders: document.getElementById('nt-reminders').checked,
+          discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
+        };
+        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {}, { notifications: ntf });
+        var r = await sb.from('profiles').update({ display_name: nombre, username: uname, preferences: prefs }).eq('id', _nexusUser.id);
         if (r.error) {
           if (/duplicate|unique|already/i.test(r.error.message || '')) {
             showToast && showToast(t('prof.userused'), 'error'); return;
@@ -322,6 +334,7 @@
         }
         _nexusProfile.display_name = nombre;
         _nexusProfile.username = uname;
+        _nexusProfile.preferences = prefs;
         nexusRenderProfileHeader();
         // el username genera los sufijos persona{Sufijo} del RPC — si cambio,
         // los items cacheados en localStorage llevan sufijos viejos: limpiar y recargar

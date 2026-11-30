@@ -1833,6 +1833,16 @@
     .bk-warn { font-size: 11px; color: var(--danger-text); margin-top: 6px; }
     .bk-err { margin-top: 4px; color: var(--muted); }
     .bk-res-danger { color: var(--danger-text); }
+    /* ---- Notificaciones (perfil) ---- */
+    .nt-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+    .nt-row:first-of-type { border-top: none; }
+    .nt-check { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 2px 0 0; flex: none; border-radius: 5px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--ink) 25%, transparent); cursor: pointer; position: relative; transition: background var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out); }
+    .nt-check:checked { background: var(--accent); border-color: var(--accent); }
+    .nt-check:checked::after { content: ''; position: absolute; left: 5px; top: 1.5px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .nt-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .nt-body { flex: 1; min-width: 0; }
+    .nt-name { font-size: 12px; font-weight: 700; color: var(--bright); }
+    .nt-hint { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
     .papelera-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: color-mix(in srgb, var(--ink) 30%, transparent); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
     .papelera-item-info { min-width: 0; flex: 1; }
     .papelera-item-title { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

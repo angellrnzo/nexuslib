@@ -331,6 +331,32 @@
           </div>
           <div class="pf-sep"></div>
           <div>
+            <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
+            <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
+            <div class="nt-row">
+              <input type="checkbox" id="nt-releases" class="nt-check" checked>
+              <div class="nt-body">
+                <div class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</div>
+                <div class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</div>
+              </div>
+            </div>
+            <div class="nt-row">
+              <input type="checkbox" id="nt-reminders" class="nt-check" checked>
+              <div class="nt-body">
+                <div class="nt-name" data-i18n="nt.reminders">Recordatorios</div>
+                <div class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</div>
+              </div>
+            </div>
+            <div class="nt-row">
+              <div class="nt-body" style="width:100%;">
+                <div class="nt-name" data-i18n="nt.discord">Webhook de Discord</div>
+                <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph" style="margin-top:6px;">
+                <div class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</div>
+              </div>
+            </div>
+          </div>
+          <div class="pf-sep"></div>
+          <div>
             <a class="pf-btn pf-btn-ghost" href="privacy.html" target="_blank" rel="noopener noreferrer" style="width:100%;">
               <svg class="ico ico-sm"><use href="#i-note"/></svg> <span data-i18n="menu.privacy">Privacidad</span>
             </a>
