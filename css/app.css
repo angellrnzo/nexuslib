@@ -458,6 +458,7 @@
     /* PANEL DE FILTROS */
     .menu-panel {
       position: fixed; top: 0; right: 0; min-width: 210px; max-width: calc(100vw - 16px);
+      max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
       background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 14px;
       padding: 6px; box-shadow: var(--shadow-base);
@@ -587,6 +588,11 @@
       border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
     }
     .pf-btn-danger:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); border-color: color-mix(in srgb, var(--danger-text) 55%, transparent); }
+    .pf-btn-ghost {
+      background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--text);
+      border: 1px solid var(--border); text-decoration: none;
+    }
+    .pf-btn-ghost:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-text, var(--accent)); }
     @media (max-width: 560px) {
       .pf-grid-2 { grid-template-columns: 1fr; }
       .pf-actions-row { grid-template-columns: 1fr; }
