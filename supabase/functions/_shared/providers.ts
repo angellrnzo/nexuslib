@@ -1582,6 +1582,14 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     set('pieces', numOrUndef(meta.pieces));
     set('theme', strOrUndef(meta.theme));
     set('description', strOrUndef(meta.descripcion));
+    // providers que devuelven bloque metadata propio (Vendor Tools:
+    // slug/collectorNumber/rarity/attributes/expansion) — se fusiona tal cual
+    const extra = meta.metadata;
+    if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+      for (const [k, v] of Object.entries(extra as Record<string, unknown>)) {
+        if (v !== undefined && v !== null && v !== '') m[k] = v;
+      }
+    }
   }
 
   // metadata.i18n: subconjunto localizado por idioma (sin recursión: sin i18nPair)
