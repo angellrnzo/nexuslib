@@ -1914,6 +1914,9 @@
         background: color-mix(in srgb, var(--bright) 28%, transparent); margin: 0 auto 8px; flex-shrink: 0;
         position: sticky; top: 0; z-index: 2;
       }
+      /* en bottom-sheet el cierre es gesto (pull-down) + tap en backdrop: ocultar X */
+      .modal-content .modal-close { display: none; }
+      .modal-content .modal-title { padding-right: 8px; }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
     }
