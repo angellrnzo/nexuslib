@@ -35,7 +35,7 @@ async function buscarRebrickable(query: string, lang: string): Promise<any[]> {
 
 async function buscarBGG(query: string, lang: string): Promise<any[]> {
   if (!BGG_TOKEN) return [];
-  const url = `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`;
+  const url = `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,videogame,rpgitem,boardgameaccessory,boardgameexpansion`;
   const res = await fetch(url, {
     headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }, signal: AbortSignal.timeout(8000)
   });
@@ -263,7 +263,9 @@ Deno.serve(async (req: Request) => {
     }
     if (want('juego_mesa') || want('boardgame')) {
       results.push(...await buscarBGG(query, lang));
-      results.push(...await buscarBGDB(query));
+      // bgdb solo como fallback: con BGG_TOKEN activo es redundante y
+      // duplicaba resultados (mismo juego con provider distinto)
+      if (!BGG_TOKEN) results.push(...await buscarBGDB(query));
     }
     if (want('tcg') || want('magic')) {
       results.push(...await buscarScryfall(query));

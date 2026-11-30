@@ -396,7 +396,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // BoardGameGeek (XML — extraccion minima, sin dependencia de parser)
   if (BGG_TOKEN) {
     try {
-      const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,videogame,rpgitem,boardgameaccessory,boardgameexpansion`, {
         headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
       });
       if (res.ok) {
@@ -409,12 +409,13 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
           const attrs = m[1], body = m[2];
           const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
           const idObj = attrs.match(/\bid="([^"]*)"/);
+          const imgObj = body.match(/<(?:image|thumbnail)\b[^>]*>([^<]+)</);
           if (nameObj && idObj) {
             results.push({
               id: `bgg-${idObj[1]}`,
               titulo: nameObj[1],
               subtitulo: `BGG · boardgame`,
-              portada: ''
+              portada: imgObj ? imgObj[1].trim().replace('http://', 'https://') : ''
             });
           }
         }
@@ -1305,7 +1306,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   if (provider === 'bgg' || provider === 'boardgamegeek') {
     const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
     if (!BGG_TOKEN) return null;
-    const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+    const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,videogame,rpgitem,boardgameaccessory,boardgameexpansion&stats=1`, {
       headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
     });
     if (!res.ok) return null;
@@ -1315,12 +1316,79 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
     const yearObj = body.match(/<yearpublished[^>]*value="([^"]*)"/);
     if (!nameObj) return null;
+
+    // imagen: <image> full / <thumbnail> small (http -> https)
+    const imgObj = body.match(/<image\b[^>]*>([^<]+)</) || body.match(/<thumbnail\b[^>]*>([^<]+)</);
+    const portada = imgObj ? imgObj[1].trim().replace('http://', 'https://') : null;
+
+    // descripcion: texto plano (viene con entidades HTML y tags)
+    const descRaw = (body.match(/<description\b[^>]*>([\s\S]*?)<\/description>/) || [])[1] || '';
+    const descripcion = descRaw
+      ? descRaw.replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ')
+        .replace(/\s+/g, ' ').trim().slice(0, 1200) || undefined
+      : undefined;
+
+    // links tipados: disenadores, editorial, artistas, mecanicas, categorias, nº jugadores
+    const linkVals = (type: string) => {
+      const out: string[] = [];
+      const re = new RegExp('<link\\b[^>]*type="' + type + '"[^>]*>', 'g');
+      let lm: RegExpExecArray | null;
+      while ((lm = re.exec(body))) {
+        const v = (lm[0].match(/\bvalue="([^"]*)"/) || [])[1];
+        if (v && !out.includes(v)) out.push(v);
+      }
+      return out;
+    };
+    const designers = linkVals('boardgamedesigner').slice(0, 6);
+    const publishers = linkVals('boardgamepublisher').slice(0, 6);
+    const artists = linkVals('boardgameartist').slice(0, 8);
+    const mechanics = linkVals('boardgamemechanic').slice(0, 10);
+    const categories = linkVals('boardgamecategory').slice(0, 10);
+
+    // rango de jugadores: links boardgameplayercount (values '2'..'10','10+')
+    const pc = linkVals('boardgameplayercount').map(v => parseInt(v, 10)).filter(n => !isNaN(n));
+    const players = pc.length ? `${Math.min(...pc)}-${Math.max(...pc)}` : undefined;
+
+    // ratings con stats=1: <statistics><ratings> — BGG usa <tag value="N" />
+    const statNum = (tag: string) => {
+      const t = body.match(new RegExp('<' + tag + '\\b[^>]*value="([^"]+)"'))
+        || body.match(new RegExp('<' + tag + '\\b[^>]*>([^<]+)</' + tag + '>'));
+      const n = t ? parseFloat(t[1]) : NaN;
+      return isNaN(n) ? undefined : n;
+    };
+    const avg = statNum('average'), bayes = statNum('bayesaverage');
+    const voters = statNum('usersrated');
+    const weight = statNum('averageweight');
+    const rating = avg !== undefined
+      ? `${avg.toFixed(1)}/10${voters ? ` (${Math.round(voters)})` : ''}`
+      : undefined;
+    // rank BGG (boardgame rank) si viene en <statistics><ratings><ranks>
+    const rankM = body.match(/<rank\b[^>]*friendlyname="Board Game Rank"[^>]*value="(\d+)"/)
+      || body.match(/<rank\b[^>]*value="(\d+)"[^>]*friendlyname="Board Game Rank"/);
+
+    const meta: Record<string, unknown> = {};
+    if (players) meta.players = players;
+    if (designers.length) meta.designers = designers;
+    if (artists.length) meta.artists = artists;
+    if (publishers.length) meta.publishers = publishers;
+    if (mechanics.length) meta.mechanics = mechanics;
+    if (categories.length) meta.categories = categories;
+    if (rating) meta.rating = rating;
+    if (bayes !== undefined) meta.bayes_average = bayes;
+    if (weight !== undefined) meta.complexity = `${weight.toFixed(1)}/5`;
+    if (rankM) meta.rank = `#${rankM[1]}`;
+
     return {
       id: `bgg-${extId}`,
       titulo: nameObj[1],
       subtitulo: `BGG · boardgame`,
-      portada: null,
-      year: yearObj ? yearObj[1] : undefined
+      portada,
+      subtype: 'juego_mesa',
+      year: yearObj ? Number(yearObj[1]) || undefined : undefined,
+      descripcion,
+      metadata: Object.keys(meta).length ? meta : undefined
     };
   }
 
