@@ -571,6 +571,19 @@
     </div>
   </div>
 
+  <!-- MODAL CONFIRM genérico (reemplaza confirm() nativo) -->
+  <div id="modal-confirm" role="presentation" data-act="cerrarConfirmModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:380px;">
+      <button class="modal-close" data-act="cerrarConfirmModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title" id="confirm-title"></h2>
+      <p id="confirm-msg" style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5;"></p>
+      <div class="bk-btns">
+        <button type="button" class="btn bk-btn" id="confirm-yes" data-act="confirmAccept"></button>
+        <button type="button" class="btn bk-btn" data-act="cerrarConfirmModal" style="background:transparent;color:var(--muted);border:1px solid var(--border);" data-i18n="confirm.cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CALENDARIO DE LANZAMIENTOS -->
   <div id="modal-calendario" role="presentation" data-act="cerrarCalendario">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:560px;">

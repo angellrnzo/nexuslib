@@ -266,6 +266,8 @@
         'err.noname': 'El nombre no puede estar vacío.', 'err.nouser': 'El usuario no puede estar vacío (solo a-z, 0-9 y _).',
         'toast.copied': 'Código copiado.', 'toast.profile': 'Perfil guardado.', 'toast.savefail': 'No se pudo guardar el cambio.',
         'toast.movido': 'Movido a la papelera.', 'toast.noelim': 'No se pudo eliminar', 'confirm.papelera': '¿Mover a la Papelera?',
+        'confirm.title': 'Mover a la papelera', 'confirm.msg': '«{title}» irá a la papelera. Podrás restaurarlo cuando quieras.',
+        'confirm.move': 'Mover', 'confirm.cancel': 'Cancelar', 'confirm.yes': 'Aceptar',
         'toast.actualizada': 'Ficha actualizada.', 'toast.errupd': 'Error al actualizar', 'toast.actualizando': 'Actualizando...',
         'toast.repair': 'Reparar / Actualizar Metadata', 'toast.conn': 'Conexión restablecida.',
         'toast.offline': 'Sin conexión — modo solo lectura.', 'toast.offupd': 'Sin conexión para actualizar — mostrando datos guardados.',
@@ -488,6 +490,8 @@
         'err.noname': 'Name cannot be empty.', 'err.nouser': 'Username cannot be empty (a-z, 0-9 and _ only).',
         'toast.copied': 'Code copied.', 'toast.profile': 'Profile saved.', 'toast.savefail': 'Could not save the change.',
         'toast.movido': 'Moved to trash.', 'toast.noelim': 'Could not delete', 'confirm.papelera': 'Move to Trash?',
+        'confirm.title': 'Move to trash', 'confirm.msg': '"{title}" will go to the trash. You can restore it anytime.',
+        'confirm.move': 'Move', 'confirm.cancel': 'Cancel', 'confirm.yes': 'OK',
         'toast.actualizada': 'Entry updated.', 'toast.errupd': 'Error updating', 'toast.actualizando': 'Updating...',
         'toast.repair': 'Repair / Update Metadata', 'toast.conn': 'Connection restored.',
         'toast.offline': 'Offline — read-only mode.', 'toast.offupd': 'Offline — showing saved data.',
@@ -828,6 +832,7 @@
           document.getElementById('modal-import').style.display === 'flex' ||
           document.getElementById('modal-collectible-manual').style.display === 'flex' ||
           document.getElementById('modal-install').style.display === 'flex' ||
+          document.getElementById('modal-confirm').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -911,9 +916,11 @@
         var modalImport = document.getElementById('modal-import');
         var modalManual = document.getElementById('modal-collectible-manual');
         var modalInstall = document.getElementById('modal-install');
+        var modalConfirm = document.getElementById('modal-confirm');
         var lbEl = document.getElementById('nexus-lightbox');
 
         if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
+        else if (modalConfirm && modalConfirm.style.display === 'flex') { cerrarConfirmModal(); history.pushState(null, '', window.location.href); }
         else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
@@ -3010,8 +3017,44 @@
       }
     }
 
-    function eliminarItemActual() {
-      if (!confirm(t('confirm.papelera'))) return;
+    // ---- Confirm modal genérico (reemplaza confirm() nativo) ----
+    var _confirmResolve = null;
+    function nexusConfirm(opts) {
+      opts = opts || {};
+      return new Promise(function(resolve) {
+        _confirmResolve = resolve;
+        var m = document.getElementById('modal-confirm');
+        if (!m) { resolve(!!opts.defaultYes); return; }
+        document.getElementById('confirm-title').textContent = opts.title || '';
+        document.getElementById('confirm-msg').textContent = opts.message || '';
+        var yes = document.getElementById('confirm-yes');
+        yes.textContent = opts.confirmText || t('confirm.yes');
+        yes.className = 'btn bk-btn' + (opts.danger ? ' btn-danger' : '');
+        m.style.display = 'flex';
+        requestAnimationFrame(function() { requestAnimationFrame(function() { m.style.opacity = '1'; }); });
+        history.pushState(null, '', window.location.href);
+      });
+    }
+    function confirmAccept() {
+      var cb = _confirmResolve; _confirmResolve = null;
+      cerrarConfirmModal();
+      if (cb) cb(true);
+    }
+    function cerrarConfirmModal() {
+      var m = document.getElementById('modal-confirm');
+      if (m) { m.style.opacity = '0'; setTimeout(function() { m.style.display = 'none'; }, 220); }
+      if (_confirmResolve) { var cb = _confirmResolve; _confirmResolve = null; cb(false); }
+    }
+
+    async function eliminarItemActual() {
+      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var ok = await nexusConfirm({
+        title: t('confirm.title'),
+        message: t('confirm.msg').replace('{title}', it ? it.titulo : ''),
+        confirmText: t('confirm.move'),
+        danger: true
+      });
+      if (!ok) return;
       nexusApi
         .withSuccessHandler(function(res) {
           if (res.success) {
@@ -4023,7 +4066,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -4057,6 +4100,7 @@
       ['modal-import', function() { cerrarModalImport(); }],
       ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
       ['modal-install', cerrarModalInstall],
+      ['modal-confirm', cerrarConfirmModal],
       ['modal', cerrarModal]
     ];
     document.addEventListener('keydown', function(e) {
@@ -4071,7 +4115,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -4082,7 +4126,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -4099,7 +4143,7 @@
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
         'modal-vinculos': cerrarVinculosModal, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
         'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-        'modal-install': cerrarModalInstall
+        'modal-install': cerrarModalInstall, 'modal-confirm': cerrarConfirmModal
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -4548,13 +4592,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
