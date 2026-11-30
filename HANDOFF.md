@@ -185,11 +185,22 @@ git rev-parse main beta origin/main origin/beta
 
 ## Estado actual (2026-12-01)
 
-**Último commit:** `b853ebb` en `beta` — Vendor Tools + Discogs verificados end-to-end en standby.
+**Último commit:** `ab08b64` en `beta` — ficha técnica por fuente en Coleccionables + formulario manual ampliado.
 
 **Deploys recientes:**
 - `collectibles-search`, `catalog-add`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh` deployados en standby + prod
 - Secrets en ambos entornos: `VENDOR_TOOLS_KEY/SECRET`, `DISCOGS_CONSUMER_KEY/SECRET`
+- Migración `14_collectibles_ficha.sql` aplicada en standby **y prod**: `get_items_merged` emite `provider`, `meta` (metadata jsonb completo), `ownership`/`condicion`/`valor` para Coleccionables
+- `CACHE_VERSION` = `v25` (obligatorio: las cachés v24 no tienen meta/provider)
+
+**Ficha técnica Coleccionables (verificada en vivo standby):**
+- `renderFichaColeccionable` en el modal: secciones Fuente / Datos del ítem / Atributos por provider / Datos / Tu ejemplar
+- Charizard (VT): HP, tipos, ataques, habilidades, flavor_text, debilidad, retreat, regulation mark
+- Random Access Memories (Discogs): géneros, estilos, tracklist con artistas, barcode/EAN, notas — enriquecido vía botón "Reparar" (`item-refresh` ahora soporta Coleccionables)
+- Emeritus (Scryfall): rareza, colores, precios EUR/USD/TIX, finishes, collector number
+- Modal: aspect-ratio dinámico según proporción real de imagen (clamp 1:2–2:1)
+- Búsqueda Discogs: top-8 resultados enriquecidos con portadas Deezer (`cover_xl`, sin API key)
+- Alta manual ampliada: año, colección/set, nº colección, rareza, piezas, barcode/EAN, editorial, portada URL, descripción → todo cae en `media_items.metadata` (sin cambio de schema)
 
 **Providers de coleccionables — verificados en vivo (standby):**
 - Vendor Tools ✓ — funko-pop, pokemon, lego, comic-books. external_id `game:expSlug:cardSlug` (VT no tiene GET /cards/{id}: detalle es `/expansions/{exp}/cards/{card}`). Search `?name=`; metadata rica (HP, ataques, rarity, barcode…) persistida vía merge de `meta.metadata` en `flatMetaToRow`
