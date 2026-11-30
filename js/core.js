@@ -1,0 +1,1794 @@
+
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    const NEXUS_MODE = true; // false = Apps Script/Sheets (v1)
+    const NEXUS_ENVS = {
+      prod:    { url: 'https://vkmgnwnlceycauleluwl.supabase.co',        key: 'sb_publishable_nLhtLiQ7uZ0I2noqeZMNcg_c0sKq9nO' },
+      standby: { url: 'https://uxixiwrvobkulkjkicjm.supabase.co',        key: 'sb_publishable_LcupPbgAVA6KuWTItC52IA_Qe12q9Ja' }
+    };
+    // Selector de entorno SOLO en localhost: ?env=standby persiste en localStorage.
+    // En hosts públicos siempre prod — la beta no puede redirigir usuarios a standby.
+    (function() {
+      var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      var q = new URLSearchParams(location.search).get('env');
+      var e = 'prod';
+      if (isLocal) {
+        if (q && NEXUS_ENVS[q]) { localStorage.setItem('nexus_env', q); e = q; }
+        else { e = localStorage.getItem('nexus_env') || 'prod'; }
+        if (!NEXUS_ENVS[e]) e = 'prod';
+      }
+      window.NEXUS_ENV = e;
+    })();
+    const NEXUS_URL = NEXUS_ENVS[window.NEXUS_ENV].url;
+    const NEXUS_KEY = NEXUS_ENVS[window.NEXUS_ENV].key;
+    if (window.NEXUS_ENV === 'standby' && document.body) {
+      var _envBadge = document.createElement('div');
+      _envBadge.textContent = 'STANDBY';
+      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:rgba(255,180,0,0.18);color:#ffb400;border:1px solid rgba(255,180,0,0.5);pointer-events:none;';
+      document.body.appendChild(_envBadge);
+    }
+
+    var _nexusSb = null, _nexusUser = null, _nexusProfile = null, _nexusLibId = null;
+
+    async function nexusSb() {
+      if (!_nexusSb) {
+        _nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY);
+        var s = await _nexusSb.auth.getSession();
+        _nexusUser = (s.data && s.data.session) ? s.data.session.user : null;
+      }
+      return _nexusSb;
+    }
+
+    var _nexusEnsureProfilePromise = null;
+    async function nexusEnsureProfile() {
+      if (_nexusEnsureProfilePromise) return _nexusEnsureProfilePromise;
+      _nexusEnsureProfilePromise = (async function() {
+      var sb = await nexusSb();
+      if (!_nexusUser) {
+        var u = await sb.auth.getUser();
+        _nexusUser = u.data.user;
+      }
+      if (!_nexusProfile && _nexusUser) {
+        var p = await sb.from('profiles').select('id,display_name,username').eq('id', _nexusUser.id).single();
+        _nexusProfile = p.data;
+        var lm = await sb.from('library_members').select('library_id').eq('profile_id', _nexusUser.id).limit(1);
+        _nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
+      }
+      return _nexusProfile;
+      })().finally(function() { _nexusEnsureProfilePromise = null; });
+      return _nexusEnsureProfilePromise;
+    }
+
+    function nexusPersona() {
+      // el handle visible es username; fallback al primer nombre del display_name
+      if (_nexusProfile && _nexusProfile.username) return _nexusProfile.username;
+      return (_nexusProfile && _nexusProfile.display_name ? _nexusProfile.display_name.trim() : 'Yo').split(/\s+/)[0];
+    }
+
+    function nexusPersonaOk(persona) {
+      return nexusPersona().toLowerCase() === String(persona || '').toLowerCase();
+    }
+
+    async function nexusMediaId(category, externalId) {
+      var sb = await nexusSb();
+      var r = await sb.from('media_items').select('id')
+        .eq('category', category).eq('external_id', String(externalId)).maybeSingle();
+      if (r.error) throw new Error(r.error.message);
+      return r.data ? r.data.id : null;
+    }
+
+    async function nexusTrackingUpsert(category, externalId, fields) {
+      var sb = await nexusSb();
+      await nexusEnsureProfile();
+      var mediaId = await nexusMediaId(category, externalId);
+      if (!mediaId) return { success: false, msg: t('err.itemnf') };
+      var payload = { profile_id: _nexusUser.id, media_item_id: mediaId };
+      Object.keys(fields).forEach(function(k) { payload[k] = fields[k]; });
+      var r = await sb.from('user_media_tracking')
+        .upsert(payload, { onConflict: 'profile_id,media_item_id' });
+      if (r.error) throw new Error(r.error.message);
+      return { success: true };
+    }
+
+    var NEXUS_STATUS_MAP = { 'No jugado': 'backlog', 'En proceso': 'in_progress', 'Completado': 'completed' };
+
+    var nexusRun = {
+      _ok: null, _fail: null,
+      withSuccessHandler: function(f) { this._ok = f; return this; },
+      withFailureHandler: function(f) { this._fail = f; return this; },
+      _exec: function(p) {
+        // capturar handlers al llamar: el singleton compartia _ok/_fail y una
+        // llamada posterior podia secuestrar el callback de una promesa pendiente.
+        // Retorna promesa encadenable: permite RUN.metodo(...).withFailureHandler(fn)
+        // (antes _exec devolvia undefined -> TypeError y el toast de error nunca corria).
+        var ok = this._ok, fail = this._fail;
+        this._ok = null; this._fail = null;
+        // {success:false,msg} resuelto por edge functions/RPCs ES un fallo:
+        // sin esto los withFailureHandler nunca corrían (guardado silencioso).
+        var pr = Promise.resolve(p).then(function(r) {
+          if (r && typeof r === 'object' && r.success === false) {
+            throw new Error(r.msg || r.message || 'error');
+          }
+          return r;
+        });
+        pr.then(function(r) {
+          try { if (ok) ok(r); } catch (e) { console.error(e); }
+        }, function() {});
+        pr.catch(function(e) {
+          try { if (fail) fail(e); else console.error(e); } catch (_) {}
+        });
+        var out = pr.then(function(r) { return { ok: true, data: r }; }, function(e) { return { ok: false, err: e }; });
+        out.withSuccessHandler = function(f) {
+          pr.then(function(r) { try { if (f) f(r); } catch (e) { console.error(e); } }, function() {});
+          return out;
+        };
+        out.withFailureHandler = function(f) {
+          pr.catch(function(e) { try { if (f) f(e); else console.error(e); } catch (_) {} });
+          return out;
+        };
+        return out;
+      },
+      getItems: function(cat) {
+        return this._exec((async function() {
+          var sb = await nexusSb();
+          await nexusEnsureProfile();
+          var r = await sb.rpc('get_items_merged', { p_category: cat });
+          if (r.error) throw new Error(r.error.message);
+          return r.data || [];
+        })());
+      },
+      guardarProgresoItem: function(cat, id, persona, estado, estrellas, progreso) {
+        return this._exec((async function() {
+          await nexusSb(); await nexusEnsureProfile();
+          if (!nexusPersonaOk(persona)) return { success: false, msg: t('err.owntrack') };
+          return nexusTrackingUpsert(cat, id, {
+            status: NEXUS_STATUS_MAP[estado] || null,
+            rating: (Number(estrellas) > 0) ? Number(estrellas) : null,
+            progress: progreso || null
+          });
+        })());
+      },
+      guardarDeseadoItem: function(cat, id, persona, deseado) {
+        return this._exec((async function() {
+          await nexusSb(); await nexusEnsureProfile();
+          if (!nexusPersonaOk(persona)) return { success: false, msg: t('err.owntrack') };
+          return nexusTrackingUpsert(cat, id, { is_wishlisted: Boolean(deseado) });
+        })());
+      },
+      guardarNotaItem: function(cat, id, persona, nota) {
+        return this._exec((async function() {
+          await nexusSb(); await nexusEnsureProfile();
+          if (!nexusPersonaOk(persona)) return { success: false, msg: t('err.owntrack') };
+          return nexusTrackingUpsert(cat, id, { personal_notes: nota || null });
+        })());
+      },
+      guardarTotalCapitulos: function(cat, id, total) {
+        return this._exec((async function() {
+          var sb = await nexusSb();
+          var r = await sb.from('media_items').select('id')
+            .eq('category', cat).eq('external_id', String(id)).single();
+          if (r.error || !r.data) return { success: false, msg: t('err.itemnf2') };
+          var u = await sb.rpc('set_media_total_chapters', { p_media_id: r.data.id, p_total: Number(total) || 0 });
+          if (u.error) throw new Error(u.error.message);
+          return { success: true };
+        })());
+      },
+      eliminarItem: function(cat, id) {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          var mediaId = await nexusMediaId(cat, id);
+          if (!mediaId || !_nexusLibId) return { success: false, msg: t('err.elemnf') };
+          var r = await sb.from('library_items')
+            .update({ deleted_at: new Date().toISOString() })
+            .eq('library_id', _nexusLibId).eq('media_item_id', mediaId).is('deleted_at', null);
+          if (r.error) throw new Error(r.error.message);
+          return { success: true };
+        })());
+      },
+      restaurarItem: function(cat, id) {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          var mediaId = await nexusMediaId(cat, id);
+          if (!mediaId || !_nexusLibId) return { success: false };
+          var r = await sb.from('library_items')
+            .update({ deleted_at: null })
+            .eq('library_id', _nexusLibId).eq('media_item_id', mediaId).not('deleted_at', 'is', null);
+          if (r.error) throw new Error(r.error.message);
+          return { success: true };
+        })());
+      },
+      getItemsEliminados: function() {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          if (!_nexusLibId) return [];
+          var r = await sb.from('library_items')
+            .select('media_items(category,title,external_id)')
+            .eq('library_id', _nexusLibId).not('deleted_at', 'is', null);
+          if (r.error) throw new Error(r.error.message);
+          return (r.data || []).map(function(x) {
+            var mi = x.media_items || {};
+            return { categoria: mi.category || '', id: String(mi.external_id || ''), titulo: mi.title || 'Elemento sin título' };
+          });
+        })());
+      },
+      buscarCatalogoExterno: function(cat, query) {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          if (cat === 'Coleccionables') {
+            var rc = await sb.functions.invoke('collectibles-search', { body: { query: query, lang: NEXUS_LANG } });
+            if (rc.error) throw new Error(rc.error.message);
+            var results = (rc.data && rc.data.results) || [];
+            // Si no hay resultados de API, devolver opción manual
+            if (!results.length) {
+              return [{
+                id: 'manual:' + query,
+                titulo: query,
+                subtitulo: 'Manual (no encontrado en APIs)',
+                portada: ''
+              }];
+            }
+            return results.map(function(r) {
+              var isManual = r.provider === 'manual' || !r.external_id;
+              var sub = String(r.subtype || '');
+              var subLbl = sub ? (t('cm.st.' + sub) !== 'cm.st.' + sub ? t('cm.st.' + sub) : sub) : '';
+              return {
+                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id,
+                titulo: r.title,
+                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : subLbl,
+                portada: r.cover_url || ''
+              };
+            });
+          }
+          var r = await sb.functions.invoke('catalog-search', { body: { category: cat, query: query, lang: NEXUS_LANG } });
+          if (r.error) throw new Error(r.error.message);
+          return r.data || [];
+        })());
+      },
+      agregarItem: function(cat, idOUrlOrName) {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          var r = await sb.functions.invoke('catalog-add', { body: { category: cat, idOrUrlOrName: idOUrlOrName, lang: NEXUS_LANG } });
+          if (r.error) {
+            var ctx = r.error.context;
+            if (ctx && typeof ctx.json === 'function') {
+              try { var j = await ctx.json(); if (j && j.msg) return { success: false, msg: j.msg }; } catch (_) {}
+            }
+            throw new Error(r.error.message);
+          }
+          return r.data;
+        })());
+      },
+      repararItemIndividual: function(cat, id) {
+        return this._exec((async function() {
+          var sb = await nexusSb(); await nexusEnsureProfile();
+          var r = await sb.functions.invoke('item-refresh', { body: { category: cat, id: id, lang: NEXUS_LANG } });
+          if (r.error) {
+            var ctx = r.error.context;
+            if (ctx && typeof ctx.json === 'function') {
+              try { var j = await ctx.json(); if (j && j.msg) return { success: false, msg: j.msg }; } catch (_) {}
+            }
+            throw new Error(r.error.message);
+          }
+          return r.data;
+        })());
+      }
+    };
+
+    var RUN = nexusRun; // Supabase-only — el path google.script.run/Sheets quedo en WebAPP.legacy.gs
+
+    // ---- auth gate ----
+    // ---- PERFIL (modal) ----
+    async function togglePerfilEdit(btn) {
+      if (!NEXUS_MODE) return;
+      var panel = document.getElementById('perfil-edit');
+      if (!panel) return;
+      if (panel.classList.contains('open')) { panel.classList.remove('open'); if (btn) btn.classList.remove('open'); return; }
+      panel.classList.add('open');
+      if (btn) btn.classList.add('open');
+      // abrir al instante; los datos se rellenan async sin bloquear la animacion
+      try {
+        await nexusEnsureProfile();
+        var p = _nexusProfile || {};
+        document.getElementById('pf-display').value = p.display_name || '';
+        document.getElementById('pf-username').value = p.username || '';
+        var sb = await nexusSb();
+        var lib = await sb.from('libraries').select('invite_code').eq('created_by', _nexusUser.id).eq('kind', 'personal').maybeSingle();
+        document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
+      } catch (e) {
+        document.getElementById('pf-invite').value = '';
+      }
+    }
+    function cerrarPerfilEdit(btn) {
+      var panel = document.getElementById('perfil-edit');
+      if (panel) panel.classList.remove('open');
+      document.querySelectorAll('.stats-profile-actions .btn.open').forEach(function(b){ b.classList.remove('open'); });
+    }
+    async function guardarPerfil() {
+      if (guardarPerfil._pending) return;
+      guardarPerfil._pending = true;
+      try {
+        var nombre = document.getElementById('pf-display').value.trim();
+        if (!nombre) { showToast && showToast(t('err.noname'), 'error'); return; }
+        var oldUname = (_nexusProfile && _nexusProfile.username) || '';
+        var uname = document.getElementById('pf-username').value.trim().toLowerCase()
+          .replace(/[^a-z0-9_]/g, '').slice(0, 30);
+        if (!uname) { showToast && showToast(t('err.nouser'), 'error'); return; }
+        var sb = await nexusSb();
+        var r = await sb.from('profiles').update({ display_name: nombre, username: uname }).eq('id', _nexusUser.id);
+        if (r.error) {
+          if (/duplicate|unique|already/i.test(r.error.message || '')) {
+            showToast && showToast(t('prof.userused'), 'error'); return;
+          }
+          throw new Error(r.error.message);
+        }
+        _nexusProfile.display_name = nombre;
+        _nexusProfile.username = uname;
+        nexusRenderProfileHeader();
+        // el username genera los sufijos persona{Sufijo} del RPC — si cambio,
+        // los items cacheados en localStorage llevan sufijos viejos: limpiar y recargar
+        if (uname !== oldUname) {
+          try {
+            Object.keys(localStorage).filter(function(k) { return k.indexOf('media_lib_') === 0; })
+              .forEach(function(k) { localStorage.removeItem(k); });
+          } catch (e) {}
+          showToast && showToast(t('prof.reload'), 'success');
+          setTimeout(function() { location.reload(); }, 1400);
+          return;
+        }
+        showToast && showToast(t('toast.profile'), 'success');
+        cerrarPerfilEdit();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      } finally {
+        guardarPerfil._pending = false;
+      }
+    }
+    function copiarInvitePerfil() {
+      var v = document.getElementById('pf-invite').value;
+      if (!v) return;
+      navigator.clipboard.writeText(v).then(function() {
+        showToast && showToast(t('toast.copied'), 'success');
+      }).catch(function() {});
+    }
+    async function nexusSignOut() {
+      try {
+        var sb = await nexusSb();
+        try { await sb.auth.signOut(); }
+        catch (e) { await sb.auth.signOut({ scope: 'local' }); }
+      } catch (e) {}
+      nexusFadeReload();
+    }
+
+    // ---- auth gate: landing + Entrar / Crear cuenta / Recuperar ----
+    function nexusAuthCSS() {
+      if (document.getElementById('nexus-auth-css')) return;
+      var st = document.createElement('style');
+      st.id = 'nexus-auth-css';
+      st.textContent =
+        '.na-wrap{width:100%;max-width:380px;text-align:center;}' +
+        '.na-page{width:100%;max-width:460px;margin:0 auto;text-align:center;position:relative;z-index:1;animation:naRise var(--t-slow) var(--ease-out) both;}' +
+        '.na-hero{margin-bottom:14px;}' +
+        '.na-logo{font-size:30px;font-weight:900;color:var(--text);letter-spacing:-0.5px;}' +
+        '.na-logo b{color:var(--accent);text-shadow:0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);}' +
+        '.na-tag{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.5;}' +
+        '.na-tagline{color:var(--muted);font-size:clamp(14px,3.8vw,18px);font-weight:600;letter-spacing:0;line-height:1.3;margin-top:6px;}' +
+        '.na-tagline b{color:var(--text);}' +
+        '.na-emblem{width:64px;height:64px;color:var(--accent);margin:0 auto 8px;display:block;animation:naFloat 6s ease-in-out infinite;filter:drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 25%, transparent));}' +
+        '@keyframes naFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}' +
+        '.na-lang{position:absolute;top:14px;right:16px;z-index:2;padding:7px 14px;border:1px solid var(--border);border-radius:20px;background:color-mix(in srgb, var(--ink) 30%, transparent);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;font-family:inherit;transition:color var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '.na-lang:hover{color:var(--accent);border-color:var(--accent);}' +
+        '.na-features{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}' +
+        '.na-fcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:naRise .5s var(--ease-out) both;animation-delay:calc(.15s + var(--i,0)*60ms);transition:transform var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '@media (hover:hover) and (pointer:fine){.na-fcard:hover{transform:translateY(-2px);border-color:color-mix(in srgb, var(--accent) 35%, transparent);}}' +
+        '.na-fcard .fi{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}' +
+        '.na-ft{font-size:10px;font-weight:700;color:var(--text);line-height:1.2;text-align:center;}' +
+        '.na-card{background:linear-gradient(145deg,color-mix(in srgb, var(--panel) 92%, transparent),color-mix(in srgb, var(--panel-deep) 96%, transparent));border:1px solid var(--border);border-radius:20px;padding:20px 18px;text-align:left;box-shadow:0 24px 48px -12px color-mix(in srgb, var(--ink) 60%, transparent),0 0 0 1px color-mix(in srgb, var(--accent) 5%, transparent) inset;position:relative;overflow:hidden;}' +
+        '.na-orb{position:absolute;border-radius:50%;filter:blur(46px);pointer-events:none;z-index:0;animation:naFade .6s var(--ease-out) both;}' +
+        '.na-orb-a{width:170px;height:170px;background:color-mix(in srgb, var(--accent) 14%, transparent);top:-60px;left:-50px;}' +
+        '.na-orb-b{width:150px;height:150px;background:color-mix(in srgb, var(--mods) 9%, transparent);bottom:-55px;right:-45px;animation-delay:.08s;}' +
+        '.na-tabs{display:flex;background:color-mix(in srgb, var(--ink) 28%, transparent);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:18px;position:relative;}' +
+        '.na-tab-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);background:var(--accent);border-radius:9px;box-shadow:0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);transition:transform var(--t-base) var(--ease-spring);}' +
+        '.na-tab{position:relative;z-index:1;flex:1;padding:9px;border:none;border-radius:9px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:color var(--t-base) var(--ease-out);}' +
+        '.na-tab.active{color:var(--on-accent);}' +
+        '.na-pane{animation:naPane var(--t-base) var(--ease-out) both;}' +
+        '.na-in{width:100%;height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:color-mix(in srgb, var(--bg) 60%, transparent);color:var(--text);margin-bottom:10px;font-size:16px;box-sizing:border-box;font-family:inherit;transition:border-color var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out);}' +
+        '.na-in::placeholder{color:var(--muted);opacity:.75;}' +
+        '.na-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);}' +
+        '.na-btn{width:100%;height:48px;padding:0;border:none;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent);transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),opacity var(--t-fast) var(--ease-out);}' +
+        '.na-btn:hover{box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);}' +
+        '.na-btn:active{transform:scale(.98);}' +
+        '.na-btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none;}' +
+        '.na-alt{width:100%;height:44px;padding:0;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:13px;cursor:pointer;font-family:inherit;transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
+        '.na-alt:hover{background:color-mix(in srgb, var(--bright) 4%, transparent);border-color:var(--text);}' +
+        '.na-msg{margin-top:12px;font-size:12px;text-align:center;min-height:16px;}' +
+        '.na-msg:empty{display:none;}' +
+        '.na-feats{text-align:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--border);animation:naFade .4s var(--ease-out) .15s both;}' +
+        '.na-feat{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin:0 8px;}' +
+        '.na-feat .ico{color:var(--accent);}' +
+        '@keyframes naRise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}' +
+        '@keyframes naFade{from{opacity:0}to{opacity:1}}' +
+        '@keyframes naPane{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
+        '@keyframes naShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}' +
+        '.na-card.na-shake{animation:naShake .3s var(--ease-inout);}' +
+        '@media (prefers-reduced-motion:reduce){.na-page,.na-wrap,.na-pane,.na-orb,.na-feats,.na-fcard,.na-emblem,.na-card.na-shake{animation:none!important}.na-tab-ind,.na-tab,.na-in,.na-btn,.na-alt,.na-fcard{transition-duration:var(--t-fast)!important}}' +
+        '@media(max-width:400px){.na-features{grid-template-columns:repeat(2,1fr);}.na-logo{font-size:28px;}}' +
+        '@media(min-width:960px){.na-page{max-width:560px;}.na-tagline{font-size:20px;}.na-features{max-width:480px;margin-left:auto;margin-right:auto;}}';
+      document.head.appendChild(st);
+    }
+
+    var NEXUS_EMBLEM_SVG =
+      '<svg class="na-emblem" viewBox="0 0 96 96" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<ellipse cx="48" cy="48" rx="38" ry="16" transform="rotate(-30 48 48)"/>' +
+      '<ellipse cx="48" cy="48" rx="38" ry="16" transform="rotate(30 48 48)"/>' +
+      '<line x1="48" y1="20" x2="48" y2="30"/><line x1="48" y1="66" x2="48" y2="76"/>' +
+      '<line x1="22" y1="48" x2="32" y2="48"/><line x1="64" y1="48" x2="74" y2="48"/>' +
+      '<circle cx="48" cy="48" r="16" fill="#0b0e14"/>' +
+      '<path d="M42 42 L48 45 L54 42 M42 48 L48 51 L54 48 M42 54 L48 57 L54 54"/>' +
+      '<circle cx="48" cy="14" r="5" fill="#0b0e14"/><circle cx="48" cy="82" r="5" fill="#0b0e14"/>' +
+      '<circle cx="16" cy="48" r="5" fill="#0b0e14"/><circle cx="80" cy="48" r="5" fill="#0b0e14"/>' +
+      '<polygon points="48,11 50.5,15 45.5,15" fill="currentColor" stroke="none"/>' +
+      '<rect x="45.5" y="79.5" width="5" height="5" rx="1"/>' +
+      '<circle cx="16" cy="48" r="2" fill="currentColor" stroke="none"/>' +
+      '<path d="M77 46 h6 v4 h-6 z"/></svg>';
+
+    function nexusShowLogin(onReady) {
+      nexusHideBoot();
+      if (document.getElementById('nexus-login')) return;
+      nexusAuthCSS();
+      var ov = document.createElement('div');
+      ov.id = 'nexus-login';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:var(--layer-top);background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;';
+      ov.innerHTML =
+        '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
+        '<button class="na-lang" id="na-lang">' + (NEXUS_LANG === 'en' ? 'ES' : 'EN') + '</button>' +
+        '<div class="na-page">' +
+        '<div class="na-hero">' + NEXUS_EMBLEM_SVG + '<div class="na-logo">Nexus<b>Lib</b></div>' +
+        '<div class="na-tagline">' + t('land.tagline') + '</div></div>' +
+        '<div class="na-card">' +
+        '<div class="na-tabs">' +
+        '<div class="na-tab-ind"></div>' +
+        '<button class="na-tab active" data-na="login">' + t('auth.login') + '</button>' +
+        '<button class="na-tab" data-na="signup">' + t('auth.signup') + '</button>' +
+        '<button class="na-tab" data-na="recover">' + t('auth.recover') + '</button>' +
+        '</div>' +
+        '<div class="na-pane" id="na-pane-login">' +
+        '<input class="na-in" id="na-email" type="email" placeholder="Email" autocomplete="username">' +
+        '<input class="na-in" id="na-pass" type="password" placeholder="' + t('auth.pass') + '" autocomplete="current-password">' +
+        '<button class="na-btn" id="na-btn-login">' + t('auth.login') + '</button>' +
+        '<button class="na-alt" id="na-btn-magic">' + t('auth.magic') + '</button>' +
+        '</div>' +
+        '<div class="na-pane" id="na-pane-signup" style="display:none;">' +
+        '<input class="na-in" id="na-sname" type="text" placeholder="' + t('auth.yourname') + '" autocomplete="name" maxlength="60">' +
+        '<input class="na-in" id="na-sem" type="email" placeholder="Email" autocomplete="email">' +
+        '<input class="na-in" id="na-spass" type="password" placeholder="' + t('auth.pass6') + '" autocomplete="new-password">' +
+        '<button class="na-btn" id="na-btn-signup">' + t('auth.signup') + '</button>' +
+        '</div>' +
+        '<div class="na-pane" id="na-pane-recover" style="display:none;">' +
+        '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">' + t('auth.recoverdesc') + '</div>' +
+        '<input class="na-in" id="na-rem" type="email" placeholder="Email" autocomplete="email">' +
+        '<button class="na-btn" id="na-btn-recover">' + t('auth.sendlink') + '</button>' +
+        '</div>' +
+        '<div class="na-msg" id="na-msg"></div>' +
+        '</div>' +
+        '<div class="na-features">' +
+        '<div class="na-fcard" style="--i:0"><div class="fi"><svg class="ico ico-sm"><use href="#i-users"/></svg></div><div class="na-ft">' + t('land.f1t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:1"><div class="fi"><svg class="ico ico-sm"><use href="#i-star"/></svg></div><div class="na-ft">' + t('land.f2t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:2"><div class="fi"><svg class="ico ico-sm"><use href="#i-trophy"/></svg></div><div class="na-ft">' + t('land.f3t') + '</div></div>' +
+        '<div class="na-fcard" style="--i:3"><div class="fi"><svg class="ico ico-sm"><use href="#i-download"/></svg></div><div class="na-ft">' + t('land.f4t') + '</div></div>' +
+        '</div>' +
+        '<div class="na-feats">' +
+        '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-gamepad"/></svg> ' + t('cat.Juegos') + '</span>' +
+        '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-film"/></svg> ' + t('cat.Peliculas_Series') + '</span>' +
+        '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('cat.Libros') + '</span>' +
+        '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-manga"/></svg> ' + t('cat.Mangas') + '</span>' +
+        '<span class="na-feat"><svg class="ico ico-sm"><use href="#i-users"/></svg> ' + t('menu.vinculos') + '</span>' +
+        '</div>' +
+        '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#na-lang').onclick = function() { cambiarIdioma(); };
+
+      var msg = ov.querySelector('#na-msg');
+      var card = ov.querySelector('.na-card');
+      var tabInd = ov.querySelector('.na-tab-ind');
+      var naOrder = { login: 0, signup: 1, recover: 2 };
+      function setMsg(t, ok) {
+        msg.textContent = t || ''; msg.style.color = ok ? 'var(--positive)' : 'var(--danger-text)';
+        if (t && !ok) { card.classList.remove('na-shake'); void card.offsetWidth; card.classList.add('na-shake'); }
+      }
+      function val(id) { return ov.querySelector(id).value.trim(); }
+
+      ov.querySelectorAll('.na-tab').forEach(function(tab) {
+        tab.onclick = function() {
+          ov.querySelectorAll('.na-tab').forEach(function(t) { t.classList.toggle('active', t === tab); });
+          tabInd.style.transform = 'translateX(' + (naOrder[tab.dataset.na] * 100) + '%)';
+          ['login', 'signup', 'recover'].forEach(function(k) {
+            var p = ov.querySelector('#na-pane-' + k);
+            p.style.display = (tab.dataset.na === k) ? 'block' : 'none';
+            if (tab.dataset.na === k) { p.classList.remove('na-pane'); void p.offsetWidth; p.classList.add('na-pane'); }
+          });
+          setMsg('');
+        };
+      });
+
+      async function finishLogin(user) {
+        var sb = await nexusSb();
+        if (await nexusSyncLocale(sb, user)) return; // reload con idioma del perfil
+        _nexusUser = user;
+        ov.remove();
+        if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (onReady) onReady();
+      }
+
+      async function doLogin() {
+        var email = val('#na-email'), pass = ov.querySelector('#na-pass').value;
+        setMsg('');
+        if (!email || !pass) { setMsg(t('auth.err.emailpass')); return; }
+        var sb = await nexusSb();
+        var r = await sb.auth.signInWithPassword({ email: email, password: pass });
+        if (r.error) { setMsg(r.error.message); return; }
+        await finishLogin(r.data.user);
+      }
+
+      async function doSignup() {
+        var name = val('#na-sname'), email = val('#na-sem'), pass = ov.querySelector('#na-spass').value;
+        setMsg('');
+        if (!email || !pass) { setMsg(t('auth.err.req')); return; }
+        if (pass.length < 6) { setMsg(t('auth.err.pass6')); return; }
+        var sb = await nexusSb();
+        var r = await sb.auth.signUp({
+          email: email, password: pass,
+          options: { data: { display_name: name || email.split('@')[0], locale: NEXUS_LANG } }
+        });
+        if (r.error) { setMsg(r.error.message); return; }
+        if (r.data.session && r.data.session.user) { await finishLogin(r.data.session.user); return; }
+        setMsg(t('auth.msg.created'), true);
+        ov.querySelector('.na-tab[data-na="login"]').click();
+      }
+
+      async function doMagic() {
+        var email = val('#na-email');
+        setMsg('');
+        if (!email) { setMsg(t('auth.err.email')); return; }
+        var sb = await nexusSb();
+        var r = await sb.auth.signInWithOtp({ email: email });
+        setMsg(r.error ? r.error.message : t('auth.msg.magic'), !r.error);
+      }
+
+      async function doRecover() {
+        var email = val('#na-rem');
+        setMsg('');
+        if (!email) { setMsg(t('auth.err.email')); return; }
+        var sb = await nexusSb();
+        var r = await sb.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        setMsg(r.error ? r.error.message : t('auth.msg.recover'), !r.error);
+      }
+
+      function busy(btn, fn) {
+        return async function() {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          try { await fn(); } catch (err) { setMsg(t('auth.err.generic')); } finally { btn.disabled = false; }
+        };
+      }
+      ov.querySelector('#na-btn-login').onclick = busy(ov.querySelector('#na-btn-login'), doLogin);
+      ov.querySelector('#na-btn-signup').onclick = busy(ov.querySelector('#na-btn-signup'), doSignup);
+      ov.querySelector('#na-btn-recover').onclick = busy(ov.querySelector('#na-btn-recover'), doRecover);
+      ov.querySelector('#na-btn-magic').onclick = busy(ov.querySelector('#na-btn-magic'), doMagic);
+      ov.querySelector('#na-pass').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
+      ov.querySelector('#na-spass').addEventListener('keydown', function(e) { if (e.key === 'Enter') doSignup(); });
+    }
+
+    // ---- RECOVERY: el enlace de reset llega con #access_token&type=recovery ----
+    function nexusIsRecovery() {
+      return /type=recovery/.test(window.location.hash) || /type=recovery/.test(window.location.search);
+    }
+
+    function nexusShowPasswordReset(onDone) {
+      nexusHideBoot();
+      if (document.getElementById('nexus-reset')) return;
+      nexusAuthCSS();
+      var ov = document.createElement('div');
+      ov.id = 'nexus-reset';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:var(--layer-top);background:radial-gradient(60% 50% at 50% -10%,color-mix(in srgb, var(--accent) 13%, transparent),transparent 70%),var(--bg,#0b0e14);display:flex;align-items:center;justify-content:center;padding:20px;';
+      ov.innerHTML =
+        '<div class="na-orb na-orb-a"></div><div class="na-orb na-orb-b"></div>' +
+        '<div class="na-wrap"><div class="na-hero">' + NEXUS_EMBLEM_SVG + '<div class="na-logo">Nexus<b>Lib</b></div>' +
+        '<div class="na-tag">' + t('auth.reset.title') + '</div></div>' +
+        '<div class="na-card">' +
+        '<input class="na-in" id="nr-pass1" type="password" placeholder="' + t('auth.reset.pass1') + '" autocomplete="new-password">' +
+        '<input class="na-in" id="nr-pass2" type="password" placeholder="' + t('auth.reset.pass2') + '" autocomplete="new-password">' +
+        '<button class="na-btn" id="nr-btn">' + t('auth.reset.save') + '</button>' +
+        '<div class="na-msg" id="nr-msg"></div>' +
+        '</div></div>';
+      document.body.appendChild(ov);
+      var msg = ov.querySelector('#nr-msg');
+      var nrBtn = ov.querySelector('#nr-btn');
+      nrBtn.onclick = async function() {
+        if (nrBtn.disabled) return;
+        nrBtn.disabled = true;
+        try {
+          var p1 = ov.querySelector('#nr-pass1').value, p2 = ov.querySelector('#nr-pass2').value;
+          msg.textContent = ''; msg.style.color = 'var(--danger-text)';
+          if (p1.length < 6) { msg.textContent = t('auth.err.min6'); return; }
+          if (p1 !== p2) { msg.textContent = t('auth.err.mismatch'); return; }
+          var sb = await nexusSb();
+          var r = await sb.auth.updateUser({ password: p1 });
+          if (r.error) { msg.textContent = r.error.message; return; }
+          history.replaceState(null, '', window.location.pathname);
+          ov.remove();
+          if (onDone) onDone();
+        } finally { nrBtn.disabled = false; }
+      };
+    }
+
+    async function nexusBoot(onReady) {
+      var readyOnce = false;
+      function boot() {
+        if (readyOnce) return;
+        readyOnce = true;
+        if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+        try {
+          onReady();
+        } catch (e) {
+          console.error('nexusInitApp', e);
+          nexusReportError('init: ' + (e && e.message ? e.message : String(e)), null, e && e.stack);
+        }
+      }
+      try {
+        nexusAuthCSS();
+        var sb = await nexusSb();
+        // Recovery: el email de reset llega con ?token=&email=&type=recovery (o token_hash en PKCE)
+        var _sp = new URLSearchParams(window.location.search);
+        var _isRec = _sp.get('type') === 'recovery';
+        var _vr = null;
+        if (_isRec && _sp.get('token_hash')) {
+          _vr = await sb.auth.verifyOtp({ token_hash: _sp.get('token_hash'), type: 'recovery' });
+        } else if (_isRec && _sp.get('token') && _sp.get('email')) {
+          _vr = await sb.auth.verifyOtp({ email: _sp.get('email'), token: _sp.get('token'), type: 'recovery' });
+        }
+        if (_vr && !_vr.error && _vr.data && _vr.data.session) {
+          // solo limpiar los params si el token verificó — si falla,
+          // nexusIsRecovery() debe seguir detectando type=recovery
+          history.replaceState(null, '', window.location.pathname);
+          nexusShowPasswordReset(function() {
+            _nexusUser = _vr.data.session.user;
+            boot();
+          });
+          return;
+        }
+        var s = await sb.auth.getSession();
+        if (nexusIsRecovery()) {
+          nexusShowPasswordReset(function() {
+            if (s.data && s.data.session) {
+              _nexusUser = s.data.session.user;
+              boot();
+            } else {
+              nexusShowLogin(boot);
+            }
+          });
+          return;
+        }
+        if (s.data && s.data.session) {
+          if (await nexusSyncLocale(sb, s.data.session.user)) return;
+          _nexusUser = s.data.session.user;
+          boot();
+        } else {
+          nexusShowLogin(boot);
+          // race: magic link / session que llega despues del primer getSession
+          sb.auth.onAuthStateChange(async function(ev, sess) {
+            if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && sess && sess.session) {
+              if (await nexusSyncLocale(sb, sess.session.user)) return;
+              _nexusUser = sess.session.user;
+              var ov = document.getElementById('nexus-login');
+              if (ov) ov.remove();
+              boot();
+            }
+          });
+        }
+      } catch (e) {
+        console.error('nexusBoot', e);
+        nexusShowLogin(boot);
+      }
+    }
+
+    // ---- vínculos (Phase 5, solo Nexus mode) ----
+    var VINCULOS_LINK_TYPES = {
+      pareja: 'lt.pareja', familia: 'lt.familia', amigo: 'lt.amigo', custom: 'lt.custom'
+    };
+
+    async function nexusMisVinculos() {
+      var sb = await nexusSb();
+      await nexusEnsureProfile();
+      var out = { invite_code: null, links: [], rpcError: null };
+      if (_nexusLibId) {
+        var l = await sb.from('libraries').select('invite_code').eq('id', _nexusLibId).single();
+        if (l.data) out.invite_code = l.data.invite_code;
+      }
+      var r = await sb.rpc('get_my_library_links');
+      if (r.error) out.rpcError = r.error.message;
+      else out.links = r.data || [];
+      var rs = await sb.rpc('get_my_item_shares');
+      if (!rs.error) out.shares = rs.data || [];
+      _vinculosLinks = out.links || [];
+      nexusRecolorPersonasByLink();
+      return out;
+    }
+
+    // vínculos aceptados cacheados — el color de cada persona se deriva
+    // del vínculo + género (ver nexusPersonaColorFor)
+    var _vinculosLinks = [];
+    // color de persona: perfil principal y pareja aceptada toman color por
+    // genero (hombre azul / mujer rojo); el resto siempre verde
+    var PERSONA_GENDER_COLORS = { m: '#66c0f4', f: '#ff8fa3' };
+    function nexusPersonaGender(p) {
+      return String((p && (p.gender || p.sexo)) || NEXUS_PROF_GENDER[p && p.key] || 'u').toLowerCase();
+    }
+    function nexusPersonaIsPareja(key) {
+      var k = String(key || '').toLowerCase();
+      for (var i = 0; i < _vinculosLinks.length; i++) {
+        var x = _vinculosLinks[i];
+        if (!x || x.status !== 'accepted' || x.link_type !== 'pareja') continue;
+        var o = x.other || {};
+        var names = [o.username, o.display_name, x.link_label]
+          .filter(Boolean).map(function(s) { return String(s).toLowerCase(); });
+        if (names.indexOf(k) !== -1) return true;
+      }
+      return false;
+    }
+    function nexusPersonaColorFor(p) {
+      var yo = String(nexusPersona() || '').toLowerCase();
+      var isCore = p && (p.key === yo || nexusPersonaIsPareja(p.key));
+      if (!isCore) return PERSONA_DEFAULT_COLOR;
+      return PERSONA_GENDER_COLORS[nexusPersonaGender(p)] || PERSONA_DEFAULT_COLOR;
+    }
+    // orden de personas: yo -> pareja -> resto (para barras/pills)
+    function nexusPersonasOrdered() {
+      var yo = String(nexusPersona() || '').toLowerCase();
+      return (_personas || []).slice().sort(function(a, b) {
+        var ra = a.key === yo ? 0 : (nexusPersonaIsPareja(a.key) ? 1 : 2);
+        var rb = b.key === yo ? 0 : (nexusPersonaIsPareja(b.key) ? 1 : 2);
+        return ra - rb;
+      });
+    }
+    function nexusRecolorPersonasByLink() {
+      if (!(_personas || []).length) return;
+      var changed = false;
+      _personas.forEach(function(p) {
+        var nc = nexusPersonaColorFor(p);
+        if (p.color !== nc) { p.color = nc; changed = true; }
+      });
+      if (!changed) return;
+      nexusRenderFilterPersonas();
+      if (typeof currentCategory !== 'undefined' && currentCategory !== 'Estadisticas') filtrarItems();
+    }
+
+    // nombre visible de un vínculo: username (handle) > display_name > t('vinc.user')
+    function vinculosNombre(other) {
+      return (other && (other.username || other.display_name)) || t('vinc.user');
+    }
+
+    function vinculosEsc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function abrirVinculosModal() {
+      var ov = document.getElementById('modal-vinculos');
+      if (!ov) return;
+      var body = document.getElementById('vinculos-body');
+      body.innerHTML = '<p style="color:var(--muted);font-size:13px;">' + t('vinc.loading') + '</p>';
+      ov.style.display = 'flex';
+      requestAnimationFrame(() => requestAnimationFrame(() => ov.style.opacity = '1'));
+      history.pushState(null, '', window.location.href);
+      nexusMisVinculos().then(function(d) { renderVinculos(d); }).catch(function(e) {
+        body.innerHTML = '<p style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
+      });
+    }
+
+    function cerrarVinculosModal() {
+      var ov = document.getElementById('modal-vinculos');
+      if (!ov) return;
+      ov.style.opacity = '0';
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+    }
+
+    function renderVinculos(d) {
+      var body = document.getElementById('vinculos-body');
+      var h = '';
+
+      // --- mi código ---
+      h += '<div style="background:color-mix(in srgb, var(--bright) 4%, transparent);border:1px solid var(--border,color-mix(in srgb, var(--bright) 10%, transparent));border-radius:10px;padding:12px 14px;margin-bottom:14px;">';
+      h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.mycode') + '</div>';
+      if (d.invite_code) {
+        h += '<div style="display:flex;align-items:center;gap:10px;">' +
+             '<code style="font-size:18px;font-weight:700;color:var(--links);letter-spacing:2px;">' + vinculosEsc(d.invite_code) + '</code>' +
+             '<button class="btn btn-circle" data-act="vinculosCopiar" title="' + t('pf.copy') + '"><svg class="ico"><use href="#i-copy"/></svg></button></div>';
+        h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">' + t('vinc.mycodedesc') + '</div>';
+      } else {
+        h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nodisp') + '</div>';
+      }
+      h += '</div>';
+
+      // --- solicitar vínculo ---
+      h += '<div style="margin-bottom:14px;">';
+      h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.addlink') + '</div>';
+      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+           '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field" style="flex:1;min-width:110px;font-size:14px;text-transform:uppercase;">' +
+           '<span id="vinc-tipo-slot" style="flex:1;min-width:110px;"></span>' +
+           '<button class="btn btn-text" data-act="vinculosSolicitar">' + t('btn.send') + '</button></div>' +
+           '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field" ' +
+           'style="display:none;width:100%;margin-top:8px;">';
+      h += '<div id="vinc-msg" style="font-size:12px;margin-top:6px;min-height:14px;"></div></div>';
+
+      var links = d.links || [];
+      var pendientesIn = links.filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var pendientesOut = links.filter(function(x) { return x.direction === 'outgoing' && x.status === 'pending'; });
+      // dedupe por persona: la fila inversa del link (respond_library_link)
+      // comparte el mismo other.profile_id -> mostrar una sola entrada
+      var vistos = {};
+      var aceptados = links.filter(function(x) {
+        if (x.status !== 'accepted') return false;
+        var pid = x.other && x.other.profile_id;
+        if (pid && vistos[pid]) return false;
+        if (pid) vistos[pid] = true;
+        return true;
+      });
+      // agrupar TODAS las filas accepted por persona: out = lo que YO expongo,
+      // in = lo que EL/ELLA me expone (filas inversas de respond_library_link)
+      var porPid = {};
+      links.forEach(function(x) {
+        if (x.status !== 'accepted' || !x.other || !x.other.profile_id) return;
+        var pid = x.other.profile_id;
+        if (!porPid[pid]) porPid[pid] = { name: vinculosNombre(x.other), type: x.link_type, rows: {} };
+        // RPC devuelve 'incoming'/'outgoing'; el editor de visibilidad usa 'in'/'out'
+        porPid[pid].rows[x.direction === 'outgoing' ? 'out' : 'in'] = x;
+      });
+      window._vincPorPid = porPid;
+
+      // --- pendientes entrantes ---
+      if (pendientesIn.length) {
+        h += '<div style="margin-bottom:14px;"><div style="font-size:11px;color:#ffd479;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.requests') + '</div>';
+        pendientesIn.forEach(function(x) {
+          var nombre = vinculosNombre(x.other);
+          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--gold) 6%, transparent);border:1px solid color-mix(in srgb, var(--gold) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
+               '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) +
+               ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
+               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+        });
+        h += '</div>';
+      }
+
+      // --- pendientes salientes ---
+      if (pendientesOut.length) {
+        h += '<div style="margin-bottom:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.sentwait') + '</div>';
+        pendientesOut.forEach(function(x) {
+          var nombre = vinculosNombre(x.other);
+          h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
+               vinculosEsc(nombre) + ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></div>';
+        });
+        h += '</div>';
+      }
+
+      // --- aceptados ---
+      h += '<div><div style="font-size:11px;color:var(--links);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.linked') + '</div>';
+      if (!aceptados.length) {
+        h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nolink') + '</div>';
+      }
+      aceptados.forEach(function(x) {
+        var nombre = vinculosNombre(x.other);
+        var pid = x.other ? x.other.profile_id : '';
+        h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--links) 5%, transparent);border:1px solid color-mix(in srgb, var(--links) 20%, transparent);border-radius:8px;margin-bottom:6px;">' +
+             '<div style="display:flex;align-items:center;gap:8px;">' +
+             '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) + '</span>' +
+             nexusLinkBadge(x.link_type, x.link_label) +
+             (pid ? '<button class="btn btn-circle" style="width:26px;height:26px;" data-act="toggleVisPanel" data-args="[&quot;' + pid + '&quot;]" title="' + t('vinc.visib') + '"><svg class="ico ico-sm"><use href="#i-settings"/></svg></button>' : '') +
+             '</div>' +
+             (pid ? '<div id="vis-panel-' + pid + '" style="display:none;margin-top:8px;"></div>' : '') +
+             '</div>';
+      });
+      h += '</div>';
+
+      // --- items compartidos (Phase 5d) ---
+      var shares = d.shares || [];
+      var sharesIn = shares.filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var sharesOut = shares.filter(function(x) { return x.direction === 'outgoing' && x.status === 'pending'; });
+      if (sharesIn.length || sharesOut.length) {
+        h += '<div style="margin-top:14px;"><div style="font-size:11px;color:var(--links);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.shared') + '</div>';
+        sharesIn.forEach(function(x) {
+          var it = x.item || {};
+          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--links) 6%, transparent);border:1px solid color-mix(in srgb, var(--links) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
+               '<span style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(it.titulo || t('vinc.item')) +
+               ' <span style="color:var(--muted);font-size:11px;">' + t('vinc.de') + ' ' + vinculosEsc(x.other_name || t('vinc.someone')) + '</span></span>' +
+               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+        });
+        sharesOut.forEach(function(x) {
+          var it = x.item || {};
+          h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
+               vinculosEsc(it.titulo || 'Item') + ' <span style="color:var(--muted);font-size:11px;">→ ' + vinculosEsc(x.other_name || '') + ' ' + t('vinc.waiting') + '</span></div>';
+        });
+        h += '</div>';
+      }
+
+      if (d.rpcError) {
+        h += '<div style="font-size:11px;color:var(--danger-text);margin-top:10px;">RPC no disponible: ' + vinculosEsc(d.rpcError) + ' — corre phase4_5.sql sec.3 / phase5b_links_rpc.sql</div>';
+      }
+
+      body.innerHTML = h;
+      var tipoSlot = document.getElementById('vinc-tipo-slot');
+      if (tipoSlot) {
+        var tipoOpts = Object.keys(VINCULOS_LINK_TYPES).map(function(k) {
+          return { v: k, text: t(VINCULOS_LINK_TYPES[k]) };
+        });
+        tipoSlot.innerHTML = nexusCustomSelectWrap('vinc-tipo', tipoOpts, 'pareja');
+        initCustomSelect('vinc-tipo-dropdown', vinculosToggleLabel);
+      }
+      nexusRefreshSocialBadges();
+    }
+
+    // badges sociales unificados:
+    //  - vinc-badge (menu Vínculos) = solicitudes de vínculo + items
+    //    compartidos pendientes de aceptar
+    //  - FAB badge (inbox actividad) = lo anterior + toques no leidos
+    var _socialBadgeSeq = 0;
+    async function nexusRefreshSocialBadges() {
+      var seq = ++_socialBadgeSeq;
+      var pending = 0, unread = 0;
+      try {
+        var d = await nexusMisVinculos();
+        pending = (d.links || []).filter(function(x) {
+          return x.direction === 'incoming' && x.status === 'pending';
+        }).length;
+        pending += (d.shares || []).filter(function(x) {
+          return x.direction === 'incoming' && x.status === 'pending';
+        }).length;
+        var vb = document.getElementById('vinc-badge');
+        if (vb && NEXUS_MODE) {
+          vb.style.display = pending > 0 ? 'block' : 'none';
+          vb.textContent = pending > 9 ? '9+' : String(pending);
+        }
+      } catch (e) {}
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('get_unread_touches_count');
+        if (!r.error && typeof r.data === 'number') unread = r.data;
+      } catch (e) {}
+      if (seq !== _socialBadgeSeq) return; // un refresh mas nuevo ya corre
+      var n = pending + unread;
+      var b = document.getElementById('touch-fab-badge');
+      if (b && NEXUS_MODE) {
+        b.style.display = n > 0 ? 'flex' : 'none';
+        b.textContent = n > 9 ? '9+' : String(n);
+      }
+      // badge del icono de la PWA instalada (Badging API, como Gmail/Drive)
+      try {
+        if (navigator.setAppBadge) {
+          if (n > 0 && NEXUS_MODE) navigator.setAppBadge(n).catch(function(){});
+          else navigator.clearAppBadge().catch(function(){});
+        }
+      } catch (e) {}
+      // badges por pestana del inbox
+      var ta = document.getElementById('touch-tab-n-act');
+      var tv = document.getElementById('touch-tab-n-vinc');
+      if (ta) { ta.textContent = unread > 9 ? '9+' : String(unread); ta.classList.toggle('on', unread > 0); }
+      if (tv) { tv.textContent = pending > 9 ? '9+' : String(pending); tv.classList.toggle('on', pending > 0); }
+    }
+
+    function vinculosCopiar() {
+      var code = document.querySelector('#vinculos-body code');
+      if (code && navigator.clipboard) navigator.clipboard.writeText(code.textContent.trim());
+      showToast && showToast(t('toast.copied'), 'success');
+    }
+
+    function vinculosToggleLabel() {
+      var sel = document.getElementById('vinc-tipo');
+      var inp = document.getElementById('vinc-label');
+      if (sel && inp) inp.style.display = (sel.value === 'custom') ? 'block' : 'none';
+    }
+
+    async function vinculosSolicitar() {
+      var inp = document.getElementById('vinc-codigo');
+      var sel = document.getElementById('vinc-tipo');
+      var lbl = document.getElementById('vinc-label');
+      var msg = document.getElementById('vinc-msg');
+      var code = (inp.value || '').trim();
+      if (!code) { msg.textContent = t('vinc.errcode'); msg.style.color = 'var(--danger-text)'; return; }
+      msg.textContent = t('vinc.sending'); msg.style.color = 'var(--muted)';
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('request_library_link', {
+          p_invite_code: code,
+          p_link_type: sel.value,
+          p_link_label: (lbl && sel.value === 'custom') ? (lbl.value || '').trim() : null
+        });
+        if (r.error) throw new Error(r.error.message);
+        msg.textContent = t('vinc.sentok'); msg.style.color = 'var(--positive)';
+        inp.value = '';
+        setTimeout(function() { abrirVinculosModal(); }, 800);
+      } catch (e) {
+        msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)';
+      }
+    }
+
+    async function vinculosItemResponder(requestId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_item_share', { p_request_id: requestId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.itemadded') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        abrirVinculosModal();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    async function vinculosResponder(linkId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_library_link', { p_link_id: linkId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.vincacept') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        abrirVinculosModal();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    // ---- editor matriz visibility por vínculo (Phase 5A) ----
+    var VINCULOS_CATS = [
+      ['Juegos', 'cfg.Juegos.label'], ['Peliculas_Series', 'cfg.Peliculas_Series.label'],
+      ['Libros', 'cfg.Libros.label'], ['Mangas', 'cfg.Mangas.label'],
+      ['Coleccionables', 'cfg.Coleccionables.label']
+    ];
+    var VINCULOS_FIELDS = [
+      ['status', 'vf.status'], ['rating', 'vf.rating'], ['wishlist', 'vf.wishlist'],
+      ['progress', 'vf.progress'], ['notes', 'vf.notes'], ['edition', 'vf.edition']
+    ];
+
+    function visSel(pid) {
+      window._visSel = window._visSel || {};
+      if (!window._visSel[pid]) window._visSel[pid] = { dir: 'out', cat: 'Juegos' };
+      return window._visSel[pid];
+    }
+
+    function toggleVisPanel(pid) {
+      var p = document.getElementById('vis-panel-' + pid);
+      if (!p) return;
+      if (p.style.display === 'none' || !p.innerHTML) {
+        p.style.display = 'block';
+        renderVisPanel(pid);
+      } else {
+        p.style.display = 'none';
+      }
+    }
+
+    function visSetDir(pid, dir) { visSel(pid).dir = dir; renderVisPanel(pid); }
+    function visSetCat(pid, cat) { visSel(pid).cat = cat; renderVisPanel(pid); }
+
+    function renderVisPanel(pid) {
+      var p = document.getElementById('vis-panel-' + pid);
+      var info = (window._vincPorPid || {})[pid];
+      if (!p || !info) return;
+      var sel = visSel(pid);
+      var dirs = [];
+      if (info.rows.out) dirs.push({ k: 'out', label: tf('vis.you_to', { n: info.name }) });
+      if (info.rows.in)  dirs.push({ k: 'in',  label: tf('vis.them_to', { n: info.name }) });
+      if (!dirs.length) { p.innerHTML = '<div class="sp-empty">' + t('vis.none') + '</div>'; return; }
+      if (!info.rows[sel.dir]) sel.dir = dirs[0].k;
+      var row = info.rows[sel.dir];
+      var catVis = (row.visibility && row.visibility[sel.cat]) || {};
+
+      var h = '<div class="sp-panel" style="padding:10px;">';
+      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.dir') + '</div>' +
+           '<div style="display:flex;gap:6px;margin-bottom:10px;">';
+      dirs.forEach(function(dd) {
+        var on = dd.k === sel.dir;
+        h += '<button class="sp-btn" style="flex:1;padding:6px;font-size:11px;' +
+             (on ? 'background:var(--accent);color:var(--on-accent);border-color:transparent;' : '') +
+             '" data-act="visSetDir" data-args="[&quot;' + pid + '&quot;,&quot;' + dd.k + '&quot;]">' + vinculosEsc(dd.label) + '</button>';
+      });
+      h += '</div>';
+      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.cat') + '</div>' +
+           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">';
+      VINCULOS_CATS.forEach(function(cc) {
+        var on = cc[0] === sel.cat;
+        h += '<button class="sp-btn" style="padding:5px 9px;font-size:11px;' +
+             (on ? 'background:color-mix(in srgb, var(--accent) 18%, transparent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);color:var(--accent);' : '') +
+             '" data-act="visSetCat" data-args="[&quot;' + pid + '&quot;,&quot;' + cc[0] + '&quot;]">' + t(cc[1]) + '</button>';
+      });
+      h += '</div>';
+      // 'in' = la fila es del OTRO (el owner decide su exposicion) -> solo lectura.
+      // El UPDATE de library_links ahora exige ser miembro del owner_library_id.
+      var canEdit = sel.dir === 'out';
+      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.fields') + ' — ' +
+           vinculosEsc(sel.dir === 'out' ? t('vis.you') : t('vis.them')) + '</div>';
+      VINCULOS_FIELDS.forEach(function(f) {
+        var on = catVis[f[0]] === true;
+        h += '<label class="sp-row" style="padding:6px 10px;' + (canEdit ? '' : 'opacity:.55;') + '">' +
+             '<input type="checkbox" class="sp-check" id="vis-f-' + pid + '-' + f[0] + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '> ' +
+             '<span class="sp-name" style="font-size:12px;">' + t(f[1]) + '</span></label>';
+      });
+      h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: info.name })) + '</div>';
+      if (canEdit) {
+        h += '<div class="sp-actions" style="margin-top:10px;">' +
+             '<button class="sp-btn sp-btn-primary" data-act="vinculosGuardarVisibilidad" data-args="[&quot;' + pid + '&quot;]">' + t('btn.guardar') + '</button></div>';
+      }
+      h += '</div>';
+      p.innerHTML = h;
+    }
+
+    async function vinculosGuardarVisibilidad(pid) {
+      var info = (window._vincPorPid || {})[pid];
+      var sel = visSel(pid);
+      if (!info || !info.rows[sel.dir] || sel.dir !== 'out') return;
+      var row = info.rows[sel.dir];
+      var vis = JSON.parse(JSON.stringify(row.visibility || {}));
+      if (!vis[sel.cat]) vis[sel.cat] = {};
+      VINCULOS_FIELDS.forEach(function(f) {
+        var el = document.getElementById('vis-f-' + pid + '-' + f[0]);
+        if (el) vis[sel.cat][f[0]] = el.checked;
+      });
+      try {
+        var sb = await nexusSb();
+        var r = await sb.from('library_links').update({ visibility: vis }).eq('id', row.link_id);
+        if (r.error) throw new Error(r.error.message);
+        row.visibility = vis;
+        showToast && showToast(t('toast.visupd'), 'success');
+        renderVisPanel(pid);
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    // ---- compartir tracking por item (Phase 5: is_private + shared_with) ----
+    var _shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
+
+    async function nexusFetchMyPrivacy(category, externalId) {
+      var sb = await nexusSb();
+      await nexusEnsureProfile();
+      var mediaId = await nexusMediaId(category, externalId);
+      if (!mediaId) return { is_private: false, shared_with: null };
+      var r = await sb.from('user_media_tracking')
+        .select('is_private,shared_with')
+        .eq('profile_id', _nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
+      if (r.error) throw new Error(r.error.message);
+      return r.data || { is_private: false, shared_with: null };
+    }
+
+    // muestra el botón "Compartir" solo en la sección del usuario logueado
+    var _shareUiSeq = 0;
+    async function nexusSyncShareUI(it) {
+      if (!NEXUS_MODE || !it) return;
+      var seq = ++_shareUiSeq;
+      // sin perfil cargado nexusPersona() devuelve 'Yo' -> todas las secciones
+      // quedarian como solo-lectura; esperar a que cargue primero
+      try { await nexusEnsureProfile(); } catch (e) {}
+      if (seq !== _shareUiSeq) return; // se abrio otro item mientras cargaba
+      nexusItemPersonas(it).forEach(function(p) {
+        var k = p.key;
+        var box = document.getElementById('share-box-' + k);
+        var btn = document.getElementById('btn-share-' + k);
+        if (!box || !btn) return;
+        if (!p.mine) {
+          box.style.display = 'none';
+          // Phase 5: la sección del vinculado es solo lectura
+          var accR = document.getElementById('acc-' + k);
+          if (accR) accR.classList.add('is-remote');
+          return;
+        }
+        box.style.display = 'block';
+        var accS = document.getElementById('acc-' + k);
+        if (accS) accS.classList.remove('is-remote');
+        btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + t('sh.links');
+        nexusFetchMyPrivacy(currentCategory, it.id).then(function(st) {
+          if (seq !== _shareUiSeq) return;
+          var sw = st.shared_with;
+          var n = Array.isArray(sw) ? sw.length : 0;
+          if (st.is_private) {
+            btn.innerHTML = svgIcon('i-lock', 'ico-sm') + ' ' + t('sh.privatebtn');
+            btn.style.background = 'color-mix(in srgb, var(--danger-text) 10%, transparent)';
+            btn.style.color = 'var(--danger-text)'; btn.style.borderColor = 'color-mix(in srgb, var(--danger-text) 40%, transparent)';
+            btn.style.boxShadow = '0 0 10px color-mix(in srgb, var(--danger-text) 12%, transparent)';
+          } else if (n > 0) {
+            btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + tf('sh.withn', { n: n, w: n === 1 ? t('sh.person') : t('sh.people') });
+            btn.style.background = 'color-mix(in srgb, var(--links) 10%, transparent)';
+            btn.style.color = 'var(--links)'; btn.style.borderColor = 'color-mix(in srgb, var(--links) 40%, transparent)';
+            btn.style.boxShadow = '0 0 10px color-mix(in srgb, var(--links) 12%, transparent)';
+          } else {
+            btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + t('sh.links');
+            btn.style.background = 'color-mix(in srgb, var(--links) 10%, transparent)';
+            btn.style.color = 'var(--links)';
+            btn.style.borderColor = 'color-mix(in srgb, var(--links) 40%, transparent)';
+            btn.style.boxShadow = '0 0 10px color-mix(in srgb, var(--links) 14%, transparent)';
+          }
+        }).catch(function() {});
+      });
+    }
+
+    function nexusSharePanel(k) { return document.getElementById('share-panel-' + k); }
+
+    async function toggleSharePanel(k) {
+      if (!NEXUS_MODE || !currentItemId) return;
+      var panel = nexusSharePanel(k);
+      if (!panel) return;
+      var sendPanel = nexusSendPanel(k);
+      if (sendPanel) sendPanel.style.display = 'none';
+      var touchPanel = nexusTouchPanel(k);
+      if (touchPanel) touchPanel.style.display = 'none';
+      if (panel.style.display !== 'none' && panel.innerHTML) {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+      panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
+      _shareCtx = { cat: currentCategory, id: currentItemId, k: k };
+      try {
+        var d = await nexusMisVinculos();
+        if (!_shareCtx || _shareCtx.k !== k) return; // usuario cambió de sección
+        var st = await nexusFetchMyPrivacy(_shareCtx.cat, _shareCtx.id);
+        renderSharePanel(st, d.links || []);
+      } catch (e) {
+        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    var VINCULOS_BADGE_COLORS = {
+      pareja:  { bg: '#ff8fa3', fg: '#2a0f16' },
+      familia: { bg: '#ffd479', fg: '#2a1f08' },
+      amigo:   { bg: '#66c0f4', fg: '#0b2436' },
+      custom:  { bg: '#b39ddb', fg: '#1c1430' }
+    };
+    function vinculosTypeLabel(x) {
+      if (x && x.link_type === 'custom' && x.link_label) return x.link_label;
+      return t(VINCULOS_LINK_TYPES[x && x.link_type]) || (x && x.link_type) || '';
+    }
+
+    function nexusLinkBadge(linkType, linkLabel) {
+      var c = VINCULOS_BADGE_COLORS[linkType] || VINCULOS_BADGE_COLORS.custom;
+      var label = (linkType === 'custom' && linkLabel) ? linkLabel
+                : t(VINCULOS_LINK_TYPES[linkType] || linkType || '');
+      return '<span class="sp-badge" style="background:' + c.bg + '22;color:' + c.bg + ';border:1px solid ' + c.bg + '55;">' + vinculosEsc(label) + '</span>';
+    }
+    function nexusAvatar(name, color) {
+      // resuelve persona por label/key para icono de genero; fallback neutro
+      var p = null;
+      var nm = (name || '').toLowerCase();
+      (_personas || []).forEach(function(x) {
+        if (!p && ((x.label || '').toLowerCase() === nm || (x.key || '').toLowerCase() === nm)) p = x;
+      });
+      var gid = nexusProfGenderId(p || { key: nm });
+      return '<span class="sp-avatar" style="background:' + color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + gid + '"/></svg></span>';
+    }
+
+    function renderSharePanel(st, links) {
+      var k = _shareCtx.k;
+      var panel = nexusSharePanel(k);
+      var aceptados = (links || []).filter(function(x) {
+        return x.status === 'accepted' && x.other && x.other.profile_id;
+      });
+      var vistos = {}, personas = [];
+      aceptados.forEach(function(x) {
+        var pid = x.other.profile_id;
+        if (!vistos[pid]) { vistos[pid] = true; personas.push(x); }
+      });
+
+      var sw = Array.isArray(st.shared_with) ? st.shared_with : [];
+      var h = '';
+
+      h += '<div class="sp-label" style="color:var(--danger-text);">' + svgIcon('i-lock', 'ico-sm') + ' ' + t('sh.privacy') + '</div>';
+
+      // toggle privado
+      h += '<label class="sp-row' + (st.is_private ? ' sp-row-danger' : '') + '">' +
+           '<input type="checkbox" class="sp-check" id="share-privado-' + k + '"' + (st.is_private ? ' checked' : '') + '> ' +
+           svgIcon('i-lock', 'ico-sm') + ' <span class="sp-name" style="font-size:12px;">' + t('sh.private') + '</span></label>';
+
+      // audiencia (solo si no está privado)
+      h += '<div id="share-aud-' + k + '" style="' + (st.is_private ? 'display:none;' : '') + 'margin-top:10px;">';
+      h += '<div class="sp-label">' + t('sh.visible') + '</div>';
+      h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" name="share-mode-' + k + '"' + (sw.length === 0 ? ' checked' : '') + '> ' +
+           '<span class="sp-name" style="font-size:12px;">' + t('sh.all') + '</span></label>';
+      personas.forEach(function(x) {
+        var pid = x.other.profile_id;
+        var sel = sw.indexOf(pid) !== -1;
+        var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
+        h += '<label class="sp-row" style="padding:8px 10px;"><input type="checkbox" class="sp-check share-person-' + k + '" value="' + pid + '"' + (sel ? ' checked' : '') + '> ' +
+             nexusAvatar(vinculosNombre(x.other), col) +
+             '<span class="sp-name" style="font-size:12px;">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+             nexusLinkBadge(x.link_type, x.link_label) + '</label>';
+      });
+      if (!personas.length) {
+        h += '<div class="sp-empty">' + t('sh.nolink') + '</div>';
+      }
+      h += '</div>';
+      h += '<div class="sp-hint">' + t('sh.hint') + '</div>';
+      h += '<div class="sp-actions">' +
+           '<button class="sp-btn sp-btn-primary" data-act="guardarSharePanel" data-args="[&quot;' + k + '&quot;]">' + t('btn.guardar') + '</button>' +
+           '<button class="sp-btn" data-act="nexusSharePanelHide" data-args="[&quot;' + k + '&quot;]">' + t('btn.cerrar') + '</button></div>';
+
+      panel.innerHTML = h;
+      var priv = document.getElementById('share-privado-' + k);
+      priv.addEventListener('change', function() {
+        var row = priv.closest('.sp-row');
+        if (row) row.classList.toggle('sp-row-danger', priv.checked);
+        document.getElementById('share-aud-' + k).style.display = priv.checked ? 'none' : 'block';
+      });
+    }
+
+    // muestra/oculta acordeones por persona segun visible{Persona} y
+    // colapsa el grid a 1 columna cuando solo queda una seccion
+    function nexusSetAccordionVisibility(it) {
+      var wrap = document.getElementById('tracking-personas');
+      if (!wrap) return;
+      var visibles = 0;
+      var primeraVisible = null;
+      nexusItemPersonas(it).forEach(function(p) {
+        var acc = document.getElementById('acc-' + p.key);
+        var tab = document.querySelector('#personas-tabbar .persona-tab[data-ptab="' + p.key + '"]');
+        var oculto = it['visible' + p.suffix] === false;
+        if (acc) acc.style.display = oculto ? 'none' : '';
+        if (tab) tab.style.display = oculto ? 'none' : '';
+        if (!oculto) { visibles++; if (!primeraVisible) primeraVisible = p; }
+      });
+      // si el tab activo quedo oculto, saltar al primero visible
+      var tabActivo = document.querySelector('#personas-tabbar .persona-tab.active');
+      if (tabActivo && tabActivo.style.display === 'none' && primeraVisible) {
+        nexusPersonaSwitch(primeraVisible.key);
+      }
+      if (!wrap.classList.contains('tabs-mode')) {
+        wrap.style.gridTemplateColumns = visibles > 1 ? '' : '1fr';
+      }
+    }
+
+    // refresca campos de personas/privacidad del item desde la DB al abrir el
+    // modal — el cache local puede tener visible{Persona} viejo (TTL 12h)
+    async function nexusRefreshItemPrivacy(it) {
+      if (!NEXUS_MODE || !it) return;
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('get_item_merged', {
+          p_category: currentCategory, p_external_id: String(it.id)
+        });
+        if (r.error || !r.data || typeof r.data !== 'object') return;
+        var fresh = r.data;
+        var changed = false;
+        Object.keys(fresh).forEach(function(k) {
+          if (/^(visible|estado|estrellas|deseado|progreso|nota)/.test(k) && fresh[k] !== it[k]) {
+            it[k] = fresh[k]; changed = true;
+          }
+        });
+        if (changed) {
+          nexusSetAccordionVisibility(it);
+          try {
+            localStorage.setItem('media_lib_' + CACHE_VERSION + '_' + currentCategory,
+              JSON.stringify(itemsByCategory[currentCategory]));
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    // ---- enviar item a un vínculo (Phase 5d: item_share_requests) ----
+    function nexusSendPanel(k) { return document.getElementById('send-panel-' + k); }
+
+    async function toggleSendPanel(k) {
+      if (!NEXUS_MODE || !currentItemId) return;
+      var panel = nexusSendPanel(k);
+      var sharePanel = nexusSharePanel(k);
+      if (sharePanel) sharePanel.style.display = 'none';
+      var touchPanel = nexusTouchPanel(k);
+      if (touchPanel) touchPanel.style.display = 'none';
+      if (panel.style.display !== 'none' && panel.innerHTML) {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+      panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
+      try {
+        var d = await nexusMisVinculos();
+        if (!nexusSendPanel(k) || nexusSendPanel(k).style.display === 'none') return;
+        var vistos = {}, personas = [];
+        (d.links || []).forEach(function(x) {
+          if (x.status !== 'accepted' || !x.other || !x.other.profile_id) return;
+          var pid = x.other.profile_id;
+          if (!vistos[pid]) { vistos[pid] = true; personas.push(x); }
+        });
+        window._sendPersonas = window._sendPersonas || {};
+        window._sendPersonas[k] = {};
+        personas.forEach(function(x) { window._sendPersonas[k][x.other.profile_id] = vinculosNombre(x.other); });
+        var h = '<div class="sp-label">' + svgIcon('i-send', 'ico-sm') + ' ' + t('send.to') + '</div>';
+        if (!personas.length) {
+          h += '<div class="sp-empty">' + t('send.nolink') + '</div>';
+        }
+        personas.forEach(function(x) {
+          var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
+          h += '<button class="sp-row" data-act="nexusSendItem" data-args="[&quot;' + k + '&quot;,&quot;' + x.other.profile_id + '&quot;]">' +
+               nexusAvatar(vinculosNombre(x.other), col) +
+               '<span class="sp-name">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+               nexusLinkBadge(x.link_type, x.link_label) +
+               svgIcon('i-chevron-down', 'ico-sm') + '</button>';
+        });
+        h += '<div class="sp-hint">' + t('send.hint') + '</div>';
+        h += '<div id="send-msg-' + k + '" class="sp-msg"></div>';
+        panel.innerHTML = h;
+      } catch (e) {
+        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    async function nexusSendItem(k, profileId) {
+      var nombre = (window._sendPersonas && window._sendPersonas[k] && window._sendPersonas[k][profileId]) || t('send.person');
+      var msg = document.getElementById('send-msg-' + k);
+      if (msg) { msg.textContent = t('vinc.sending'); msg.style.color = 'var(--muted)'; }
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('send_item_share', {
+          p_category: currentCategory,
+          p_external_id: String(currentItemId),
+          p_to_profile_id: profileId
+        });
+        if (r.error) throw new Error(r.error.message);
+        if (msg) { msg.textContent = tf('send.sent', { n: nombre }); msg.style.color = 'var(--links)'; }
+        showToast && showToast(tf('send.toast', { n: nombre }), 'success');
+      } catch (e) {
+        if (msg) { msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)'; }
+      }
+    }
+
+    // ---- toques sobre items (Phase 5D: item_touches) ----
+    // Espejo del allowlist de send_item_touch (13_phase5d_touches.sql) — el
+    // servidor es la fuente de verdad; esto solo decide qué chips se pintan.
+    var TOUCH_TYPES = {
+      interested:    { icon: 'i-heart',      key: 'touch.t.interested',    needNote: false },
+      save:          { icon: 'i-save',       key: 'touch.t.save',          needNote: false },
+      note:          { icon: 'i-note',       key: 'touch.t.note',          needNote: true },
+      later:         { icon: 'i-star',       key: 'touch.t.later',         needNote: false },
+      react_good:    { icon: 'i-check',      key: 'touch.t.react_good',    needNote: false },
+      react_funny:   { icon: 'i-dice',       key: 'touch.t.react_funny',   needNote: false },
+      react_love:    { icon: 'i-heart-fill', key: 'touch.t.react_love',    needNote: false },
+      watching_now:  { icon: 'i-play',       key: 'touch.t.watching_now',  needNote: false },
+      date_night:    { icon: 'i-camera',     key: 'touch.t.date_night',    needNote: false },
+      inside:        { icon: 'i-lock',       key: 'touch.t.inside',        needNote: false },
+      miss_you_note: { icon: 'i-chat',       key: 'touch.t.miss_you_note', needNote: true }
+    };
+    var TOUCH_ALLOWED = {
+      pareja:  ['interested','save','note','later','react_good','react_funny','react_love','watching_now','date_night','inside','miss_you_note'],
+      amigo:   ['interested','save','note','later','react_good','react_funny'],
+      familia: ['save','note'],
+      custom:  ['interested','save','note','later','react_good']
+    };
+
+    function nexusTouchPanel(k) { return document.getElementById('touch-panel-' + k); }
+
+    async function toggleTouchPanel(k) {
+      if (!NEXUS_MODE || !currentItemId) return;
+      var panel = nexusTouchPanel(k);
+      if (!panel) return;
+      var sp1 = nexusSharePanel(k), sp2 = nexusSendPanel(k);
+      if (sp1) sp1.style.display = 'none';
+      if (sp2) sp2.style.display = 'none';
+      if (panel.style.display !== 'none' && panel.innerHTML) {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+      panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
+      try {
+        var d = await nexusMisVinculos();
+        if (!nexusTouchPanel(k) || nexusTouchPanel(k).style.display === 'none') return;
+        renderTouchPanel(k, d.links || []);
+      } catch (e) {
+        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    function renderTouchPanel(k, links) {
+      var panel = nexusTouchPanel(k);
+      var vistos = {}, personas = [];
+      (links || []).forEach(function(x) {
+        if (x.status !== 'accepted' || !x.other || !x.other.profile_id) return;
+        var pid = x.other.profile_id;
+        if (!vistos[pid]) { vistos[pid] = true; personas.push(x); }
+      });
+      var h = '<div class="sp-label">' + svgIcon('i-zap', 'ico-sm') + ' ' + t('touch.sendto') + '</div>';
+      if (!personas.length) {
+        h += '<div class="sp-empty">' + t('send.nolink') + '</div>';
+      }
+      personas.forEach(function(x) {
+        var pid = x.other.profile_id;
+        var allowed = TOUCH_ALLOWED[x.link_type] || TOUCH_ALLOWED.custom;
+        var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
+        var needNote = allowed.some(function(tt) { return TOUCH_TYPES[tt] && TOUCH_TYPES[tt].needNote; });
+        h += '<div class="sp-row" style="flex-direction:column;align-items:stretch;padding:8px 10px;">' +
+             '<div style="display:flex;align-items:center;gap:8px;">' +
+               nexusAvatar(vinculosNombre(x.other), col) +
+               '<span class="sp-name" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+               nexusLinkBadge(x.link_type, x.link_label) +
+             '</div>' +
+             '<div class="touch-chips">' +
+               allowed.map(function(tt) {
+                 var d = TOUCH_TYPES[tt];
+                 if (!d) return '';
+                 return '<button type="button" class="touch-chip" data-act="nexusSendTouch" data-args="[&quot;' + k + '&quot;,&quot;' + pid + '&quot;,&quot;' + tt + '&quot;]">' +
+                        svgIcon(d.icon, 'ico-sm') + vinculosEsc(t(d.key)) + '</button>';
+               }).join('') +
+             '</div>' +
+             (needNote ? '<input type="text" id="touch-note-' + k + '-' + pid + '" class="touch-note-input" placeholder="' + t('touch.noteph') + '" maxlength="280">' : '') +
+             '</div>';
+      });
+      h += '<div class="sp-hint">' + t('touch.hint') + '</div>';
+      h += '<div id="touch-msg-' + k + '" class="sp-msg"></div>';
+      panel.innerHTML = h;
+    }
+
+    async function nexusSendTouch(k, pid, tt) {
+      var d = TOUCH_TYPES[tt];
+      if (!d || !currentItemId) return;
+      var note = null;
+      if (d.needNote) {
+        var inp = document.getElementById('touch-note-' + k + '-' + pid);
+        note = inp ? (inp.value || '').trim() : null;
+        if (!note) {
+          showToast && showToast(t('touch.neednote'), 'warning');
+          if (inp) inp.focus();
+          return;
+        }
+      }
+      var msg = document.getElementById('touch-msg-' + k);
+      if (msg) { msg.textContent = t('vinc.sending'); msg.style.color = 'var(--muted)'; }
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('send_item_touch', {
+          p_category: currentCategory,
+          p_external_id: String(currentItemId),
+          p_to_profile_id: pid,
+          p_touch_type: tt,
+          p_note: note
+        });
+        if (r.error) throw new Error(r.error.message);
+        if (msg) { msg.textContent = t('touch.sent'); msg.style.color = 'var(--links)'; }
+        showToast && showToast(t('touch.toast'), 'success');
+        if (inp) inp.value = '';
+        nexusRefreshSocialBadges();
+      } catch (e) {
+        if (msg) { msg.textContent = e.message || t('err.generic'); msg.style.color = 'var(--danger-text)'; }
+      }
+    }
+
+    // ---- inbox global de actividad (FAB) ----
+    var _touchInboxOpen = false;
+    var _touchTab = 'act';
+    var _touchInboxData = null;
+
+    function cerrarTouchInbox() {
+      var box = document.getElementById('touch-inbox');
+      if (box) box.style.display = 'none';
+      _touchInboxOpen = false;
+    }
+
+    async function toggleTouchInbox() {
+      var box = document.getElementById('touch-inbox');
+      if (!box || !NEXUS_MODE) return;
+      _touchInboxOpen = !_touchInboxOpen;
+      box.style.display = _touchInboxOpen ? 'flex' : 'none';
+      if (!_touchInboxOpen) return;
+      // reciproco: abrir notificaciones cierra los demas paneles
+      cerrarMenuPanel();
+      var fp = document.getElementById('panel-filtros');
+      if (fp) { fp.classList.remove('open'); var fb = document.getElementById('btn-toggle-filtros'); if (fb) fb.classList.remove('active'); }
+      cerrarBusquedaAgregar();
+      nexusRefreshInbox();
+      history.pushState(null, '', window.location.href);
+    }
+
+    var _inboxSeq = 0;
+    async function nexusRefreshInbox() {
+      var seq = ++_inboxSeq;
+      var list = document.getElementById('touch-inbox-list');
+      list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
+      try {
+        var sb = await nexusSb();
+        // get antes de mark: si no, read_at llega siempre seteado y los
+        // puntos de "no leido" nunca se pintan
+        var rt = await sb.rpc('get_my_touches');
+        await sb.rpc('mark_touches_read');
+        var d = await nexusMisVinculos();
+        if (!_touchInboxOpen || seq !== _inboxSeq) return;
+        _touchInboxData = { touches: rt.data || [], social: d };
+        nexusRefreshSocialBadges();
+        renderTouchInboxTab();
+      } catch (e) {
+        _touchInboxData = null;
+        list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+      }
+    }
+
+    function touchSetTab(tab) {
+      _touchTab = tab;
+      document.querySelectorAll('.touch-tab').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-args').indexOf('"' + tab + '"') !== -1);
+      });
+      if (_touchInboxData) renderTouchInboxTab(); else nexusRefreshInbox();
+    }
+
+    function renderTouchInboxTab() {
+      var d = _touchInboxData || {};
+      if (_touchTab === 'vinc') renderTouchVinculos(d.social || {});
+      else renderTouchInbox(d.touches || []);
+    }
+
+    function renderTouchVinculos(d) {
+      var list = document.getElementById('touch-inbox-list');
+      if (!list) return;
+      var links = (d.links || []).filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var shares = (d.shares || []).filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
+      var h = '';
+      if (!links.length && !shares.length) {
+        h += '<div class="touch-empty">' + t('touch.vinc.empty') + '</div>';
+      } else {
+        if (links.length) {
+          h += '<div class="touch-sec">' + t('touch.vinc.links') + '</div>';
+          links.forEach(function(x) {
+            h += '<div class="touch-row">' +
+                 '<span class="touch-ico"><svg class="ico ico-sm"><use href="#i-users"/></svg></span>' +
+                 '<span class="touch-main">' +
+                   '<span class="touch-title">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+                   '<span class="touch-sub">' + vinculosEsc(vinculosTypeLabel(x)) + '</span>' +
+                 '</span>' +
+                 '<span style="display:flex;gap:6px;flex-shrink:0;align-items:center;">' +
+                   '<button class="touch-chip" data-act="touchLinkResp" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+                   '<button class="touch-chip" style="color:var(--danger-text);border-color:color-mix(in srgb, var(--danger) 35%, transparent);" data-act="touchLinkResp" data-args="[&quot;' + x.link_id + '&quot;,false]">' + t('vinc.reject') + '</button>' +
+                 '</span></div>';
+          });
+        }
+        if (shares.length) {
+          h += '<div class="touch-sec">' + t('vinc.shared') + '</div>';
+          shares.forEach(function(x) {
+            var it = x.item || {};
+            h += '<div class="touch-row">' +
+                 '<span class="touch-ico"><svg class="ico ico-sm"><use href="#i-send"/></svg></span>' +
+                 '<span class="touch-main">' +
+                   '<span class="touch-title">' + vinculosEsc(it.titulo || t('vinc.item')) + '</span>' +
+                   '<span class="touch-sub">' + vinculosEsc(x.other_name || t('vinc.someone')) + ' · ' + t('vinc.shared') + '</span>' +
+                 '</span>' +
+                 '<span style="display:flex;gap:6px;flex-shrink:0;align-items:center;">' +
+                   '<button class="touch-chip" data-act="touchShareResp" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+                   '<button class="touch-chip" style="color:var(--danger-text);border-color:color-mix(in srgb, var(--danger) 35%, transparent);" data-act="touchShareResp" data-args="[&quot;' + x.request_id + '&quot;,false]">' + t('vinc.reject') + '</button>' +
+                 '</span></div>';
+          });
+        }
+      }
+      h += '<div class="touch-vinc-foot">' +
+           '<button class="touch-chip" data-act="touchOpenVinculos">' + svgIcon('i-settings', 'ico-sm') + vinculosEsc(t('touch.vinc.manage')) + '</button>' +
+           '</div>';
+      list.innerHTML = h;
+    }
+
+    function touchOpenVinculos() {
+      cerrarTouchInbox();
+      abrirVinculosModal();
+    }
+
+    async function touchLinkResp(linkId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_library_link', { p_link_id: linkId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.vincacept') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        nexusRefreshInbox();
+        nexusRefreshSocialBadges();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    async function touchShareResp(requestId, accept) {
+      try {
+        var sb = await nexusSb();
+        var r = await sb.rpc('respond_item_share', { p_request_id: requestId, p_accept: accept });
+        if (r.error) throw new Error(r.error.message);
+        showToast && showToast(accept ? t('toast.itemadded') : t('toast.rechazada'), accept ? 'success' : 'warning');
+        nexusRefreshInbox();
+        nexusRefreshSocialBadges();
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    function nexusTimeAgo(ts) {
+      var s = (Date.now() - new Date(ts).getTime()) / 1000;
+      if (s < 60) return t('touch.now');
+      if (s < 3600) return tf('touch.min', { n: Math.floor(s / 60) });
+      if (s < 86400) return tf('touch.hours', { n: Math.floor(s / 3600) });
+      return tf('touch.days', { n: Math.floor(s / 86400) });
+    }
+
+    function renderTouchInbox(rows) {
+      var list = document.getElementById('touch-inbox-list');
+      if (!list) return;
+      if (!rows.length) {
+        list.innerHTML = '<div class="touch-empty">' + t('touch.empty') + '</div>';
+        return;
+      }
+      var h = '';
+      rows.forEach(function(x) {
+        var d = TOUCH_TYPES[x.touch_type] || { icon: 'i-zap', key: 'touch.t.' + x.touch_type };
+        var quien = x.dir === 'in' ? (x.from_name || t('vinc.someone')) : (x.to_names || t('vinc.someone'));
+        var unread = x.dir === 'in' && !x.read_at;
+        h += '<div class="touch-row' + (x.dir === 'out' ? ' out' : '') + (unread ? ' unread' : '') + '" ' +
+             'data-act="nexusTouchOpen" data-args="[&quot;' + vinculosEsc(x.category) + '&quot;,&quot;' + vinculosEsc(String(x.external_id)) + '&quot;]">' +
+             '<span class="touch-ico"><svg class="ico ico-sm"><use href="#' + d.icon + '"/></svg></span>' +
+             '<span class="touch-main">' +
+               '<span class="touch-title">' + vinculosEsc(x.title || t('vinc.item')) + '</span>' +
+               '<span class="touch-sub">' + vinculosEsc(quien) + ' · ' + vinculosEsc(t(d.key)) + '</span>' +
+               (x.note ? '<span class="touch-note">' + vinculosEsc(x.note) + '</span>' : '') +
+             '</span>' +
+             '<span class="touch-time">' + nexusTimeAgo(x.created_at) + '</span>' +
+             (unread ? '<span class="touch-dot"></span>' : '') +
+             '</div>';
+      });
+      list.innerHTML = h;
+    }
+
+    function nexusTouchOpen(cat, extId) {
+      cerrarTouchInbox();
+      if (CATEGORY_ORDER.indexOf(cat) === -1) {
+        showToast && showToast(t('touch.noitem'), 'warning');
+        return;
+      }
+      if (currentCategory !== cat) cambiarCategoria(cat);
+      var tries = 0;
+      var iv = setInterval(function() {
+        tries++;
+        var arr = itemsByCategory[cat] || [];
+        var it = arr.find(function(x) { return String(x.id) === String(extId); });
+        if (it) {
+          clearInterval(iv);
+          abrirModal(extId);
+        } else if (tries > 60) {
+          clearInterval(iv);
+          showToast && showToast(t('touch.noitem'), 'warning');
+        }
+      }, 150);
+    }
+
+    async function guardarSharePanel(k, persona) {
+      if (!_shareCtx || _shareCtx.k !== k || !currentItemId) return;
+      var priv = document.getElementById('share-privado-' + k);
+      var isPrivate = priv && priv.checked;
+      var sw = [];
+      if (!isPrivate) {
+        document.querySelectorAll('.share-person-' + k + ':checked').forEach(function(c) { sw.push(c.value); });
+      }
+      try {
+        await nexusTrackingUpsert(_shareCtx.cat, _shareCtx.id, {
+          is_private: isPrivate,
+          shared_with: (isPrivate || sw.length === 0) ? null : sw
+        });
+        var ctx = _shareCtx;
+        // actualizar el modelo en memoria + persistencia ANTES de refrescar la UI
+        // (nexusSyncShareUI necesita las personas reales del item para ubicar las secciones)
+        var arr = itemsByCategory[ctx.cat] || [];
+        var realIt = arr.filter(function(x) { return String(x.id) === String(ctx.id); })[0];
+        if (realIt) {
+          realIt.is_private = isPrivate;
+          realIt.shared_with = (isPrivate || sw.length === 0) ? null : sw;
+          // el upsert solo afecta MI tracking row -> solo mi sufijo cambia
+          nexusItemPersonas(realIt).forEach(function(p) {
+            if (p.mine) realIt['privado' + p.suffix] = isPrivate;
+          });
+          try {
+            localStorage.setItem('media_lib_' + CACHE_VERSION + '_' + ctx.cat, JSON.stringify(arr));
+          } catch (e) {}
+        }
+        nexusSharePanel(k).style.display = 'none';
+        nexusSyncShareUI(realIt || { id: ctx.id });
+        if (typeof filtrarItems === 'function') filtrarItems();
+        showToast && showToast(t('toast.privupd'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+  
