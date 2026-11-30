@@ -1324,6 +1324,41 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     };
   }
 
+  // The Board Game DB — provisional sin key (ver collectibles-search)
+  if (provider === 'bgdb') {
+    const res = await fetchTO(`https://api.theboardgamedb.com/v1/games/${encodeURIComponent(extId)}`);
+    if (!res.ok) return null;
+    const g: any = (await res.json()).data;
+    if (!g || !g.name) return null;
+    const base = 'https://api.theboardgamedb.com';
+    const cr = g.credits || {};
+    const names = (arr: any, cap = 12) => {
+      const ns = (arr || []).map((x: any) => x.name).filter(Boolean);
+      return ns.length > cap ? ns.slice(0, cap).concat([`+${ns.length - cap} más`]) : ns;
+    };
+    return {
+      id: `bgdb-${extId}`,
+      titulo: g.name,
+      subtitulo: `BGDB · ${g.kind || 'game'}`,
+      portada: g.image ? base + g.image : null,
+      subtype: 'juego_mesa',
+      year: g.yearPublished,
+      descripcion: g.summary || (g.description ? String(g.description).slice(0, 600) : g.tagline) || undefined,
+      metadata: {
+        players: g.players ? `${g.players.min}-${g.players.max}` : undefined,
+        playtime: g.playtime ? `${g.playtime.min}-${g.playtime.max} min` : undefined,
+        minAge: g.minAge,
+        designers: names(cr.designers, 6),
+        artists: names(cr.artists, 8),
+        publishers: names(cr.publishers, 8),
+        rating: g.rating ? `${g.rating.average}/10 (${g.rating.count})` : undefined,
+        complexity: g.complexity ? `${g.complexity.average}/5` : undefined,
+        rank: g.overallRank,
+        awards: names(g.awards)
+      }
+    };
+  }
+
   if (provider === 'scryfall') {
     const res = await fetchTO(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`);
     if (!res.ok) return null;

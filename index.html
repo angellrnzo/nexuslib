@@ -75,6 +75,7 @@
       --layer-tooltip: 700;
       --layer-sticky: 600;
       --layer-fab: 950;
+      --layer-boot: 99998;
       --accent-text: #9fd0f7;
       --mods-text: #e6d4ff;
       --warning-text: #f4d03f;
@@ -1815,6 +1816,7 @@
     .cal-list { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
     .cal-month { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
     .cal-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: color-mix(in srgb, var(--ink) 30%, transparent); }
+    .cal-row[data-act] { cursor: pointer; }
     .cal-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--panel-deep); flex-shrink: 0; }
     .cal-thumb-ph { width: 40px; height: 40px; border-radius: 8px; background: var(--panel-deep); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted); }
     .cal-info { flex: 1; min-width: 0; }
@@ -1846,7 +1848,7 @@
     .bk-panel { display: none; margin-top: 10px; }
     .bk-info { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
     .bk-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .bk-sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; }
+    .bk-row .custom-select { flex: 1 1 140px; min-width: 0; }
     .bk-res { font-size: 12px; color: var(--bright); background: color-mix(in srgb, var(--ink) 30%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
     .bk-warn { font-size: 11px; color: var(--danger-text); margin-top: 6px; }
     .bk-err { margin-top: 4px; color: var(--muted); }
@@ -1907,6 +1909,7 @@
       .btn-add-cta { height: 28px; padding: 0 12px; }
       .btn-circle { width: 36px; height: 36px; }
       .menu-item { padding: 12px 14px; font-size: 14px; min-height: 44px; }
+      .cal-chip { min-height: 44px; }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .chapter-num-input { min-height: 40px; font-size: 16px; }
     }
@@ -2077,13 +2080,13 @@
       .touch-inbox { left: 0; right: 0; bottom: 0; width: 100%; max-height: 78vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-left: none; border-right: none; border-bottom: none; }
     }
     /* BOOT SPLASH — cubre el arranque hasta que auth resuelve (evita flash de contenido) */
-    #nexus-boot { position: fixed; inset: 0; z-index: 100000; background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity .22s var(--ease-out); }
+    #nexus-boot { position: fixed; inset: 0; z-index: var(--layer-boot); background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity var(--t-base) var(--ease-out); }
     #nexus-boot.nb-hide { opacity: 0; pointer-events: none; }
     .nb-logo { font-size: 30px; font-weight: 900; color: var(--text); letter-spacing: -0.5px; animation: nbPulse 1.6s ease-in-out infinite; }
     .nb-logo b { color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent); }
     @keyframes nbPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
     /* fade-out al cambiar idioma antes del reload */
-    body { transition: opacity .18s var(--ease-out); }
+    body { transition: opacity var(--t-fast) var(--ease-out); }
     html.na-lang-fade body { opacity: 0; }
   </style>
 </head>
@@ -2993,11 +2996,13 @@
             }
             return results.map(function(r) {
               var isManual = r.provider === 'manual' || !r.external_id;
-              return { 
-                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id, 
-                titulo: r.title, 
-                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : (r.subtype || ''), 
-                portada: r.cover_url || '' 
+              var sub = String(r.subtype || '');
+              var subLbl = sub ? (t('cm.st.' + sub) !== 'cm.st.' + sub ? t('cm.st.' + sub) : sub) : '';
+              return {
+                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id,
+                titulo: r.title,
+                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : subLbl,
+                portada: r.cover_url || ''
               };
             });
           }
@@ -3115,7 +3120,8 @@
     async function nexusSignOut() {
       try {
         var sb = await nexusSb();
-        await sb.auth.signOut();
+        try { await sb.auth.signOut(); }
+        catch (e) { await sb.auth.signOut({ scope: 'local' }); }
       } catch (e) {}
       nexusFadeReload();
     }
@@ -3330,7 +3336,7 @@
         return async function() {
           if (btn.disabled) return;
           btn.disabled = true;
-          try { await fn(); } finally { btn.disabled = false; }
+          try { await fn(); } catch (err) { setMsg(t('auth.err.generic')); } finally { btn.disabled = false; }
         };
       }
       ov.querySelector('#na-btn-login').onclick = busy(ov.querySelector('#na-btn-login'), doLogin);
@@ -3404,15 +3410,15 @@
         } else if (_isRec && _sp.get('token') && _sp.get('email')) {
           _vr = await sb.auth.verifyOtp({ email: _sp.get('email'), token: _sp.get('token'), type: 'recovery' });
         }
-        if (_vr) {
+        if (_vr && !_vr.error && _vr.data && _vr.data.session) {
+          // solo limpiar los params si el token verificó — si falla,
+          // nexusIsRecovery() debe seguir detectando type=recovery
           history.replaceState(null, '', window.location.pathname);
-          if (!_vr.error && _vr.data && _vr.data.session) {
-            nexusShowPasswordReset(function() {
-              _nexusUser = _vr.data.session.user;
-              boot();
-            });
-            return;
-          }
+          nexusShowPasswordReset(function() {
+            _nexusUser = _vr.data.session.user;
+            boot();
+          });
+          return;
         }
         var s = await sb.auth.getSession();
         if (nexusIsRecovery()) {
@@ -3538,6 +3544,7 @@
       body.innerHTML = '<p style="color:var(--muted);font-size:13px;">' + t('vinc.loading') + '</p>';
       ov.style.display = 'flex';
       requestAnimationFrame(() => requestAnimationFrame(() => ov.style.opacity = '1'));
+      history.pushState(null, '', window.location.href);
       nexusMisVinculos().then(function(d) { renderVinculos(d); }).catch(function(e) {
         body.innerHTML = '<p style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
       });
@@ -4777,6 +4784,7 @@
         'auth.reset.title': 'Elige tu nueva contraseña', 'auth.reset.pass1': 'Nueva contraseña (mín. 6)',
         'auth.reset.pass2': 'Repite la contraseña', 'auth.reset.save': 'Guardar y entrar',
         'auth.err.min6': 'Mínimo 6 caracteres.', 'auth.err.mismatch': 'Las contraseñas no coinciden.',
+        'auth.err.generic': 'Error de conexión — inténtalo de nuevo.',
         'land.tagline': 'Entretenimiento <b>compartido</b>',
         'land.f1t': 'Coincidencia', 'land.f1d': 'Une tu biblioteca con la de otra persona y mira al instante qué ver, jugar o leer juntos.',
         'land.f2t': 'Catálogo', 'land.f2d': 'Juegos, pelis, series, libros y manga en un solo lugar rapidísimo.',
@@ -4978,6 +4986,7 @@
         'auth.reset.title': 'Choose your new password', 'auth.reset.pass1': 'New password (min. 6)',
         'auth.reset.pass2': 'Repeat password', 'auth.reset.save': 'Save & log in',
         'auth.err.min6': 'Minimum 6 characters.', 'auth.err.mismatch': "Passwords don't match.",
+        'auth.err.generic': 'Connection error — try again.',
         'land.tagline': 'Entertainment, <b>shared</b>',
         'land.f1t': 'Match', 'land.f1d': 'Merge your library with someone else and instantly see what to watch, play, or read together.',
         'land.f2t': 'Catalog', 'land.f2d': 'Games, movies, series, books and manga in one lightning-fast place.',
@@ -5217,6 +5226,8 @@
     }
     function nexusFadeReload() {
       document.documentElement.classList.add('na-lang-fade');
+      // red de seguridad: si el reload se bloquea, devolver la página a visible
+      setTimeout(function() { document.documentElement.classList.remove('na-lang-fade'); }, 3000);
       setTimeout(function() { location.reload(); }, 200);
     }
     async function cambiarIdioma() {
@@ -5309,6 +5320,10 @@
           document.getElementById('modal').style.display === 'flex' ||
           document.getElementById('modal-papelera').style.display === 'flex' ||
           document.getElementById('modal-match').style.display === 'flex' ||
+          document.getElementById('modal-calendario').style.display === 'flex' ||
+          document.getElementById('modal-vinculos').style.display === 'flex' ||
+          document.getElementById('modal-import').style.display === 'flex' ||
+          document.getElementById('modal-collectible-manual').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -5376,18 +5391,31 @@
         });
         inputBuscarEl.addEventListener('click', function() { cerrarBusquedaAgregar(); });
       }
-      window.addEventListener('popstate', function(event) {
-        var dropdown = document.getElementById('search-dropdown');
+      // popstate/pointerdown/Escape globales viven a top-level (ver tras nexusInitApp)
+      // — nexusInitApp podia abortar antes de registrarlos y el back no cerraba modales
+    };
+
+    // ---- listeners globales de navegacion/UI (top-level: no dependen del init) ----
+    window.addEventListener('popstate', function(event) {
+      var dropdown = document.getElementById('search-dropdown');
         var panelFiltros = document.getElementById('panel-filtros');
         var modalDetalle = document.getElementById('modal');
         var modalPapelera = document.getElementById('modal-papelera');
         var modalMatch = document.getElementById('modal-match');
+        var modalCalendario = document.getElementById('modal-calendario');
+        var modalVinculos = document.getElementById('modal-vinculos');
+        var modalImport = document.getElementById('modal-import');
+        var modalManual = document.getElementById('modal-collectible-manual');
         var lbEl = document.getElementById('nexus-lightbox');
 
         if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
         else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
+        else if (modalCalendario && modalCalendario.style.display === 'flex') { cerrarCalendario(); history.pushState(null, '', window.location.href); }
+        else if (modalVinculos && modalVinculos.style.display === 'flex') { cerrarVinculosModal(); history.pushState(null, '', window.location.href); }
+        else if (modalImport && modalImport.style.display === 'flex') { cerrarModalImport(); history.pushState(null, '', window.location.href); }
+        else if (modalManual && modalManual.style.display === 'flex') { cerrarModalCollectibleManual(); history.pushState(null, '', window.location.href); }
         else if (_touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
@@ -5445,7 +5473,6 @@
         }
         if (e.key === 'Escape' && _touchInboxOpen) cerrarTouchInbox();
       });
-    };
 
     function precargarCategoriaSilenciosa(cat) {
       var _hasFresh = false;
@@ -5840,6 +5867,20 @@
       fn.apply(el, args.concat(e));
     });
 
+    /* Teclado: Enter/Space activa .cal-row[role=button] (filas clicables del calendario) */
+    document.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var t = e.target;
+      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"]') : null;
+      if (!el) return;
+      e.preventDefault();
+      var fn = window[el.dataset.act];
+      if (typeof fn !== 'function') return;
+      var args = [];
+      if (el.dataset.args) { try { args = JSON.parse(el.dataset.args); } catch (err) {} }
+      fn.apply(el, args);
+    });
+
     /* Delegación de eventos de formulario (sustituye onchange/oninput/onfocus/ onkeydown):
        data-change="fn" data-input="fn" data-focus="fn" data-keydown="fn"
        args por evento: data-args-<evento>='[json]' (fallback: data-args);
@@ -6050,7 +6091,7 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><text x='50%25' y='50%25' fill='%2366c0f4' font-family='sans-serif' font-size='16' font-weight='bold' text-anchor='middle' dominant-baseline='middle'>Sin Imagen</text></svg>";
+    const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><rect x='8' y='8' width='284' height='434' fill='none' stroke='%23333a45' stroke-width='2'/><path d='M150 190l40 78-40 78-40-78z' fill='none' stroke='%23556' stroke-width='3' stroke-linejoin='round'/></svg>";
 
     // srcset por proveedor — el browser baja solo el peso que necesita:
     //   OpenLibrary: -S(128)/-M(250)/-L(500) · TMDB: w342/w500/w780 · Steam: header/capsule616
@@ -6490,7 +6531,7 @@
       var provNames = {
         vendortools: 'Vendor Tools', discogs: 'Discogs', scryfall: 'Scryfall',
         rebrickable: 'Rebrickable', comicvine: 'Comic Vine', pokemontcg: 'Pokémon TCG',
-        boardgamegeek: 'BoardGameGeek', manual: 'Manual'
+        boardgamegeek: 'BoardGameGeek', bgg: 'BoardGameGeek', bgdb: 'The Board Game DB', manual: 'Manual'
       };
       var fuente = provNames[prov] || (prov || 'Manual');
 
@@ -7912,12 +7953,18 @@
         _calSets = (r.data && r.data.releases) || [];
         _calSetsErr = false;
       }).catch(function() {
-        _calSets = [];
+        // no fijar _calSets=[] — null permite reintento al volver a pulsar el chip
         _calSetsErr = true;
       }).then(function() {
         _calSetsLoading = false;
         renderCalendarioView();
       });
+    }
+
+    function reintentarCalendarioSets() {
+      _calSetsErr = false;
+      _calSetsLoading = false;
+      calSetFilter('sets');
     }
 
     function _calMonthLabel(dateObj) {
@@ -7946,7 +7993,7 @@
           var img = x.portada
             ? '<img class="cal-thumb" src="' + escaparHTML(x.portada) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
             : '<div class="cal-thumb-ph">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + '</div>';
-          h += '<div class="cal-row" data-act="abrirItemCalendario" data-args=\'' + JSON.stringify([x.cat, String(x.id)]) + '\' style="cursor:pointer;">' + img +
+          h += '<div class="cal-row" role="button" tabindex="0" data-act="abrirItemCalendario" data-args=\'' + JSON.stringify([x.cat, String(x.id)]) + '\'>' + img +
             '<div class="cal-info"><div class="cal-title">' + escaparHTML(x.titulo) + '</div>' +
             '<div class="cal-date">' + escaparHTML(_calDayLabel(x.d)) + '</div></div>' +
             (x.wish ? '<span class="cal-wish" title="' + escaparHTML(t('cal.wish')) + '">' + svgIcon('i-heart-fill', 'ico-sm') + '</span>' : '') +
@@ -7959,11 +8006,11 @@
     }
 
     function renderCalendarioSets() {
+      if (_calSetsErr) {
+        return nexusStateBox('err', 'i-x', t('cal.err'), '', '<button class="sb-action" data-act="reintentarCalendarioSets">' + t('toast.reintentar') + '</button>');
+      }
       if (_calSets === null) {
         return '<div class="spinner" style="margin:24px auto;"></div>';
-      }
-      if (_calSetsErr) {
-        return nexusStateBox('err', 'i-x', t('cal.err'), '');
       }
       var releases = _calSets || [];
       if (!releases.length) {
@@ -8069,15 +8116,16 @@
       p.innerHTML =
         '<div class="bk-info">' + escaparHTML(tf('bk.fileinfo', { v: data.version, d: d, n: data.entries.length })) + '</div>' +
         '<div class="bk-row">' +
-          '<select id="bk-mode" class="bk-sel">' +
-            '<option value="merge">' + escaparHTML(t('bk.mode.merge')) + '</option>' +
-            '<option value="replace">' + escaparHTML(t('bk.mode.replace')) + '</option>' +
-          '</select>' +
+          nexusCustomSelectWrap('bk-mode', [
+            { v: 'merge', text: t('bk.mode.merge') },
+            { v: 'replace', text: t('bk.mode.replace') }
+          ], 'merge') +
           '<button class="pf-btn" data-act="previsualizarBackup"><svg class="ico ico-sm"><use href="#i-search"/></svg> ' + escaparHTML(t('bk.preview')) + '</button>' +
           '<button class="pf-btn pf-btn-danger" id="bk-restore-btn" data-act="restaurarBackup"><svg class="ico ico-sm"><use href="#i-upload"/></svg> ' + escaparHTML(t('bk.restore')) + '</button>' +
         '</div>' +
         '<div id="bk-res"></div>' +
         '<div id="bk-warn" class="bk-warn" style="display:none;">' + escaparHTML(t('bk.warnreplace')) + '</div>';
+      initCustomSelect('bk-mode-dropdown');
     }
 
     function onBkModeChange() {
@@ -8115,7 +8163,7 @@
         if (r.error) throw new Error(r.error.message);
         if (res) res.innerHTML = _bkResultHtml(r.data);
       }).catch(function(err) {
-        if (res) { res.className = 'bk-res'; res.style.color = 'var(--danger-text)'; res.innerHTML = escaparHTML(err && err.message ? err.message : t('bk.err')); }
+        if (res) { res.className = 'bk-res bk-res-danger'; res.innerHTML = escaparHTML(err && err.message ? err.message : t('bk.err')); }
       });
     }
 
@@ -8131,16 +8179,16 @@
         if (res) { res.className = 'bk-res bk-warn'; res.style.display = 'block'; res.innerHTML = escaparHTML(t('bk.warnreplace')); }
         return;
       }
-      if (res) { res.className = 'bk-res'; res.style.color = ''; res.innerHTML = escaparHTML(t('bk.restoring')); }
+      if (res) { res.className = 'bk-res'; res.innerHTML = escaparHTML(t('bk.restoring')); }
       nexusSb().then(function(sb) {
         return sb.rpc('import_library_backup', { p_backup: _bkData, p_mode: mode, p_dry_run: false });
       }).then(function(r) {
         if (r.error) throw new Error(r.error.message);
         showToast(t('bk.done'), 'success');
         _bkData = null; _bkArmed = false;
-        setTimeout(function() { location.reload(); }, 900);
+        setTimeout(nexusFadeReload, 900);
       }).catch(function(err) {
-        if (res) { res.className = 'bk-res'; res.style.color = 'var(--danger-text)'; res.innerHTML = escaparHTML(t('bk.err') + ': ' + (err && err.message ? err.message : '')); }
+        if (res) { res.className = 'bk-res bk-res-danger'; res.innerHTML = escaparHTML(t('bk.err') + ': ' + (err && err.message ? err.message : '')); }
         showToast(t('bk.err'), 'error');
       });
     }
@@ -8195,7 +8243,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -8225,6 +8273,9 @@
       ['modal-match', cerrarMatchModal],
       ['modal-papelera', cerrarPapelera],
       ['modal-calendario', cerrarCalendario],
+      // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
+      ['modal-import', function() { cerrarModalImport(); }],
+      ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
       ['modal', cerrarModal]
     ];
     document.addEventListener('keydown', function(e) {
@@ -8239,7 +8290,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -8250,7 +8301,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -8265,7 +8316,8 @@
       if (!mq.matches) return;
       var CLOSERS = {
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
-        'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit
+        'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
+        'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); }
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -8714,13 +8766,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
@@ -8995,6 +9047,7 @@
     window.abrirModalImport = function() {
       document.getElementById('modal-import').style.display = 'flex';
       document.getElementById('modal-import').style.opacity = '1';
+      history.pushState(null, '', window.location.href);
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
       // Reset a primera categoría
@@ -9056,6 +9109,7 @@
       var m = document.getElementById('modal-collectible-manual');
       m.style.display = 'flex';
       m.style.opacity = '1';
+      history.pushState(null, '', window.location.href);
       // Reset form
       ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.value = '';
