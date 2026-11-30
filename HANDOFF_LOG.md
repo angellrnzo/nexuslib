@@ -149,4 +149,16 @@ Batch grande (~130 commits). Resumen por tema:
   aplicados (title padding, mods-panel scroll 400px, focus-visible
   btn-trailer, targets tactiles 40px). Cache bumps: v23 items / SW v102.
 - Token SUPABASE_ACCESS_TOKEN renovado en _local (el viejo estaba
-  revocado); deploy via npx supabase functions deploy.
+  revocado); deploy via npx supabase functions deploy.---
+
+## 2026-12-01 — UX boot/idioma/logout + Discord reorganizado + prod al día
+
+- **Boot splash `#nexus-boot`**: cubre el arranque hasta que auth resuelve (adiós flash de esqueleto antes del login); `nexusHideBoot()` llamado desde `nexusInitApp`/`nexusShowLogin`/`nexusShowPasswordReset`.
+- **Fix doble reload por idioma**: `cambiarIdioma` actualizaba `profiles.locale` sin await → `nexusSyncLocale` revertía en boot (parpadeo). Ahora espera el update (race 2s) + `nexusFadeReload()` (fade-out 200ms) compartido con `nexusSignOut`.
+- **Cerrar sesión en menú hamburguesa** (antes solo en panel perfil) — `menuRun nexusSignOut`, icono `i-logout` danger, reutiliza `pf.logout`.
+- **Discord reorganizado por categorías web**: 📢 INFO (reglas/anuncios/bienvenida) · 💬 COMUNIDAD (general/off-topic/sugerencias/bugs) · 🎮 JUEGOS (#juegos) · 📺 VIDEO (#series #anime #doramas) · 📚 LECTURA (#libros #mangas) · 🃏 COLECCIONABLES (#coleccionables). Posiciones fijadas vía PATCH bulk.
+- **Prod DB completada**: migraciones 11+12+13 aplicadas a prod (`vkmgnwnlceycauleluwl`) — `bulk_import_library_items`, columnas ownership/condition/value/watching_now*, 4 funciones 5D, policies. Verificado E2E en prod: `export_library_backup` OK (2 entries cuenta test), `bulk_import_library_items` OK.
+- **SW bump v103** para purgar cachés stale (fix `menu.discord` literal por clave i18n faltante).
+- Fixes previos del día: icono Discord oficial Clyde + token `--discord`, clave `menu.discord` ES/EN, revisión Gemini+NORMS de calendario/backup (tokens `--set-*`, clases `.bk-*`), test E2E sintético completo standby.
+
+
