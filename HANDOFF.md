@@ -185,7 +185,12 @@ git rev-parse main beta origin/main origin/beta
 
 ## Estado actual (2026-12-01)
 
-**Último commit:** `bc8da11` en `beta` — auditoría E2E completa: bugs edge+front corregidos, i18n modales, deuda rgba.
+**Último commit:** `04bb049` en `beta` — calendario de lanzamientos TCG + backup de biblioteca.
+
+**Nuevas features (`04bb049`, migración `15_releases_backup.sql` en standby+prod):**
+- **Calendario de lanzamientos**: edge fn `releases-calendar` (lazy refresh si cache >24h, sin cron) → `cached_releases` con sets futuros de Magic (Scryfall `/sets`) y Pokémon (pokemontcg.io `/v2/sets`, API muy inestable: retries×3 + paginación). Modal `#modal-calendario` desde menú hamburguesa, timeline por mes, badges Magic/Pokémon. Ojo: pokemontcg.io aún no tiene sets 2027 anunciados → hoy solo salen Magic (correcto, no bug).
+- **Backup biblioteca**: RPCs `export_library_backup()` / `import_library_backup(p_backup, p_mode, p_dry_run)` — JSON `{version:1, exported_at, entries[]}` keyed por `(category,provider,external_id)`; merge (default, no borra) / replace (wipe+reimport, doble click de confirmación en UI) / dry-run preview. Sección "Copia de seguridad" en el acordeón de perfil (`#perfil-edit`). Verificado en vivo: export 264 entries, previews correctos.
+- Iconos sprite nuevos: `i-calendar`, `i-shield`.
 
 **Auditoría 2026-12 (3 agentes + test en vivo :8960):**
 - Bugs corregidos (`d9e5d89`): `manual-full:` truncado a 300 chars (guardado manual roto), catalog-add→collectibles-search con service_role (401 → alta por texto caía a manual basura; ahora reenvía JWT usuario), ids VT/rebrickable/bgg sin formato canónico, alias bgg/boardgamegeek duplicaba items, TTL-refresh hinchaba batch con Coleccionables sin refrescarlas, toApiId corrompía ids googlebooks-/jikan-, fetches sin timeout (ahora AbortSignal 15s), placeholders Coleccionables vacíos, parseCSV sin comillas, nexusRun._exec {success:false} resuelto = fallo silencioso, VINCULOS_CATS sin Coleccionables
@@ -226,7 +231,7 @@ git rev-parse main beta origin/main origin/beta
 
 ## Tareas pendientes
 
-- **Discord:** crear servidor Discord y añadir enlace desde el menú hamburguesa (usuario solicitó)
+- **Discord:** app de Discord creada (ID 1576775357464449097), bot token en `master_nexuslib/_local/discord_bot_token.txt` (NUNCA commitear). Menú hamburguesa YA tiene item Discord → invite temporal `discord.gg/dSTgqDnu` (cambiar por permanente cuando el usuario lo genere). Pendiente: usuario autoriza el bot en su server (OAuth2 URL Generator, scope `bot`, perms: View/Send/Embed/Read History/Pin/Create Invite/Manage Server/Roles/Channels) → entonces crear estructura por API (categorías #reglas #anuncios #general #off-topic #coleccionables #sugerencias #bugs, roles Admin/Moderador/Miembro, bienvenida fijada).
 - **BGG (BoardGameGeek):** revisar periódicamente la aprobación de la aplicación (enviada a boardgamegeek.com/applications) — puede tardar ~1 semana
 - **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras) — Vendor Tools comic-books ya cubre cómics
 - **Items de test en standby:** Spider-Man #35 (funko), Charizard (pokemon), Random Access Memories (discogs) — borrar si molestan
