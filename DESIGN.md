@@ -112,7 +112,7 @@ Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elemen
 
 ### Scrollbar Siempre Oculto (norma global)
 
-- **Regla global en `:root` del `<style>`:** `* { scrollbar-width: none; }` + `::-webkit-scrollbar { display: none; }`
+- **Regla global en `css/app.css` (`*` selector):** `scrollbar-width: none` + `::-webkit-scrollbar { display: none; }`
 - Aplica a TODA la app (viewport incluido) — **PROHIBIDO** re-añadir `scrollbar-width`/`::-webkit-scrollbar` por elemento; el scroll sigue funcional (rueda, touch, drag)
 - Si un contenedor necesita scroll: `overflow(-y/-x): auto` y ya está — sin reglas extra de scrollbar
 
@@ -138,6 +138,8 @@ Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEM
 - `--wish-text: #ff8fa3` — variante clara de wish
 - `--price: #a4d007` — color semántico de precios
 - `--danger-text: #ff8585` — ya existía (errores/toasts)
+- `--discord: #5865f2` — color de marca Discord (menú, badges)
+- `--ink: #000` — negro puro para color-mix de overlays
 
 ### Capas (z-index) — escala `--layer-*`
 
@@ -146,7 +148,10 @@ Versiones claras de acentos para texto/labels sobre fondos oscuros — usar SIEM
 - `--layer-dropdown: 900` (search-results, custom-select-menu, menu-panel, filter-panel)
 - `--layer-toast: 1000`
 - `--layer-modal: 10000`
+- `--layer-boot: 99998` (splash `#nexus-boot` — bajo overlays de auth para que el login aparezca durante el fade)
+- `--layer-top: 99999` (encima de todo: lightbox, toasts críticos)
 - z-index crudos solo para stacking local dentro de componentes (1, 2, 5, 50)
+- **PROHIBIDO literales** (`z-index:99999` suelto → token; bug real corregido)
 
 ### Ediciones (Libros)
 
@@ -328,6 +333,29 @@ function toggleMiCosa() {
   span.textContent = t('key.otro');
 }
 ```
+
+## Estructura de archivos (post-split 2026-12)
+
+El frontend está dividido — código nuevo va al módulo correcto:
+
+- `index.html` (~720 líneas) — solo markup: head, icon sprite SVG, modales
+- `css/app.css` (~2k líneas) — TODO el CSS; tokens `:root` al inicio
+- `js/core.js` (~1.8k) — env/proyectos, cliente Supabase, auth UI, `nexusBoot`, helpers de perfil/vínculos
+- `js/app.js` (~4.4k) — lógica de app: categorías, grid, i18n dicts `STR`, modales, stats, calendario, backup, import, social 5D
+- `js/boot.js` (~330) — beacon `client-errors`, resultado import, registro SW
+- Orden de carga: `core.js` → `app.js` → `boot.js` con `defer` + preload en `<head>` — mantener la cadena si se añaden scripts
+
+## Boot splash (#nexus-boot)
+
+- Overlay a pantalla completa con logo `NexusLib` + pulso (`--layer-boot`)
+- Cubre el arranque hasta que `nexusBoot` resuelve auth → fade-out revela login o app
+- Evita flash del esqueleto de la app antes del overlay de login
+- Red de seguridad: timeout ~3s restaura visibilidad si el fade no llega (`na-lang-fade`)
+
+## Touch targets
+
+- Interactivos <44px en `pointer:coarse` se elevan a ≥44px (bug real: `.cal-chip` 27px → fix)
+- Chips/botones pequeños: verificar `@media (pointer:coarse)` antes de cerrar
 
 ## Notas
 
