@@ -185,29 +185,26 @@ git rev-parse main beta origin/main origin/beta
 
 ## Estado actual (2026-12-01)
 
-**Último commit:** `9a3cfca` en `beta` — Vendor Tools multi-catalog (Funko, Pokémon, LEGO, Comics).
+**Último commit:** `b853ebb` en `beta` — Vendor Tools + Discogs verificados end-to-end en standby.
 
 **Deploys recientes:**
-- `collectibles-search`, `catalog-search`, `catalog-add` deployados en standby + prod
-- Vendor Tools secrets configurados en ambos entornos
-- Discogs OAuth 1.0a implementado en código (pendiente verificación en vivo)
+- `collectibles-search`, `catalog-add`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh` deployados en standby + prod
+- Secrets en ambos entornos: `VENDOR_TOOLS_KEY/SECRET`, `DISCOGS_CONSUMER_KEY/SECRET`
 
-**Providers activos en coleccionables:**
-- Rebrickable (LEGO) ✓
-- Scryfall (Magic) ✓
-- Comic Vine (comics, ruidoso) ✓
-- Vendor Tools (Funko Pop, Pokémon TCG, LEGO, Comics) ✓
-- Discogs (vinilos, OAuth) — código listo, falta verificar
-- BGG (juegos de mesa) — aplicación en aprobación
-- Pokémon TCG API — deprecated, sin key (Scrydex pago)
+**Providers de coleccionables — verificados en vivo (standby):**
+- Vendor Tools ✓ — funko-pop, pokemon, lego, comic-books. external_id `game:expSlug:cardSlug` (VT no tiene GET /cards/{id}: detalle es `/expansions/{exp}/cards/{card}`). Search `?name=`; metadata rica (HP, ataques, rarity, barcode…) persistida vía merge de `meta.metadata` en `flatMetaToRow`
+- Discogs ✓ — OAuth 1.0a PLAINTEXT. Search NO trae imágenes; el detalle `/releases/{id}` sí (cover_url se resuelve al añadir)
+- Rebrickable (LEGO) ✓ · Scryfall (Magic) ✓ · Comic Vine (comics, ruidoso) ✓
+- BGG — aplicación en aprobación · Pokémon TCG API — deprecated (Vendor Tools lo cubre)
+
+**Ojo:** `collectibles-search/index.ts` tiene providers INLINE (no usa `_shared/providers.ts`) — hay que editar ambos lados al tocar providers de coleccionables.
 
 ## Tareas pendientes
 
 - **Discord:** crear servidor Discord y añadir enlace desde el menú hamburguesa (usuario solicitó)
 - **BGG (BoardGameGeek):** revisar periódicamente la aprobación de la aplicación (enviada a boardgamegeek.com/applications) — puede tardar ~1 semana
-- **Vendor Tools:** verificar en vivo que devuelve resultados en coleccionables (deploy hecho, falta test)
-- **Discogs:** verificar OAuth 1.0a funciona en vivo (código listo, falta test)
-- **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras)
+- **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras) — Vendor Tools comic-books ya cubre cómics
+- **Items de test en standby:** Spider-Man #35 (funko), Charizard (pokemon), Random Access Memories (discogs) — borrar si molestan
 
 1. TESTING.md completo (~93 puntos)
 2. Verificar fixes móviles (flash, swipe, modal centrado)
