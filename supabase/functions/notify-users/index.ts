@@ -1,0 +1,307 @@
+import { json, options } from '../_shared/http.ts';
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
+// notify-users — la invoca pg_cron via pg_net (header x-cron-secret).
+// Resume por usuario las notificaciones activadas en
+// profiles.preferences.notifications y las envia a su webhook de Discord:
+//
+//   releases : sets de public.cached_releases (proximos RELEASE_DAYS) cuyo
+//              titulo coincide con items en wishlist del usuario.
+//   reminders: items in_progress sin tocar hace mas de STALE_DAYS
+//              (max 1 mensaje por semana ISO).
+//   partner  : actividad (updated_at < 25h) de perfiles de libraries
+//              vinculadas (accepted), solo sobre items que el destinatario
+//              tambien tiene y que el otro usuario comparte
+//              (is_private=false y shared_with vacio o le incluye).
+//
+// Dedup en public.notification_log: un aviso no se repite.
+// Sin webhook configurado el usuario se salta. Un solo mensaje
+// consolidado por usuario por ejecucion (max ~1900 chars).
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const CRON_SECRET = Deno.env.get('CRON_SECRET') || '';
+const RELEASE_DAYS = Number(Deno.env.get('NOTIFY_RELEASE_DAYS') || 14);
+const STALE_DAYS = Number(Deno.env.get('NOTIFY_STALE_DAYS') || 14);
+const MAX_LINES = 8;
+
+const STATUS_ES: Record<string, string> = {
+  backlog: 'pendiente', in_progress: 'en proceso', completed: 'completado',
+};
+
+interface NtfPrefs {
+  releases?: boolean;
+  reminders?: boolean;
+  partner?: boolean;
+  discord_webhook?: string | null;
+}
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function isoWeek(d: Date): string {
+  // ISO-8601: semana del jueves; devuelve 'YYYY-Www'
+  const date = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = (date.getUTCDay() + 6) % 7; // lun=0
+  date.setUTCDate(date.getUTCDate() - dayNum + 3);
+  const firstThu = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  firstThu.setUTCDate(firstThu.getUTCDate() - ((firstThu.getUTCDay() + 6) % 7) + 3);
+  const week = 1 + Math.round((date.getTime() - firstThu.getTime()) / (7 * 86400000));
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+// normaliza para matching de titulos: minusculas, sin acentos ni signos
+function normTitle(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function titlesMatch(a: string, b: string): boolean {
+  const na = normTitle(a), nb = normTitle(b);
+  if (na.length < 5 || nb.length < 5) return false;
+  return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+function fmtDate(iso: string): string {
+  const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const [, m, d] = iso.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]}`;
+}
+
+function validWebhook(url: unknown): url is string {
+  return typeof url === 'string' &&
+    /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+/.test(url);
+}
+
+async function itemTitles(
+  admin: ReturnType<typeof createClient>,
+  ids: string[]
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!ids.length) return map;
+  const { data } = await admin.from('media_items').select('id, title').in('id', ids);
+  for (const r of data || []) map.set(r.id as string, r.title as string);
+  return map;
+}
+
+async function postWebhook(url: string, content: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: content.slice(0, 2000), allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return options();
+  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  if (!CRON_SECRET || req.headers.get('x-cron-secret') !== CRON_SECRET) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+  const now = Date.now();
+  const staleBefore = new Date(now - STALE_DAYS * 86400000).toISOString();
+  const partnerSince = new Date(now - 25 * 3600000).toISOString();
+  const releaseTo = new Date(now + RELEASE_DAYS * 86400000).toISOString().slice(0, 10);
+  const today = todayISO();
+  const weekKey = isoWeek(new Date());
+  const todayKey = today;
+
+  // usuarios con webhook valido
+  const { data: profiles, error: pErr } = await admin
+    .from('profiles')
+    .select('id, username, display_name, preferences');
+  if (pErr) return json({ error: pErr.message }, 500);
+
+  const recipients = (profiles || []).filter(p => {
+    const ntf = (p.preferences as Record<string, unknown> | null)?.notifications as NtfPrefs | undefined;
+    return ntf && validWebhook(ntf.discord_webhook);
+  });
+  if (recipients.length === 0) return json({ ok: true, notified: 0 });
+
+  // releases proximos (una sola consulta para todos)
+  const { data: releases } = await admin
+    .from('cached_releases')
+    .select('source, external_key, title, release_date, url')
+    .gte('release_date', today)
+    .lte('release_date', releaseTo)
+    .order('release_date', { ascending: true });
+
+  let notified = 0;
+  const errors: string[] = [];
+
+  for (const prof of recipients) {
+    try {
+      const ntf = ((prof.preferences as Record<string, unknown>).notifications || {}) as NtfPrefs;
+      const uid = prof.id as string;
+      const webhook = ntf.discord_webhook as string;
+
+      // tracking propio + titulos (embed no fiable: consultas separadas)
+      const { data: mine, error: tErr } = await admin
+        .from('user_media_tracking')
+        .select('media_item_id, status, is_wishlisted, is_private, shared_with, updated_at')
+        .eq('profile_id', uid);
+      if (tErr) throw new Error(`tracking: ${tErr.message}`);
+      const myItems = (mine || []) as Array<Record<string, unknown>>;
+      const titles = await itemTitles(admin, myItems.map(r => r.media_item_id as string));
+      const myItemIds = new Set(myItems.map(r => r.media_item_id as string));
+      const itemTitle = (r: Record<string, unknown>) =>
+        titles.get(r.media_item_id as string) || '?';
+
+      // dedup keys ya enviadas
+      const { data: logRows } = await admin
+        .from('notification_log')
+        .select('kind, dedup_key')
+        .eq('profile_id', uid);
+      const sentKeys = new Set((logRows || []).map(r => `${r.kind}|${r.dedup_key}`));
+      const pendingLogs: Array<{ profile_id: string; kind: string; dedup_key: string }> = [];
+
+      const sections: string[] = [];
+
+      // ---- releases: wishlist ∩ cached_releases ----
+      if (ntf.releases !== false && releases && releases.length) {
+        const wishlist = myItems.filter(r => r.is_wishlisted);
+        const hits: string[] = [];
+        const hitKeys = new Set<string>();
+        for (const rel of releases) {
+          if (hits.length >= MAX_LINES) break;
+          const key = `rel:${rel.source}:${rel.external_key}`;
+          if (sentKeys.has(`release|${key}`) || hitKeys.has(key)) continue;
+          const match = wishlist.find(w => titlesMatch(itemTitle(w), rel.title));
+          if (match) {
+            hitKeys.add(key);
+            hits.push(`• [${rel.title}](${rel.url || '#'}) — estrena ${fmtDate(rel.release_date)}`);
+            pendingLogs.push({ profile_id: uid, kind: 'release', dedup_key: key });
+          }
+        }
+        if (hits.length) sections.push(`**Novedades en tu lista de deseos**\n${hits.join('\n')}`);
+      }
+
+      // ---- reminders: in_progress stale (1/semana) ----
+      if (ntf.reminders !== false) {
+        const key = `rem:${weekKey}`;
+        if (!sentKeys.has(`reminder|${key}`)) {
+          const stale = myItems.filter(r =>
+            r.status === 'in_progress' && (r.updated_at as string) < staleBefore);
+          if (stale.length) {
+            const days = Math.floor((now - Math.min(...stale.map(r => new Date(r.updated_at as string).getTime()))) / 86400000);
+            const top = stale
+              .sort((a, b) => String(a.updated_at).localeCompare(String(b.updated_at)))
+              .slice(0, 5)
+              .map(r => `• ${itemTitle(r)}`)
+              .join('\n');
+            sections.push(
+              `**Llevas tiempo sin avanzar**\n${stale.length} item(s) en proceso — el más antiguo hace ${days} días.\n${top}`
+            );
+            pendingLogs.push({ profile_id: uid, kind: 'reminder', dedup_key: key });
+          }
+        }
+      }
+
+      // ---- partner: actividad reciente en items compartidos ----
+      if (ntf.partner !== false) {
+        // libraries del usuario
+        const { data: memberships } = await admin
+          .from('library_members')
+          .select('library_id')
+          .eq('profile_id', uid);
+        const libIds = (memberships || []).map(m => m.library_id as string);
+
+        if (libIds.length) {
+          // links accepted donde el usuario participa (en cualquier direccion)
+          const { data: links } = await admin
+            .from('library_links')
+            .select('owner_library_id, linked_library_id')
+            .eq('status', 'accepted')
+            .or(`owner_library_id.in.(${libIds.join(',')}),linked_library_id.in.(${libIds.join(',')})`);
+
+          const partnerLibIds = new Set<string>();
+          for (const l of links || []) {
+            for (const mine of libIds) {
+              if (l.owner_library_id === mine) partnerLibIds.add(l.linked_library_id as string);
+              if (l.linked_library_id === mine) partnerLibIds.add(l.owner_library_id as string);
+            }
+          }
+
+          if (partnerLibIds.size) {
+            const { data: partners } = await admin
+              .from('library_members')
+              .select('profile_id, profiles(display_name, username)')
+              .in('library_id', [...partnerLibIds])
+              .neq('profile_id', uid);
+
+            const partnerIds = [...new Set((partners || []).map(p => p.profile_id as string))];
+            if (partnerIds.length) {
+              const nameOf = new Map<string, string>();
+              for (const p of partners || []) {
+                const pr = p.profiles as { display_name?: string; username?: string } | null;
+                nameOf.set(p.profile_id as string, pr?.display_name || pr?.username || 'Pareja');
+              }
+
+              const { data: acts, error: aErr } = await admin
+                .from('user_media_tracking')
+                .select('profile_id, media_item_id, status, rating, is_private, shared_with, updated_at')
+                .in('profile_id', partnerIds)
+                .gte('updated_at', partnerSince)
+                .eq('is_private', false);
+              if (aErr) throw new Error(`partner: ${aErr.message}`);
+              const actTitles = await itemTitles(admin,
+                [...new Set((acts || []).map(a => a.media_item_id as string))]);
+
+              const lines: string[] = [];
+              const seen = new Set<string>();
+              for (const a of acts || []) {
+                const mid = a.media_item_id as string;
+                if (!myItemIds.has(mid)) continue; // solo items que el destinatario tambien tiene
+                const sw = a.shared_with as string[] | null;
+                if (sw && sw.length && !sw.includes(uid)) continue; // opt-in por item
+                const pkey = `${mid}:${a.profile_id}`;
+                if (seen.has(pkey)) continue;
+                seen.add(pkey);
+                const dkey = `act:${mid}:${a.profile_id}:${todayKey}`;
+                if (sentKeys.has(`partner|${dkey}`)) continue;
+                const title = actTitles.get(mid) || '?';
+                const who = nameOf.get(a.profile_id as string) || 'Pareja';
+                const bits = [`${who} actualizó **${title}**`];
+                if (a.status) bits.push(`→ ${STATUS_ES[a.status as string] || a.status}`);
+                if (a.rating != null) bits.push(`★${a.rating}`);
+                lines.push(`• ${bits.join(' ')}`);
+                pendingLogs.push({ profile_id: uid, kind: 'partner', dedup_key: dkey });
+                if (lines.length >= MAX_LINES) break;
+              }
+              if (lines.length) sections.push(`**Actividad de tu pareja**\n${lines.join('\n')}`);
+            }
+          }
+        }
+      }
+
+      if (!sections.length) continue;
+
+      const who = (prof.display_name as string) || (prof.username as string) || '';
+      const content = `**NexusLib**${who ? ` — ${who}` : ''}\n\n` + sections.join('\n\n');
+      const ok = await postWebhook(webhook, content);
+      if (!ok) {
+        errors.push(`${prof.username || uid}: webhook HTTP fail`);
+        continue; // no loggear: se reintentara en la proxima pasada
+      }
+      if (pendingLogs.length) {
+        const { error: lErr } = await admin.from('notification_log').upsert(pendingLogs, { onConflict: 'profile_id,kind,dedup_key', ignoreDuplicates: true });
+        if (lErr) errors.push(`${uid}: log ${lErr.message}`);
+      }
+      notified++;
+      await new Promise(r => setTimeout(r, 300)); // rate limit friendly
+    } catch (e) {
+      errors.push(`${prof.username || prof.id}: ${(e as Error).message}`);
+    }
+  }
+
+  return json({ ok: errors.length === 0, notified, errors });
+});

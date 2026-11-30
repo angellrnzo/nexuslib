@@ -297,6 +297,7 @@
         var ntf = (p.preferences && p.preferences.notifications) || {};
         document.getElementById('nt-releases').checked = ntf.releases !== false;
         document.getElementById('nt-reminders').checked = ntf.reminders !== false;
+        document.getElementById('nt-partner').checked = ntf.partner !== false;
         document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
       } catch (e) {
         document.getElementById('pf-invite').value = '';
@@ -322,6 +323,7 @@
         var ntf = {
           releases: document.getElementById('nt-releases').checked,
           reminders: document.getElementById('nt-reminders').checked,
+          partner: document.getElementById('nt-partner').checked,
           discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
         };
         var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {}, { notifications: ntf });
