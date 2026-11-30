@@ -1919,16 +1919,18 @@
       .modal-content .modal-title { padding-right: 8px; }
       /* persona tabs: en pantallas angostas se apilan — un usuario arriba,
          otro abajo — en vez de pelear por ancho con el chip/estrellas */
-      #personas-tabbar { flex-direction: column; overflow-x: visible; }
+      #personas-tabbar { flex-direction: column; overflow: visible; }
       .persona-tab { flex: 1 1 auto; width: 100%; }
-      /* con tabs apiladas el slide lateral descuadra: en movil el panel
-         activo entra con fade + micro-subida vertical (sin track translateX) */
-      .tracking-panels { display: block; transform: none; transition: none; }
-      .tracking-panels .player-accordion {
-        display: none !important; min-width: 0; max-width: none; opacity: 1; visibility: visible;
+      /* acordeon apilado: el JS reubica cada .player-accordion justo debajo
+         de su tab — abrir uno empuja al siguiente usuario hacia abajo.
+         Solo el activo se muestra; su details va siempre expandido. */
+      #personas-tabbar .player-accordion { display: none !important; }
+      #personas-tabbar .player-accordion.active {
+        display: block !important; margin: 2px -6px 8px;
+        animation: fadeIn var(--t-slow) var(--ease-out);
       }
-      .tracking-panels .player-accordion.active {
-        display: block !important; animation: fadeIn var(--t-slow) var(--ease-out);
+      #personas-tabbar .player-accordion .player-details {
+        grid-template-rows: minmax(0,1fr); opacity: 1;
       }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }

@@ -1952,10 +1952,45 @@
       }
     }
 
+    // Layout de personas segun viewport: en movil (<=768px) cada panel se
+    // reubica justo debajo de su tab -> acordeon apilado (abrir uno empuja
+    // al siguiente hacia abajo). En desktop vuelven al track horizontal.
+    function nexusPersonasApplyLayout(wrap) {
+      var bar = wrap.querySelector('#personas-tabbar');
+      if (!bar) return;
+      var mobile = window.matchMedia('(max-width: 768px)').matches;
+      var panels = wrap.querySelector(':scope > .tracking-panels');
+      if (mobile) {
+        if (!panels) return; // ya intercalados
+        panels.querySelectorAll('.player-accordion').forEach(function(acc) {
+          var k = acc.id.replace(/^acc-/, '');
+          var tab = null;
+          bar.querySelectorAll('.persona-tab').forEach(function(b) {
+            if (b.dataset.ptab === k) tab = b;
+          });
+          if (tab) tab.insertAdjacentElement('afterend', acc);
+        });
+        panels.remove();
+      } else if (!panels) {
+        var np = document.createElement('div');
+        np.className = 'tracking-panels';
+        bar.querySelectorAll('.player-accordion').forEach(function(acc) { np.appendChild(acc); });
+        bar.insertAdjacentElement('afterend', np);
+      }
+    }
+
     // genera las secciones por persona del modal y rellena sus valores
     function nexusRenderPersonasModal(it, esLectura, showProg) {
       var wrap = document.getElementById('tracking-personas');
       if (!wrap) return;
+      // re-render al cruzar el breakpoint movil/desktop (rotacion, resize)
+      wrap._paArgs = [it, esLectura, showProg];
+      if (!wrap._paMql) {
+        wrap._paMql = window.matchMedia('(max-width: 768px)');
+        wrap._paMql.addEventListener('change', function() {
+          if (wrap.isConnected && wrap._paArgs) nexusRenderPersonasModal.apply(null, wrap._paArgs);
+        });
+      }
       var pers = nexusItemPersonas(it);
       wrap.classList.toggle('single', pers.length === 1);
       // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
@@ -1973,6 +2008,7 @@
           return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
         }).join('')
       );
+      nexusPersonasApplyLayout(wrap);
       pers.forEach(function(p) {
         var k = p.key;
         var est = it['estado' + p.suffix] || 'No jugado';
