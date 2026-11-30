@@ -81,6 +81,9 @@
       --success-text: #8fe35e;
       --wish-text: #ff8fa3;
       --price: #a4d007;
+      --set-magic: #c59bff;
+      --set-pokemon: #ffcb05;
+      --set-pokemon-text: #e8b400;
     }
 
     * { box-sizing: border-box; }
@@ -1817,8 +1820,8 @@
     .cal-title { font-weight: 700; color: var(--bright); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .cal-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; }
-    .cal-badge-magic { background: color-mix(in srgb, #c59bff 18%, transparent); color: #c59bff; border: 1px solid color-mix(in srgb, #c59bff 35%, transparent); }
-    .cal-badge-pokemon { background: color-mix(in srgb, #ffcb05 14%, transparent); color: #e8b400; border: 1px solid color-mix(in srgb, #ffcb05 30%, transparent); }
+    .cal-badge-magic { background: color-mix(in srgb, var(--set-magic) 18%, transparent); color: var(--set-magic); border: 1px solid color-mix(in srgb, var(--set-magic) 35%, transparent); }
+    .cal-badge-pokemon { background: color-mix(in srgb, var(--set-pokemon) 14%, transparent); color: var(--set-pokemon-text); border: 1px solid color-mix(in srgb, var(--set-pokemon) 30%, transparent); }
     .cal-link { color: var(--muted); flex-shrink: 0; }
     .cal-link:hover { color: var(--accent); }
     .cal-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -1835,11 +1838,18 @@
     .cal-cat { font-size: 10px; font-weight: 700; color: var(--muted); flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
     .cal-cat .ico { width: 12px; height: 12px; }
     /* backup panel (perfil) */
+    .bk-desc { font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
+    .bk-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bk-btn { flex: 1; min-width: 140px; }
+    .bk-file { display: none; }
+    .bk-panel { display: none; margin-top: 10px; }
     .bk-info { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
     .bk-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .bk-sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12px; font-family: inherit; }
+    .bk-sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; }
     .bk-res { font-size: 12px; color: var(--bright); background: color-mix(in srgb, var(--ink) 30%, transparent); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
     .bk-warn { font-size: 11px; color: var(--danger-text); margin-top: 6px; }
+    .bk-err { margin-top: 4px; color: var(--muted); }
+    .bk-res-danger { color: var(--danger-text); }
     .papelera-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: color-mix(in srgb, var(--ink) 30%, transparent); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
     .papelera-item-info { min-width: 0; flex: 1; }
     .papelera-item-title { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2341,17 +2351,17 @@
           <div class="pf-sep"></div>
           <div>
             <div class="pf-sub" data-i18n="bk.title">Copia de seguridad</div>
-            <p style="font-size:11px;color:var(--muted);margin:4px 0 8px;" data-i18n="bk.desc">Descarga tu biblioteca o restáurala desde un archivo .json.</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="pf-btn" data-act="exportarBackup" style="flex:1;min-width:140px;">
+            <p class="bk-desc" data-i18n="bk.desc">Descarga tu biblioteca o restáurala desde un archivo .json.</p>
+            <div class="bk-btns">
+              <button class="pf-btn bk-btn" data-act="exportarBackup">
                 <svg class="ico ico-sm"><use href="#i-download"/></svg> <span data-i18n="bk.download">Descargar copia</span>
               </button>
-              <button class="pf-btn" data-act="seleccionarBackupFile" style="flex:1;min-width:140px;">
+              <button class="pf-btn bk-btn" data-act="seleccionarBackupFile">
                 <svg class="ico ico-sm"><use href="#i-upload"/></svg> <span data-i18n="bk.choose">Elegir archivo…</span>
               </button>
             </div>
-            <input type="file" id="bk-file" accept=".json,application/json" style="display:none;">
-            <div id="bk-panel" style="display:none;margin-top:10px;"></div>
+            <input type="file" id="bk-file" accept=".json,application/json" class="bk-file">
+            <div id="bk-panel" class="bk-panel"></div>
           </div>
           <div class="pf-actions-row">
             <button class="pf-btn pf-btn-danger" data-act="nexusSignOut">
@@ -8010,7 +8020,7 @@
           renderBackupPanel(data);
         } catch (err) {
           var p = document.getElementById('bk-panel');
-          if (p) { p.style.display = 'block'; p.innerHTML = '<div class="bk-res" style="color:var(--danger-text);">' + escaparHTML(t('bk.errfile')) + '</div>'; }
+          if (p) { p.style.display = 'block'; p.innerHTML = '<div class="bk-res bk-res-danger">' + escaparHTML(t('bk.errfile')) + '</div>'; }
           showToast(t('bk.errfile'), 'error');
         }
       };
@@ -8053,7 +8063,7 @@
       if (!res) return '';
       var parts = [tf('bk.res', { a: res.library_items_added || 0, u: (res.library_items_updated || 0) + (res.tracking_updated || 0), s: res.skipped || 0 })];
       if (res.errors && res.errors.length) {
-        parts.push('<div style="margin-top:4px;color:var(--muted);">' +
+        parts.push('<div class="bk-err">' +
           res.errors.slice(0, 5).map(function(x) { return escaparHTML(x.entry + ': ' + x.error); }).join('<br>') +
           (res.errors.length > 5 ? '<br>…' : '') + '</div>');
       }
