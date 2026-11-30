@@ -960,7 +960,7 @@
         }
       } catch (e) {}
 
-      RUN
+      nexusApi
         .withSuccessHandler(function(lista) {
           itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
           try {
@@ -1140,7 +1140,7 @@
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
-      RUN
+      nexusApi
         .withSuccessHandler(function(lista) {
           itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
           try {
@@ -1345,11 +1345,11 @@
       fn.apply(el, args.concat(e));
     });
 
-    /* Teclado: Enter/Space activa .cal-row[role=button] (filas clicables del calendario) */
+    /* Teclado: Enter/Space activa filas clicables (calendario, resultados busqueda) */
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var t = e.target;
-      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"]') : null;
+      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act]') : null;
       if (!el) return;
       e.preventDefault();
       var fn = window[el.dataset.act];
@@ -1625,7 +1625,7 @@
       it['deseado' + suf] = nuevo;
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
-      RUN.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
@@ -1792,7 +1792,7 @@
         dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--danger-text);font-size:12px;"">' + t('toast.timeout') + '</div>';
       }, 12000);
 
-      RUN
+      nexusApi
         .withSuccessHandler(function(resultados) {
           if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
@@ -1802,7 +1802,7 @@
             return;
           }
           dd.innerHTML = resultados.map(r => `
-            <div class="search-result-item" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${nexusJQ(String(r.id))}]'>
+            <div class="search-result-item" role="button" tabindex="0" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${nexusJQ(String(r.id))}]'>
               <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
@@ -1827,7 +1827,7 @@
       document.getElementById('search-dropdown').classList.remove('open');
       btn.innerHTML = '...'; btn.disabled = true;
 
-      RUN
+      nexusApi
         .withSuccessHandler(function(res) {
           btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
           if (res.success) {
@@ -2593,8 +2593,8 @@
             +   (m.notes ? '<div class="mod-notes">' + escaparHTML(m.notes) + '</div>' : '')
             + '</div>'
             + '<div class="mod-actions">'
-            +   (m.url ? '<a class="mod-act" href="' + escaparHTML(m.url) + '" target="_blank" rel="noopener noreferrer" title="' + t('btn.open') + '"><svg class="ico ico-sm"><use href="#i-globe"/></svg></a>' : '')
-            +   '<button class="mod-act del" data-act="nexusModBorrar" data-args="[&quot;' + m.id + '&quot;]" title="' + t('btn.del') + '"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>'
+            +   (m.url ? '<a class="mod-act" href="' + escaparHTML(m.url) + '" target="_blank" rel="noopener noreferrer" title="' + t('btn.open') + '" aria-label="' + escaparHTML(t('btn.open')) + '"><svg class="ico ico-sm"><use href="#i-globe"/></svg></a>' : '')
+            +   '<button class="mod-act del" data-act="nexusModBorrar" data-args="[&quot;' + m.id + '&quot;]" title="' + t('btn.del') + '" aria-label="' + escaparHTML(t('btn.del')) + '"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>'
             + '</div></div>';
         }).join('');
         var openAttr = (v === openV) ? ' open' : '';
@@ -2892,7 +2892,7 @@
         try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
         filtrarItems();
       }
-      RUN.guardarTotalCapitulos(currentCategory, currentItemId, total).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarTotalCapitulos(currentCategory, currentItemId, total).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarTracking(persona, estrellasOverride) {
@@ -2911,7 +2911,7 @@
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
-      RUN.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function toggleDeseado(persona) {
@@ -2925,7 +2925,7 @@
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
-      RUN.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarNotaJugador(persona, valor) {
@@ -2935,13 +2935,13 @@
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      RUN.guardarNotaItem(currentCategory, currentItemId, persona, valor).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarNotaItem(currentCategory, currentItemId, persona, valor).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function repararItemActual() {
       var btn = document.getElementById('btn-repair');
       btn.disabled = true; btn.innerText = t('toast.actualizando');
-      RUN
+      nexusApi
         .withSuccessHandler(function(res) {
           btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
           if (res.success && res.data) {
@@ -2963,7 +2963,7 @@
 
     function eliminarItemActual() {
       if (!confirm(t('confirm.papelera'))) return;
-      RUN
+      nexusApi
         .withSuccessHandler(function(res) {
           if (res.success) {
             showToast(t('toast.movido'), 'warning');
@@ -3354,7 +3354,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
       history.pushState(null, '', window.location.href);
 
-      RUN
+      nexusApi
         .withSuccessHandler(function(items) {
           if (!items || items.length === 0) {
             l.innerHTML = nexusStateBox('empty', 'i-trash', t('pb.empty'), t('pb.desc'));
@@ -3817,7 +3817,7 @@
     });
 
     function restaurarDesdePapelera(cat, id) {
-      RUN
+      nexusApi
         .withSuccessHandler(function(res) {
           if (res.success) {
             showToast(tf('pb.restored', { c: cat }), 'success');

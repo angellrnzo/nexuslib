@@ -92,14 +92,14 @@
 
     var NEXUS_STATUS_MAP = { 'No jugado': 'backlog', 'En proceso': 'in_progress', 'Completado': 'completed' };
 
-    var nexusRun = {
+    var nexusApi = {
       _ok: null, _fail: null,
       withSuccessHandler: function(f) { this._ok = f; return this; },
       withFailureHandler: function(f) { this._fail = f; return this; },
       _exec: function(p) {
         // capturar handlers al llamar: el singleton compartia _ok/_fail y una
         // llamada posterior podia secuestrar el callback de una promesa pendiente.
-        // Retorna promesa encadenable: permite RUN.metodo(...).withFailureHandler(fn)
+        // Retorna promesa encadenable: permite nexusApi.metodo(...).withFailureHandler(fn)
         // (antes _exec devolvia undefined -> TypeError y el toast de error nunca corria).
         var ok = this._ok, fail = this._fail;
         this._ok = null; this._fail = null;
@@ -274,7 +274,6 @@
       }
     };
 
-    var RUN = nexusRun; // Supabase-only — el path google.script.run/Sheets quedo en WebAPP.legacy.gs
 
     // ---- auth gate ----
     // ---- PERFIL (modal) ----
