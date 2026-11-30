@@ -1921,6 +1921,15 @@
          otro abajo — en vez de pelear por ancho con el chip/estrellas */
       #personas-tabbar { flex-direction: column; overflow-x: visible; }
       .persona-tab { flex: 1 1 auto; width: 100%; }
+      /* con tabs apiladas el slide lateral descuadra: en movil el panel
+         activo entra con fade + micro-subida vertical (sin track translateX) */
+      .tracking-panels { display: block; transform: none; transition: none; }
+      .tracking-panels .player-accordion {
+        display: none !important; min-width: 0; max-width: none; opacity: 1; visibility: visible;
+      }
+      .tracking-panels .player-accordion.active {
+        display: block !important; animation: fadeIn var(--t-slow) var(--ease-out);
+      }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
     }
