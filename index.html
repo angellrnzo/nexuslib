@@ -2993,11 +2993,13 @@
             }
             return results.map(function(r) {
               var isManual = r.provider === 'manual' || !r.external_id;
-              return { 
-                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id, 
-                titulo: r.title, 
-                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : (r.subtype || ''), 
-                portada: r.cover_url || '' 
+              var sub = String(r.subtype || '');
+              var subLbl = sub ? (t('cm.st.' + sub) !== 'cm.st.' + sub ? t('cm.st.' + sub) : sub) : '';
+              return {
+                id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id,
+                titulo: r.title,
+                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : subLbl,
+                portada: r.cover_url || ''
               };
             });
           }

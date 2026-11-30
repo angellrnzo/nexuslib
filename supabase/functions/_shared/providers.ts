@@ -1332,7 +1332,10 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     if (!g || !g.name) return null;
     const base = 'https://api.theboardgamedb.com';
     const cr = g.credits || {};
-    const names = (arr: any) => (arr || []).map((x: any) => x.name).filter(Boolean);
+    const names = (arr: any, cap = 12) => {
+      const ns = (arr || []).map((x: any) => x.name).filter(Boolean);
+      return ns.length > cap ? ns.slice(0, cap).concat([`+${ns.length - cap} más`]) : ns;
+    };
     return {
       id: `bgdb-${extId}`,
       titulo: g.name,
@@ -1345,9 +1348,9 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
         players: g.players ? `${g.players.min}-${g.players.max}` : undefined,
         playtime: g.playtime ? `${g.playtime.min}-${g.playtime.max} min` : undefined,
         minAge: g.minAge,
-        designers: names(cr.designers),
-        artists: names(cr.artists),
-        publishers: names(cr.publishers),
+        designers: names(cr.designers, 6),
+        artists: names(cr.artists, 8),
+        publishers: names(cr.publishers, 8),
         rating: g.rating ? `${g.rating.average}/10 (${g.rating.count})` : undefined,
         complexity: g.complexity ? `${g.complexity.average}/5` : undefined,
         rank: g.overallRank,
