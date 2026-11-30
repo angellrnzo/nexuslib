@@ -20,6 +20,8 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Pendiente de deploy (beta → main + prod) — revisar al promover
 
+**⚠️ HALLAZGO 2026-11-30 (verificado contra prod):** prod tiene aplicadas 14 y 15 pero **NO 11, 12 ni 13**. En prod faltan: función `bulk_import_library_items` (11), constraint `media_items_category_check` sin 'Coleccionables' + columnas `ownership_status`/`condition`/`value` en `user_media_tracking` + `default_visibility` vieja (12), columnas `recommended_by`/`watching_now`/`watching_now_by` + policies + funciones touches (13). Consecuencia: `export_library_backup` (15) **falla en prod** (`column t.ownership_status does not exist`) — hoy no afecta porque main no expone la feature. **Orden de deploy:** aplicar 11+12+13 en prod ANTES o junto al merge (son aditivas/idempotentes, seguras anticipadas), verificar `export_library_backup`, luego merge beta→main.
+
 Commits en `beta` aún no en `main` (última tanda `63f0de9` y anteriores):
 
 - **Controles unificados + botones circulares** (`a0efb37` → `9b8a837`): layout restaurado a barras dobles (search-row + add-row). Botones circulares (btn-circle 34x34px) para filtros, añadir, manual, menú. Iconos nuevos: `i-add` (signo+), `i-edit` (lápiz), `i-manual-add` (documento+plus). Action-bar separada con botones circulares.
