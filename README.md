@@ -210,6 +210,7 @@ python -m http.server 8960   # serve repo root, open http://localhost:8960/?env=
 | [AUDIT.md](AUDIT.md) | Static-analysis bug registry + lessons |
 | [DESIGN.md](DESIGN.md) | Visual conventions (tokens, components, motion) |
 | [MAPA.md](MAPA.md) | Frontend code map (html/css/js) |
+| [MOVIL.md](MOVIL.md) | Plan apps Android/iOS (Capacitor) + equivalencias de diseño |
 | [database/RESTORE.md](database/RESTORE.md) | DB restore procedure |
 | [database/SQL_STANDARDS.md](database/SQL_STANDARDS.md) | SQL conventions |
 | [docs/standards/](docs/standards/) | Per-flow standards |
