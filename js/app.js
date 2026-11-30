@@ -217,7 +217,7 @@
         'bk.errfile': 'Archivo no válido o corrupto', 'bk.warnreplace': 'Vas a borrar toda tu biblioteca actual. Esta acción no se puede deshacer.',
         'bk.confirmreplace': 'Confirmar reemplazo', 'bk.done': 'Biblioteca restaurada', 'bk.err': 'Error al restaurar',
         'menu.lang': 'English', 'menu.privacy': 'Privacidad', 'menu.discord': 'Discord',
-        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'menu.import': 'Importar', 'menu.install': 'Instalar app', 'st.global': 'Global',
+        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'tip.manual': 'Añadir manualmente', 'menu.import': 'Importar', 'menu.install': 'Instalar app', 'st.global': 'Global',
         'modal.install': 'Instalar NexusLib',
         'inst.desc': 'Lleva NexusLib en tu pantalla de inicio como una app: acceso directo, pantalla completa y funciona sin conexión.',
         'inst.btn': 'Instalar ahora', 'inst.already': 'NexusLib ya está instalada — ábrela desde tu pantalla de inicio.',
@@ -423,7 +423,7 @@
         'bk.errfile': 'Invalid or corrupt file', 'bk.warnreplace': 'This will wipe your entire current library. This cannot be undone.',
         'bk.confirmreplace': 'Confirm replace', 'bk.done': 'Library restored', 'bk.err': 'Restore failed',
         'menu.lang': 'Español', 'menu.privacy': 'Privacy', 'menu.discord': 'Discord',
-        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'menu.import': 'Import', 'menu.install': 'Install app', 'st.global': 'Global',
+        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'tip.manual': 'Add manually', 'menu.import': 'Import', 'menu.install': 'Install app', 'st.global': 'Global',
         'modal.install': 'Install NexusLib',
         'inst.desc': 'Put NexusLib on your home screen as an app: quick access, full screen and works offline.',
         'inst.btn': 'Install now', 'inst.already': 'NexusLib is already installed — open it from your home screen.',
@@ -732,7 +732,14 @@
       return false;
     }
     function applyStaticI18nTitles() {
-      document.querySelectorAll('[data-i18n-title]').forEach(function(el) { el.setAttribute('title', t(el.getAttribute('data-i18n-title'))); });
+      document.querySelectorAll('[data-i18n-title]').forEach(function(el) {
+        var txt = t(el.getAttribute('data-i18n-title'));
+        el.setAttribute('title', txt);
+        // botones solo-icono: el title no lo anuncian los lectores de pantalla
+        if (!el.hasAttribute('aria-label') && !(el.textContent || '').trim()) {
+          el.setAttribute('aria-label', txt);
+        }
+      });
     }
     function applyStaticI18n() {
       document.documentElement.lang = NEXUS_LANG;
@@ -1298,6 +1305,10 @@
         panel.style.top = (r.bottom + 6) + 'px';
         panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
         panel.classList.add('open');
+        // en viewports bajos el panel no cabe bajo el boton: subirlo hasta
+        // que su borde inferior quede dentro del viewport
+        var maxTop = window.innerHeight - panel.offsetHeight - 8;
+        if (r.bottom + 6 > maxTop) panel.style.top = Math.max(8, maxTop) + 'px';
         btn.classList.add('active');
         history.pushState(null, '', window.location.href);
       }
@@ -1992,6 +2003,9 @@
         });
       }
       var pers = nexusItemPersonas(it);
+      // re-render por cambio de breakpoint: conservar la persona activa
+      var tabPrevio = wrap.querySelector('#personas-tabbar .persona-tab.active');
+      var activoPrevio = tabPrevio ? tabPrevio.dataset.ptab : null;
       wrap.classList.toggle('single', pers.length === 1);
       // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
       var tabsMode = pers.length > 1;
@@ -2029,6 +2043,9 @@
         renderEstrellas('stars-' + k, pts, p.suffix);
         actualizarResumenJugador(k, est, pts, wish, nota);
       });
+      // restaurar persona activa tras re-render por breakpoint (si sigue
+      // existiendo; nexusSetAccordionVisibility corrige si quedo oculta)
+      if (activoPrevio) nexusPersonaSwitch(activoPrevio);
       nexusSetAccordionVisibility(it);
       // modo tabs: el modal abre colapsado (solo la barra de tabs con
       // resumenes) — el primer click en cualquier tab abre su panel
@@ -3897,7 +3914,7 @@
       if (!mq.matches) return;
       var CLOSERS = {
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
-        'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
+        'modal-vinculos': cerrarVinculosModal, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
         'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
         'modal-install': cerrarModalInstall
       };

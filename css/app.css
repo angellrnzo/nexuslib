@@ -933,7 +933,7 @@
     .stat-bar-fill-talmai { height: 100%; background: var(--talmai-color); transition: width var(--t-slow) var(--ease-out); }
 
     /* MODALES GENERALES */
-    #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
+    #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: color-mix(in srgb, var(--bg) 88%, transparent); z-index: var(--layer-modal);
       overscroll-behavior: contain; touch-action: none;
@@ -975,7 +975,6 @@
     #modal-calendario[style*="opacity: 1"] .modal-content,
     #modal-match[style*="opacity: 1"] .modal-content,
     #modal-vinculos[style*="opacity: 1"] .modal-content,
-    #modal-share[style*="opacity: 1"] .modal-content,
     #modal-import[style*="opacity: 1"] .modal-content,
     #modal-collectible-manual[style*="opacity: 1"] .modal-content,
     #modal-install[style*="opacity: 1"] .modal-content {
@@ -1900,7 +1899,7 @@
     }
 
     @media (max-width: 768px) {
-      #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
+      #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
         align-items: flex-end; padding: 0;
       }
       .modal-content {
@@ -1942,8 +1941,12 @@
       .stats-selectors-row { flex-wrap: wrap; overflow-x: visible; }
       .mods-form-row { grid-template-columns: 1fr; }
       .status-select, .progress-input, .wish-toggle { min-height: 40px; }
-      .modal-content { padding: 14px; border-radius: 16px 16px 0 0; }
-      .modal-title { font-size: 17px; padding-right: 48px; }
+      .modal-content {
+        padding: 14px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        border-radius: 16px 16px 0 0;
+      }
+      .modal-title { font-size: 17px; padding-right: 8px; }
       .modal-close {
         top: 8px;
         width: 44px; height: 44px;

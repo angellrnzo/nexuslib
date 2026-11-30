@@ -321,8 +321,8 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('service-worker.js')
-          .then(() => console.log('PWA lista para instalar'))
-          .catch(err => console.log('Error en Service Worker:', err));
+          .then(() => console.debug('SW registrado'))
+          .catch(err => console.warn('Error en Service Worker:', err));
       });
     }
   

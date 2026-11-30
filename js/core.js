@@ -328,8 +328,14 @@
         // los items cacheados en localStorage llevan sufijos viejos: limpiar y recargar
         if (uname !== oldUname) {
           try {
-            Object.keys(localStorage).filter(function(k) { return k.indexOf('media_lib_') === 0; })
-              .forEach(function(k) { localStorage.removeItem(k); });
+            // solo las claves del usuario actual (media_lib_*_<uid>_<cat>):
+            // no tocar el cache de otras cuentas en el mismo navegador
+            var uid = _nexusUser && _nexusUser.id;
+            if (uid) {
+              Object.keys(localStorage)
+                .filter(function(k) { return k.indexOf('media_lib_') === 0 && k.indexOf(uid) !== -1; })
+                .forEach(function(k) { localStorage.removeItem(k); });
+            }
           } catch (e) {}
           showToast && showToast(t('prof.reload'), 'success');
           setTimeout(function() { location.reload(); }, 1400);

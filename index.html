@@ -201,7 +201,7 @@
             <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Buscar o añadir" data-i18n-title="tip.buscar">
               <svg class="ico"><use href="#i-add"/></svg>
             </button>
-            <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" style="display:none;">
+            <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" data-i18n-title="tip.manual" style="display:none;">
               <svg class="ico"><use href="#i-edit"/></svg>
             </button>
           </div>
@@ -565,7 +565,7 @@
   </div>
 
   <!-- FAB + INBOX DE ACTIVIDAD (Phase 5D) -->
-  <button id="touch-fab" class="touch-fab" data-act="toggleTouchInbox" title="Actividad">
+  <button id="touch-fab" class="touch-fab" data-act="toggleTouchInbox" title="Actividad" data-i18n-title="touch.title">
     <svg class="ico"><use href="#i-bell"/></svg>
     <span id="touch-fab-badge" class="touch-fab-badge"></span>
   </button>
@@ -579,7 +579,7 @@
           <span data-i18n="touch.tab.vinc">Vínculos</span><span class="touch-tab-n" id="touch-tab-n-vinc"></span>
         </button>
       </div>
-      <button class="btn btn-circle" style="margin-left:auto;" data-act="toggleTouchInbox" title="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+      <button class="btn btn-circle" style="margin-left:auto;" data-act="toggleTouchInbox" title="Cerrar" data-i18n-title="btn.cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
     <div id="touch-inbox-list" class="touch-inbox-list"></div>
   </div>
@@ -726,7 +726,7 @@
     </div>
   </div>
 
-  <div id="toast-container"></div>
+  <div id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- ==================== NEXUS PHASE 4 — adaptador Supabase ==================== -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
