@@ -69,6 +69,28 @@ async function buscarBGG(query: string, lang: string): Promise<any[]> {
   return items;
 }
 
+// The Board Game DB — juegos de mesa (JSON, sin key; 60 req/min anon,
+// 250/semana — provisional mientras BGG_TOKEN no este configurado)
+const BGDB_BASE = 'https://api.theboardgamedb.com';
+async function buscarBGDB(query: string): Promise<any[]> {
+  const res = await fetch(`${BGDB_BASE}/v1/search?q=${encodeURIComponent(query)}&limit=20`, {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data || []).map((g: any) => ({
+    provider: 'bgdb',
+    external_id: String(g.slug || g.id),
+    title: g.name,
+    cover_url: g.image ? BGDB_BASE + g.image : null,
+    subtype: 'juego_mesa',
+    year: g.yearPublished,
+    pieces: undefined,
+    theme: g.kind && g.kind !== 'game' ? g.kind : undefined
+  }));
+}
+
 // Scryfall — Magic: The Gathering (sin key, API publica)
 async function buscarScryfall(query: string): Promise<any[]> {
   const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`;
@@ -239,7 +261,10 @@ Deno.serve(async (req: Request) => {
       results.push(...await buscarRebrickable(query, lang));
       results.push(...await buscarVendorTools('lego', query, 'lego'));
     }
-    if (want('juego_mesa') || want('boardgame')) results.push(...await buscarBGG(query, lang));
+    if (want('juego_mesa') || want('boardgame')) {
+      results.push(...await buscarBGG(query, lang));
+      results.push(...await buscarBGDB(query));
+    }
     if (want('tcg') || want('magic')) {
       results.push(...await buscarScryfall(query));
       results.push(...await buscarVendorTools('pokemon', query, 'tcg'));
