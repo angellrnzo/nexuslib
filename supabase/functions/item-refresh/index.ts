@@ -3,6 +3,9 @@ import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 
+// prefijos de provider ya incrustados en external_id — no re-prefixar
+const PROVIDER_PREFIX = /^(rawg|igdb|omdb|tvmaze|googlebooks|jikan|mal|isbn:|al-)/i;
+
 // external_id viene en formato de ALMACENAMIENTO (sin prefijo OL/al-, con movie-/tv-).
 // Volvemos al formato que espera cada fetcher de providers.ts.
 // Coleccionables conserva el prefijo provider- (discogs-123, vendortools-juego:exp:card)
@@ -10,8 +13,9 @@ const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'
 function toApiId(category: Category, storedId: string): string {
   const id = String(storedId || '').trim();
   if (category === 'Coleccionables') return id;
-  if (category === 'Libros' && !/^isbn:/i.test(id) && !/^OL/i.test(id)) return 'OL' + id;
-  if (category === 'Mangas' && !/^(al-|mal-)/i.test(id)) return 'al-' + id;
+  if (PROVIDER_PREFIX.test(id)) return id;
+  if (category === 'Libros' && !/^OL/i.test(id)) return 'OL' + id;
+  if (category === 'Mangas') return 'al-' + id;
   return id;
 }
 

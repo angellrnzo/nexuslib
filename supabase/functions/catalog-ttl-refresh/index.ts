@@ -13,13 +13,17 @@ const CRON_SECRET = Deno.env.get('CRON_SECRET') || '';
 const TTL_DAYS = Number(Deno.env.get('TTL_DAYS') || 30);
 const BATCH = Number(Deno.env.get('TTL_BATCH') || 20);
 
-const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
+const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+
+// prefijos de provider ya incrustados en external_id — no re-prefixar
+const PROVIDER_PREFIX = /^(rawg|igdb|omdb|tvmaze|googlebooks|jikan|mal|isbn:|al-)/i;
 
 // mismo mapeo que item-refresh: external_id almacenado -> id de API
 function toApiId(category: Category, storedId: string): string {
   const id = String(storedId || '').trim();
-  if (category === 'Libros' && !/^isbn:/i.test(id) && !/^OL/i.test(id)) return 'OL' + id;
-  if (category === 'Mangas' && !/^(al-|mal-)/i.test(id)) return 'al-' + id;
+  if (PROVIDER_PREFIX.test(id)) return id;
+  if (category === 'Libros' && !/^OL/i.test(id)) return 'OL' + id;
+  if (category === 'Mangas') return 'al-' + id;
   return id;
 }
 
@@ -54,7 +58,10 @@ Deno.serve(async (req: Request) => {
     if (!CATEGORIES.includes(category)) continue;
     try {
       const apiId = toApiId(category, it.external_id);
-      const pair = await obtenerMetadataParIdiomas(category, apiId);
+      // par de idiomas solo para Juegos/Peliculas; coleccionables haría
+      // 2 fetches idénticos (sus fetchers ignoran lang)
+      const bilingual = category === 'Juegos' || category === 'Peliculas_Series';
+      const pair = bilingual ? await obtenerMetadataParIdiomas(category, apiId) : null;
       const meta = pair
         ? (pair.es || pair.en)
         : await obtenerMetadataDetallada(category, apiId, 'es');

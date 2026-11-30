@@ -58,7 +58,7 @@ async function buscarBGG(query: string, lang: string): Promise<any[]> {
     const nameObj = body.match(/<name[^>]*value="([^"]*)"/);
     const yearObj = body.match(/<yearpublished[^>]*value="([^"]*)"/);
     items.push({
-      provider: 'boardgamegeek',
+      provider: 'bgg', // canónico: providers.ts detalle acepta bgg|boardgamegeek y emite 'bgg-'
       external_id: attr('id'),
       title: nameObj ? nameObj[1] : val('name'),
       cover_url: null, // BGG no da cover en search, se obtiene en detail

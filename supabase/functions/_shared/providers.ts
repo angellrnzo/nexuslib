@@ -68,8 +68,14 @@ export async function obtenerMetadataParIdiomas(
   return { es: es || undefined, en: en || undefined };
 }
 
+// fetch con timeout: una API externa colgada no debe tumbar la Edge Function.
+// Si el caller ya pasa init.signal se respeta.
+function fetchTO(url: string, init?: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(15000) });
+}
+
 async function getJson(url: string, init?: RequestInit): Promise<any> {
-  const res = await fetch(url, { ...init, headers: { ...(init?.headers || {}) } });
+  const res = await fetchTO(url, init);
   if (!res.ok) return null;
   try { return await res.json(); } catch { return null; }
 }
@@ -174,7 +180,7 @@ async function buscarLibros(query: string, lang: Lang = 'es'): Promise<SearchRes
   if (!q) return [];
   const url = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(q) +
     '&fields=key,title,author_name,first_publish_year,cover_i,isbn&limit=8';
-  const res = await fetch(url, { headers: { 'User-Agent': OL_UA } });
+  const res = await fetchTO(url, { headers: { 'User-Agent': OL_UA } });
   if (!res.ok) return [];
   const json: any = await res.json();
   const docs = (json && json.docs) ? json.docs : [];
@@ -196,7 +202,7 @@ async function buscarLibros(query: string, lang: Lang = 'es'): Promise<SearchRes
 
 async function buscarMangasAniList(query: string, lang: Lang = 'es'): Promise<SearchResult[]> {
   const gql = 'query ($search: String) { Page(page: 1, perPage: 8) { media(search: $search, type: MANGA, sort: POPULARITY_DESC) { id title { romaji english native } startDate { year } chapters status coverImage { medium large } } } }';
-  const res = await fetch('https://graphql.anilist.co', {
+  const res = await fetchTO('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: gql, variables: { search: query } }),
@@ -245,7 +251,7 @@ let igdbTok: { token: string; exp: number } | null = null;
 async function igdbToken(): Promise<string | null> {
   if (igdbTok && igdbTok.exp > Date.now() + 60000) return igdbTok.token;
   if (!IGDB_ID || !IGDB_SECRET) return null;
-  const res = await fetch('https://id.twitch.tv/oauth2/token?' + new URLSearchParams({
+  const res = await fetchTO('https://id.twitch.tv/oauth2/token?' + new URLSearchParams({
     client_id: IGDB_ID, client_secret: IGDB_SECRET, grant_type: 'client_credentials',
   }), { signal: AbortSignal.timeout(8000) });
   if (!res.ok) return null;
@@ -258,7 +264,7 @@ async function igdbToken(): Promise<string | null> {
 async function igdbGames(body: string): Promise<any[]> {
   const token = await igdbToken();
   if (!token) return [];
-  const res = await fetch('https://api.igdb.com/v4/games', {
+  const res = await fetchTO('https://api.igdb.com/v4/games', {
     method: 'POST',
     headers: { 'Client-ID': IGDB_ID, 'Authorization': 'Bearer ' + token, 'Content-Type': 'text/plain' },
     body,
@@ -370,14 +376,14 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // Rebrickable
   if (REBRICKABLE_KEY) {
     try {
-      const res = await fetch(`https://rebrickable.com/api/v3/lego/sets/?search=${encodeURIComponent(query)}&page_size=20`, {
+      const res = await fetchTO(`https://rebrickable.com/api/v3/lego/sets/?search=${encodeURIComponent(query)}&page_size=20`, {
         headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
       });
       if (res.ok) {
         const data = await res.json();
         for (const r of (data.results || [])) {
           results.push({
-            id: String(r.set_num),
+            id: `rebrickable-${r.set_num}`,
             titulo: r.name,
             subtitulo: `LEGO · ${r.theme_name || ''}`,
             portada: r.set_img_url || ''
@@ -390,7 +396,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // BoardGameGeek (XML — extraccion minima, sin dependencia de parser)
   if (BGG_TOKEN) {
     try {
-      const res = await fetch(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+      const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgame,video,rpgitem,boardgameaccessory`, {
         headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
       });
       if (res.ok) {
@@ -405,7 +411,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
           const idObj = attrs.match(/\bid="([^"]*)"/);
           if (nameObj && idObj) {
             results.push({
-              id: String(idObj[1]),
+              id: `bgg-${idObj[1]}`,
               titulo: nameObj[1],
               subtitulo: `BGG · boardgame`,
               portada: ''
@@ -418,7 +424,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
 
   // Scryfall — Magic: The Gathering (sin key)
   try {
-    const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`, {
+    const res = await fetchTO(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&unique=prints`, {
       headers: { 'Accept': 'application/json' }
     });
     if (res.ok) {
@@ -436,7 +442,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
 
   // Pokemon TCG (sin key)
   try {
-    const res = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:*${encodeURIComponent(query)}*&pageSize=20`, {
+    const res = await fetchTO(`https://api.pokemontcg.io/v2/cards?q=name:*${encodeURIComponent(query)}*&pageSize=20`, {
       headers: { 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0 (https://github.com/angellrnzo/nexuslib)' }
     });
     if (res.ok) {
@@ -455,7 +461,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // Comic Vine — figuras/funko/comics (key)
   if (COMICVINE_KEY) {
     try {
-      const res = await fetch(`https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`, {
+      const res = await fetchTO(`https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`, {
         headers: { 'Accept': 'application/json' }
       });
       if (res.ok) {
@@ -492,7 +498,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
         .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
         .join(', ');
 
-      const res = await fetch(url, {
+      const res = await fetchTO(url, {
         headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
       });
       if (res.ok) {
@@ -512,7 +518,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
   // Vendor Tools — Funko Pop (key + secret)
   if (VT_KEY && VT_SECRET) {
     try {
-      const res = await fetch(`https://api.vendortools.net/v1/funko-pop/cards?name=${encodeURIComponent(query)}`, {
+      const res = await fetchTO(`https://api.vendortools.net/v1/funko-pop/cards?name=${encodeURIComponent(query)}`, {
         headers: {
           'X-Vendor-Tools-Key': VT_KEY,
           'X-Vendor-Tools-Secret': VT_SECRET,
@@ -522,15 +528,8 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
       if (res.ok) {
         const data = await res.json();
         for (const c of (data.data?.items || []).slice(0, 20)) {
-          const meta = {
-            slug: c.slug,
-            collectorNumber: c.collectorNumber,
-            rarity: c.rarity,
-            attributes: c.attributes,
-            expansion: c.expansion
-          };
           results.push({
-            id: `vendortools-${c.slug || c.id}`,
+            id: `vendortools-funko-pop:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
             titulo: c.name,
             subtitulo: `Funko Pop · ${c.attributes?.genre || c.expansion?.name || ''}`,
             portada: c.imageUrl || ''
@@ -541,7 +540,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
 
     // Vendor Tools — Pokémon TCG (alternativa a pokemontcg.io deprecated)
     try {
-      const res = await fetch(`https://api.vendortools.net/v1/pokemon/cards?name=${encodeURIComponent(query)}`, {
+      const res = await fetchTO(`https://api.vendortools.net/v1/pokemon/cards?name=${encodeURIComponent(query)}`, {
         headers: {
           'X-Vendor-Tools-Key': VT_KEY,
           'X-Vendor-Tools-Secret': VT_SECRET,
@@ -552,7 +551,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
         const data = await res.json();
         for (const c of (data.data?.items || []).slice(0, 20)) {
           results.push({
-            id: `vendortools-pokemon-${c.slug || c.id}`,
+            id: `vendortools-pokemon:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
             titulo: c.name,
             subtitulo: `Pokémon TCG · ${c.attributes?.setCode || c.expansion?.name || ''}`,
             portada: c.imageUrl || ''
@@ -563,7 +562,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
 
     // Vendor Tools — LEGO (complemento a Rebrickable)
     try {
-      const res = await fetch(`https://api.vendortools.net/v1/lego/cards?name=${encodeURIComponent(query)}`, {
+      const res = await fetchTO(`https://api.vendortools.net/v1/lego/cards?name=${encodeURIComponent(query)}`, {
         headers: {
           'X-Vendor-Tools-Key': VT_KEY,
           'X-Vendor-Tools-Secret': VT_SECRET,
@@ -574,7 +573,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
         const data = await res.json();
         for (const c of (data.data?.items || []).slice(0, 20)) {
           results.push({
-            id: `vendortools-lego-${c.slug || c.id}`,
+            id: `vendortools-lego:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
             titulo: c.name,
             subtitulo: `LEGO · ${c.expansion?.name || ''}`,
             portada: c.imageUrl || ''
@@ -585,7 +584,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
 
     // Vendor Tools — Comic Books (complemento a Comic Vine)
     try {
-      const res = await fetch(`https://api.vendortools.net/v1/comic-books/cards?name=${encodeURIComponent(query)}`, {
+      const res = await fetchTO(`https://api.vendortools.net/v1/comic-books/cards?name=${encodeURIComponent(query)}`, {
         headers: {
           'X-Vendor-Tools-Key': VT_KEY,
           'X-Vendor-Tools-Secret': VT_SECRET,
@@ -596,7 +595,7 @@ async function buscarColeccionables(query: string, lang: Lang): Promise<SearchRe
         const data = await res.json();
         for (const c of (data.data?.items || []).slice(0, 20)) {
           results.push({
-            id: `vendortools-comic-${c.slug || c.id}`,
+            id: `vendortools-comic-books:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
             titulo: c.name,
             subtitulo: `Comic · ${c.expansion?.name || ''}`,
             portada: c.imageUrl || ''
@@ -723,7 +722,7 @@ export async function obtenerMetadataSteam(appId: string, lang: Lang = 'es'): Pr
 
   if (!encontradoEnTienda) {
     try {
-      const res = await fetch('https://store.steampowered.com/app/' + cleanId + '/?l=' + steamL(lang) + '&cc=US', {
+      const res = await fetchTO('https://store.steampowered.com/app/' + cleanId + '/?l=' + steamL(lang) + '&cc=US', {
         headers: {
           'Cookie': 'birthtime=283993201; wants_mature_content=1; lastagecheckage=1-0-1979; mature_content=1',
           'Accept-Language': acceptL(lang),
@@ -961,7 +960,7 @@ async function resolverAutoresOpenLibrary(authorsArr: any, fallbackTitulo?: stri
       const pathKey = aKey.indexOf('/') === 0 ? aKey : ('/authors/' + aKey);
       fetches.push((async () => {
         try {
-          const aRes = await fetch('https://openlibrary.org' + pathKey + '.json', { headers: { 'User-Agent': OL_UA } });
+          const aRes = await fetchTO('https://openlibrary.org' + pathKey + '.json', { headers: { 'User-Agent': OL_UA } });
           if (!aRes.ok) return '';
           const aJson: any = await aRes.json();
           return (aJson && (aJson.name || aJson.personal_name)) ? String(aJson.name || aJson.personal_name).trim() : '';
@@ -984,7 +983,7 @@ async function resolverAutoresOpenLibrary(authorsArr: any, fallbackTitulo?: stri
   if (fallbackTitulo) {
     try {
       const sUrl = 'https://openlibrary.org/search.json?title=' + encodeURIComponent(fallbackTitulo) + '&fields=author_name&limit=3';
-      const sRes = await fetch(sUrl, { headers: { 'User-Agent': OL_UA } });
+      const sRes = await fetchTO(sUrl, { headers: { 'User-Agent': OL_UA } });
       if (sRes.ok) {
         const sJson: any = await sRes.json();
         const docs = (sJson && sJson.docs) ? sJson.docs : [];
@@ -1017,7 +1016,7 @@ export async function obtenerMetadataLibro(idOIsbn: string, _lang: Lang = 'es'):
     endpoint = 'https://openlibrary.org/works/' + encodeURIComponent(workClean) + '.json';
   }
 
-  const res = await fetch(endpoint, { headers: { 'User-Agent': OL_UA } });
+  const res = await fetchTO(endpoint, { headers: { 'User-Agent': OL_UA } });
   if (!res.ok) return null;
   const d: any = await res.json();
   if (!d) return null;
@@ -1025,7 +1024,7 @@ export async function obtenerMetadataLibro(idOIsbn: string, _lang: Lang = 'es'):
   let workData: any = null;
   if (Array.isArray(d.works) && d.works.length > 0 && d.works[0].key) {
     try {
-      const wRes = await fetch('https://openlibrary.org' + d.works[0].key + '.json', { headers: { 'User-Agent': OL_UA } });
+      const wRes = await fetchTO('https://openlibrary.org' + d.works[0].key + '.json', { headers: { 'User-Agent': OL_UA } });
       if (wRes.ok) workData = await wRes.json();
     } catch { /* sin work data */ }
   }
@@ -1086,7 +1085,7 @@ export async function obtenerMetadataManga(idStr: string, _lang: Lang = 'es'): P
     ? 'query ($id: Int) { Media(idMal: $id, type: MANGA) { id title { romaji english native } description(asHtml: false) chapters volumes status genres averageScore startDate { year month day } coverImage { extraLarge large } staff(perPage: 3) { edges { role node { name { full } } } } tags { name rank } } }'
     : 'query ($id: Int) { Media(id: $id, type: MANGA) { id title { romaji english native } description(asHtml: false) chapters volumes status genres averageScore startDate { year month day } coverImage { extraLarge large } staff(perPage: 3) { edges { role node { name { full } } } } tags { name rank } } }';
 
-  const res = await fetch('https://graphql.anilist.co', {
+  const res = await fetchTO('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: gql, variables: { id: numId } }),
@@ -1287,7 +1286,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   if (provider === 'rebrickable') {
     const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
     if (!REBRICKABLE_KEY) return null;
-    const res = await fetch(`https://rebrickable.com/api/v3/lego/sets/${extId}/`, {
+    const res = await fetchTO(`https://rebrickable.com/api/v3/lego/sets/${extId}/`, {
       headers: { 'Authorization': `key ${REBRICKABLE_KEY}` }
     });
     if (!res.ok) return null;
@@ -1306,7 +1305,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   if (provider === 'bgg' || provider === 'boardgamegeek') {
     const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
     if (!BGG_TOKEN) return null;
-    const res = await fetch(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
+    const res = await fetchTO(`https://boardgamegeek.com/xmlapi2/thing?id=${extId}&type=boardgame,video,rpgitem,boardgameaccessory`, {
       headers: { 'Accept': 'application/xml', 'Authorization': `Bearer ${BGG_TOKEN}` }
     });
     if (!res.ok) return null;
@@ -1326,7 +1325,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   }
 
   if (provider === 'scryfall') {
-    const res = await fetch(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`);
+    const res = await fetchTO(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`);
     if (!res.ok) return null;
     const c: any = await res.json();
     return {
@@ -1355,7 +1354,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   }
 
   if (provider === 'pokemontcg') {
-    const res = await fetch(`https://api.pokemontcg.io/v2/cards/${encodeURIComponent(extId)}`);
+    const res = await fetchTO(`https://api.pokemontcg.io/v2/cards/${encodeURIComponent(extId)}`);
     if (!res.ok) return null;
     const c: any = await res.json();
     const d = c.data || c;
@@ -1383,7 +1382,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
   if (provider === 'comicvine') {
     const CV_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
     if (!CV_KEY) return null;
-    const res = await fetch(`https://comicvine.gamespot.com/api/volume/${encodeURIComponent(extId)}/?api_key=${encodeURIComponent(CV_KEY)}&format=json&field_list=name,cover_image,start_year,deck`);
+    const res = await fetchTO(`https://comicvine.gamespot.com/api/volume/${encodeURIComponent(extId)}/?api_key=${encodeURIComponent(CV_KEY)}&format=json&field_list=name,cover_image,start_year,deck`);
     if (!res.ok) return null;
     const r: any = (await res.json())?.results;
     if (!r) return null;
@@ -1419,7 +1418,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
       .join(', ');
 
-    const res = await fetch(url, {
+    const res = await fetchTO(url, {
       headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' }
     });
     if (!res.ok) return null;
@@ -1475,7 +1474,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     const path = expSlug && expSlug !== '_'
       ? `/${encodeURIComponent(game)}/expansions/${encodeURIComponent(expSlug)}/cards/${encodeURIComponent(cardSlug)}`
       : `/${encodeURIComponent(game)}/cards?name=${encodeURIComponent(cardSlug.replace(/-/g, ' '))}`;
-    const res = await fetch(`https://api.vendortools.net/v1${path}`, {
+    const res = await fetchTO(`https://api.vendortools.net/v1${path}`, {
       headers: {
         'X-Vendor-Tools-Key': VT_KEY,
         'X-Vendor-Tools-Secret': VT_SECRET,

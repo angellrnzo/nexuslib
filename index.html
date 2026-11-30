@@ -2774,7 +2774,14 @@
         // (antes _exec devolvia undefined -> TypeError y el toast de error nunca corria).
         var ok = this._ok, fail = this._fail;
         this._ok = null; this._fail = null;
-        var pr = Promise.resolve(p);
+        // {success:false,msg} resuelto por edge functions/RPCs ES un fallo:
+        // sin esto los withFailureHandler nunca corrían (guardado silencioso).
+        var pr = Promise.resolve(p).then(function(r) {
+          if (r && typeof r === 'object' && r.success === false) {
+            throw new Error(r.msg || r.message || 'error');
+          }
+          return r;
+        });
         pr.then(function(r) {
           try { if (ok) ok(r); } catch (e) { console.error(e); }
         }, function() {});
@@ -3694,7 +3701,8 @@
     // ---- editor matriz visibility por vínculo (Phase 5A) ----
     var VINCULOS_CATS = [
       ['Juegos', 'cfg.Juegos.label'], ['Peliculas_Series', 'cfg.Peliculas_Series.label'],
-      ['Libros', 'cfg.Libros.label'], ['Mangas', 'cfg.Mangas.label']
+      ['Libros', 'cfg.Libros.label'], ['Mangas', 'cfg.Mangas.label'],
+      ['Coleccionables', 'cfg.Coleccionables.label']
     ];
     var VINCULOS_FIELDS = [
       ['status', 'vf.status'], ['rating', 'vf.rating'], ['wishlist', 'vf.wishlist'],
@@ -4648,6 +4656,7 @@
         'cfg.Peliculas_Series.search': 'Filtrar películas, series y animes...', 'cfg.Peliculas_Series.add': 'Buscar película, serie o URL...',
         'cfg.Libros.search': 'Filtrar libros por título, autor o género...', 'cfg.Libros.add': 'Buscar libro, autor o ISBN...',
         'cfg.Mangas.search': 'Filtrar mangas por título, mangaka o género...', 'cfg.Mangas.add': 'Buscar manga o URL...',
+        'cfg.Coleccionables.search': 'Filtrar coleccionables por título, tipo o colección...', 'cfg.Coleccionables.add': 'Nombre, barcode o URL...',
         'auth.login': 'Entrar', 'auth.signup': 'Crear cuenta', 'auth.recover': 'Recuperar',
         'auth.pass': 'Contraseña', 'auth.pass6': 'Contraseña (mín. 6)', 'auth.yourname': 'Tu nombre',
         'auth.magic': 'Enviar enlace mágico', 'auth.sendlink': 'Enviar enlace',
@@ -4755,7 +4764,8 @@
         'md.seceje': 'Tu ejemplar', 'md.anio': 'Año', 'md.coleccion': 'Colección / Set',
         'md.piezas': 'Piezas', 'md.ncolec': 'Nº colección', 'md.raro': 'Rareza',
         'md.codigo': 'Barcode / EAN', 'md.posesion': 'Posesión', 'md.condicion': 'Condición',
-        'md.valor': 'Valor',
+        'md.valor': 'Valor', 'md.proveedor': 'Proveedor', 'md.datos': 'Datos',
+        'md.tracklist': 'Tracklist', 'md.codset': 'Código set', 'md.notasf': 'Notas',
         'fl.todos': 'Todos', 'fl.allf': 'Todas', 'fl.cualquiera': 'Cualquiera', 'fl.ninguno': 'Ninguno',
         'fl.todosigual': 'Todos por igual', 'fl.solo': 'Solo {n}', 'fl.nota': 'Nota de {n}',
         'fl.todasnotas': 'Todas las notas', 'fl.nota5': '5+ (5/10 o superior)', 'fl.nota7': '7+ (7/10 o superior)', 'fl.nota9': '9+ (9/10 o superior)',
@@ -4805,6 +4815,7 @@
         'cfg.Peliculas_Series.search': 'Filter movies, shows and anime...', 'cfg.Peliculas_Series.add': 'Search movie, show or URL...',
         'cfg.Libros.search': 'Filter books by title, author or genre...', 'cfg.Libros.add': 'Search book, author or ISBN...',
         'cfg.Mangas.search': 'Filter manga by title, mangaka or genre...', 'cfg.Mangas.add': 'Search manga or URL...',
+        'cfg.Coleccionables.search': 'Filter collectibles by title, type or set...', 'cfg.Coleccionables.add': 'Name, barcode or URL...',
         'auth.login': 'Log in', 'auth.signup': 'Sign up', 'auth.recover': 'Recover',
         'auth.pass': 'Password', 'auth.pass6': 'Password (min. 6)', 'auth.yourname': 'Your name',
         'auth.magic': 'Send magic link', 'auth.sendlink': 'Send link',
@@ -4912,7 +4923,8 @@
         'md.seceje': 'Your copy', 'md.anio': 'Year', 'md.coleccion': 'Collection / Set',
         'md.piezas': 'Pieces', 'md.ncolec': 'Collector Nº', 'md.raro': 'Rarity',
         'md.codigo': 'Barcode / EAN', 'md.posesion': 'Ownership', 'md.condicion': 'Condition',
-        'md.valor': 'Value',
+        'md.valor': 'Value', 'md.proveedor': 'Provider', 'md.datos': 'Data',
+        'md.tracklist': 'Tracklist', 'md.codset': 'Set code', 'md.notasf': 'Notes',
         'fl.todos': 'All', 'fl.allf': 'All', 'fl.cualquiera': 'Any', 'fl.ninguno': 'None',
         'fl.todosigual': 'All equally', 'fl.solo': 'Only {n}', 'fl.nota': "{n}'s rating",
         'fl.todasnotas': 'All ratings', 'fl.nota5': '5+ (5/10 or higher)', 'fl.nota7': '7+ (7/10 or higher)', 'fl.nota9': '9+ (9/10 or higher)',
@@ -5065,7 +5077,7 @@
       Peliculas_Series: { label: 'Cine y Series', icon: 'i-film', searchPlaceholder: 'Filtrar películas, series y animes...', addPlaceholder: 'Buscar película, serie o URL...', poster: true },
       Libros: { label: 'Libros', icon: 'i-book', searchPlaceholder: 'Filtrar libros por título, autor o género...', addPlaceholder: 'Buscar libro, autor o ISBN...', poster: true },
       Mangas: { label: 'Mangas', icon: 'i-manga', searchPlaceholder: 'Filtrar mangas por título, mangaka o género...', addPlaceholder: 'Buscar manga o URL...', poster: true },
-      Coleccionables: { label: 'Coleccionables', icon: 'i-star', searchPlaceholder: '', addPlaceholder: '', poster: true },
+      Coleccionables: { label: 'Coleccionables', icon: 'i-star', searchPlaceholder: 'Filtrar coleccionables por título, tipo o colección...', addPlaceholder: 'Nombre, barcode o URL...', poster: true },
       Estadisticas: { label: 'Perfil', icon: 'i-user', searchPlaceholder: '', addPlaceholder: '', poster: false }
     };
 
@@ -6287,6 +6299,38 @@
       };
       var fuente = provNames[prov] || (prov || 'Manual');
 
+      // Valores-clave guardados por el alta manual / providers → etiqueta legible
+      var LBL = {
+        es: {
+          lego: 'LEGO', juego_mesa: 'Juego de mesa', figura: 'Figura', funko: 'Funko Pop',
+          rompecabezas: 'Rompecabezas', tcg: 'TCG (cartas)', miniatura: 'Miniatura',
+          blind_box: 'Blind box', vinilo: 'Vinilo', memorabilia: 'Memorabilia', otro: 'Otro',
+          tengo: 'Tengo', quiero: 'Quiero', vendido: 'Vendido',
+          common: 'Común', uncommon: 'Poco común', rare: 'Rara', ultra_rare: 'Ultra-rara',
+          chase: 'Chase / Exclusiva', holo: 'Holo / Foil', first_edition: '1ª edición',
+          serialized: 'Serializado', variant: 'Variante',
+          new_sealed: 'Nuevo sellado', new_open: 'Nuevo abierto',
+          used_good: 'Usado bueno', used_fair: 'Usado regular', damaged: 'Dañado'
+        },
+        en: {
+          juego_mesa: 'Board game', figura: 'Figure', funko: 'Funko Pop',
+          rompecabezas: 'Puzzle', tcg: 'TCG (cards)', miniatura: 'Miniature',
+          blind_box: 'Blind box', vinilo: 'Vinyl', memorabilia: 'Memorabilia', otro: 'Other',
+          tengo: 'Owned', quiero: 'Want', vendido: 'Sold',
+          common: 'Common', uncommon: 'Uncommon', ultra_rare: 'Ultra-rare',
+          chase: 'Chase / Exclusive', holo: 'Holo / Foil', first_edition: '1st edition',
+          serialized: 'Serialized', variant: 'Variant',
+          new_sealed: 'New sealed', new_open: 'New opened',
+          used_good: 'Used good', used_fair: 'Used fair', damaged: 'Damaged'
+        }
+      };
+      var lbl = function(v) {
+        if (v == null || v === '') return '';
+        var s = String(v);
+        var m = (LBL[NEXUS_LANG] || LBL.es)[s] || LBL.es[s];
+        return m || s;
+      };
+
       var COMMON = { subtype: 1, year: 1, theme: 1, pieces: 1, collectorNumber: 1, rarity: 1, publisher: 1, barcode: 1, description: 1 };
       var SKIP = { catalog_lang: 1, i18n: 1, manual: 1, attributes: 1, expansion: 1, tracklist: 1, identifiers: 1, notes: 1 };
       var ATTR_SKIP = { id: 1, name: 1, 'source url': 1, language: 1, languageCode: 1, setCode: 1, expansionSortOrder: 1, scrydexId: 1, printedNumber: 1, variant: 1, nationalPokedexNumbers: 1, flavor_text: 1 };
@@ -6310,16 +6354,16 @@
 
       var out = '';
       // Fuente
-      out += section(t('md.fuente'), row('Proveedor', fuente) + (it.id ? row(t('md.id'), it.id) : ''));
+      out += section(t('md.fuente'), row(t('md.proveedor'), fuente) + (it.id ? row(t('md.id'), it.id) : ''));
 
       // Datos comunes del ítem
       var ficha = '';
-      ficha += row(t('md.tipo'), meta.subtype);
+      ficha += row(t('md.tipo'), lbl(meta.subtype));
       ficha += row(t('md.anio'), meta.year);
       ficha += row(t('md.coleccion'), meta.theme);
       ficha += row(t('md.piezas'), meta.pieces);
       ficha += row(t('md.ncolec'), meta.collectorNumber);
-      ficha += row(t('md.raro'), meta.rarity);
+      ficha += row(t('md.raro'), lbl(meta.rarity));
       ficha += row(t('md.editorial'), meta.publisher);
       ficha += row(t('md.codigo'), meta.barcode);
       out += section(t('md.secficha'), ficha);
@@ -6335,7 +6379,7 @@
       var exp = meta.expansion;
       if (exp && typeof exp === 'object') {
         attrRows += row(t('md.coleccion'), exp.name);
-        if (exp.code) attrRows += row('Código set', exp.code);
+        if (exp.code) attrRows += row(t('md.codset'), exp.code);
         if (exp.releaseDate) attrRows += row(t('md.lanz'), exp.releaseDate);
       }
       if (meta.identifiers && meta.identifiers.length) {
@@ -6343,10 +6387,10 @@
         if (ids) attrRows += row(t('md.codigo'), ids);
       }
       if (meta.tracklist && meta.tracklist.length) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">Tracklist:</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
       }
       if (meta.notes) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('vf.notes')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.notes) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.notes) + '</span></div>';
       }
       out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
 
@@ -6356,12 +6400,12 @@
         if (COMMON[k] || SKIP[k] || k === 'provider') return;
         rest += row(label(k), meta[k]);
       });
-      out += section('Datos', rest);
+      out += section(t('md.datos'), rest);
 
       // Tu ejemplar (tracking propio)
       var ej = '';
-      if (it.ownership) ej += row(t('md.posesion'), it.ownership);
-      if (it.condicion) ej += row(t('md.condicion'), it.condicion);
+      if (it.ownership) ej += row(t('md.posesion'), lbl(it.ownership));
+      if (it.condicion) ej += row(t('md.condicion'), lbl(it.condicion));
       if (it.valor) ej += row(t('md.valor'), it.valor);
       out += section(t('md.seceje'), ej);
 
@@ -8551,7 +8595,7 @@
         if (r.error) {
           var ctx = r.error.context;
           if (ctx && typeof ctx.json === 'function') {
-            try { var j = await ctx.json(); if (j && j.msg) throw new Error(j.msg); } catch(e) { if (e.message !== 'undefined') throw e; }
+            try { var j = await ctx.json(); if (j && j.msg) throw new Error(j.msg); } catch(e) { if (!(e instanceof SyntaxError)) throw e; }
           }
           throw new Error(r.error.message);
         }
@@ -8571,15 +8615,33 @@
       }
     };
 
+    // Parser CSV con soporte de comillas: "Título, con coma" y "comilla "" escapada""
+    function parseCSVRow(line) {
+      var out = [], cur = '', inQ = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = false;
+          } else cur += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ',') { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
     function parseCSV(text) {
       var lines = text.split(/\r?\n/).filter(function(l) { return l.trim(); });
       if (!lines.length) return [];
-      var headers = lines[0].split(',').map(function(h) { return h.trim().toLowerCase(); });
+      var headers = parseCSVRow(lines[0]).map(function(h) { return h.trim().toLowerCase(); });
       var items = [];
       for (var i = 1; i < lines.length; i++) {
-        var vals = lines[i].split(',').map(function(v) { return v.trim().replace(/^"|"$/g, ''); });
+        var vals = parseCSVRow(lines[i]);
         var obj = {};
-        headers.forEach(function(h, idx) { obj[h] = vals[idx] || ''; });
+        headers.forEach(function(h, idx) { obj[h] = (vals[idx] || '').trim(); });
         items.push(obj);
       }
       return items;

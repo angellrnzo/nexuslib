@@ -92,7 +92,7 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
 }
 
 // Para coleccionables: si no hay metadata detallada, usar datos del search
-async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: Lang) {
+async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: Lang, authHeader: string) {
   // Si es manual-full:{json}, crear con metadata completa
   if (input.startsWith('manual-full:')) {
     try {
@@ -107,6 +107,12 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   if (input.startsWith('manual:')) {
     const title = input.slice(7); // quitar 'manual:'
     return await addManualCollectible(admin, userId, libIds, title);
+  }
+
+  // external_id 'manual-xxx' ya almacenado: no es resoluble por APIs —
+  // crear otro manual-* con el id como título sería basura duplicada
+  if (/^manual-[a-z0-9]+$/i.test(input)) {
+    return json({ success: false, msg: 'Este elemento manual ya existe en el catálogo.' });
   }
 
   // Id directo 'provider-extid' (resultado de búsqueda clicado en la UI):
@@ -137,10 +143,12 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
     return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
   }
   
-  // Llamar a collectibles-search Edge Function
+  // Llamar a collectibles-search Edge Function.
+  // OJO: requiere JWT de USUARIO (requireUser) — el service_role daría 401
+  // y todo alta por texto caería al fallback manual silenciosamente.
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/collectibles-search`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+    headers: { 'Content-Type': 'application/json', 'Authorization': authHeader || `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
     body: JSON.stringify({ query: input, lang })
   });
   
@@ -196,7 +204,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
 }
 
 async function addManualCollectible(admin: any, userId: string, libIds: string[], input: string) {
-  const externalId = 'manual-' + Date.now().toString(36);
+  const externalId = 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   const mediaItem = {
     category: 'Coleccionables',
     provider: 'manual',
@@ -217,7 +225,10 @@ async function addManualCollectible(admin: any, userId: string, libIds: string[]
 }
 
 async function addManualCollectibleFull(admin: any, userId: string, libIds: string[], meta: any) {
-  const externalId = 'manual-' + Date.now().toString(36);
+  if (!meta || typeof meta !== 'object' || typeof meta.title !== 'string' || !meta.title.trim()) {
+    return json({ success: false, msg: 'Datos manuales inválidos.' }, 400);
+  }
+  const externalId = 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   // Campos de ficha manual -> metadata jsonb (paridad con providers:
   // subtype/year/theme/collectorNumber/rarity/pieces/barcode/publisher/
   // description los lee la ficha técnica por fuente del frontend)
@@ -255,7 +266,7 @@ async function addManualCollectibleFull(admin: any, userId: string, libIds: stri
     status: 'backlog',
     ownership_status: meta.ownership_status || 'tengo',
     condition: meta.condition || null,
-    value: meta.value || null,
+    value: meta.value != null && isFinite(Number(meta.value)) ? Number(meta.value) : null,
     personal_notes: meta.notes || null
   };
   
@@ -287,7 +298,9 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const category = String(body.category || '') as Category;
-    const input = String(body.idOrUrlOrName || '').trim().slice(0, 300);
+    const rawInput = String(body.idOrUrlOrName || '').trim();
+    // manual-full:{json} lleva la ficha completa — el cap de 300 la rompería a la mitad
+    const input = rawInput.startsWith('manual-full:') ? rawInput.slice(0, 20000) : rawInput.slice(0, 300);
     const lang = body.lang === 'en' ? 'en' : 'es';
     if (!CATEGORIES.includes(category)) return json({ success: false, msg: 'Categoría inválida.' }, 400);
     if (!input) return json({ success: false, msg: 'Introduce un valor válido.' });
@@ -297,7 +310,7 @@ Deno.serve(async (req: Request) => {
 
     // 0) Coleccionables: manejo especial con APIs + fallback manual
     if (category === 'Coleccionables') {
-      return await handleCollectible(admin, userId, libIds, input, lang);
+      return await handleCollectible(admin, userId, libIds, input, lang, req.headers.get('Authorization') || '');
     }
 
     // 1) ID/URL directo
