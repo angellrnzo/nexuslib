@@ -1363,7 +1363,7 @@
         if (changed) {
           nexusSetAccordionVisibility(it);
           try {
-            localStorage.setItem('media_lib_' + CACHE_VERSION + '_' + currentCategory,
+            localStorage.setItem(nexusMediaKey(currentCategory),
               JSON.stringify(itemsByCategory[currentCategory]));
           } catch (e) {}
         }
@@ -1780,7 +1780,7 @@
             if (p.mine) realIt['privado' + p.suffix] = isPrivate;
           });
           try {
-            localStorage.setItem('media_lib_' + CACHE_VERSION + '_' + ctx.cat, JSON.stringify(arr));
+            localStorage.setItem(nexusMediaKey(ctx.cat), JSON.stringify(arr));
           } catch (e) {}
         }
         nexusSharePanel(k).style.display = 'none';

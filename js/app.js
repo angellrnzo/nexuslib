@@ -177,6 +177,19 @@
     var hlsInstance = null;
     var MAX_CACHE_AGE = 12 * 60 * 60 * 1000;
     const CACHE_VERSION = 'v25';
+    // Cache namespaced por usuario: sin el uid, dos cuentas en el mismo
+    // navegador compartian items cacheados hasta 12h (fuga entre usuarios)
+    function nexusCacheUid() { return (_nexusUser && _nexusUser.id) || 'anon'; }
+    function nexusMediaKey(cat) { return 'media_lib_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
+    function nexusMediaTimeKey(cat) { return 'media_lib_time_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
+    // purga unica de claves con formato viejo (sin uid) — quedan huerfanas si no
+    try {
+      if (!localStorage.getItem('nexus_cache_uid_purge')) {
+        Object.keys(localStorage).filter(function(k) { return k.indexOf('media_lib_') === 0; })
+          .forEach(function(k) { localStorage.removeItem(k); });
+        localStorage.setItem('nexus_cache_uid_purge', '1');
+      }
+    } catch (e) {}
     var currentStatsProfile = 'ambos';
     var currentStatsCategory = 'todas';
 
@@ -931,8 +944,8 @@
     function precargarCategoriaSilenciosa(cat) {
       var _hasFresh = false;
       try {
-        var raw = localStorage.getItem(`media_lib_${CACHE_VERSION}_${cat}`);
-        var ts = localStorage.getItem(`media_lib_time_${CACHE_VERSION}_${cat}`);
+        var raw = localStorage.getItem(nexusMediaKey(cat));
+        var ts = localStorage.getItem(nexusMediaTimeKey(cat));
         if (raw && ts) {
           itemsByCategory[cat] = JSON.parse(raw);
           _hasFresh = (Date.now() - Number(ts) < MAX_CACHE_AGE);
@@ -944,8 +957,8 @@
         .withSuccessHandler(function(lista) {
           itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
           try {
-            localStorage.setItem(`media_lib_${CACHE_VERSION}_${cat}`, JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(`media_lib_time_${CACHE_VERSION}_${cat}`, String(Date.now()));
+            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
           } catch (e) {}
           if (currentCategory === 'Estadisticas') renderizarEstadisticas();
         })
@@ -1094,8 +1107,8 @@
       var _stale = false;
       if (!forzarRed) {
         try {
-          var raw = localStorage.getItem(`media_lib_${CACHE_VERSION}_${cat}`);
-          var ts = localStorage.getItem(`media_lib_time_${CACHE_VERSION}_${cat}`);
+          var raw = localStorage.getItem(nexusMediaKey(cat));
+          var ts = localStorage.getItem(nexusMediaTimeKey(cat));
           if (raw && ts) {
             var cached = JSON.parse(raw);
             itemsByCategory[cat] = cached;
@@ -1124,8 +1137,8 @@
         .withSuccessHandler(function(lista) {
           itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
           try {
-            localStorage.setItem(`media_lib_${CACHE_VERSION}_${cat}`, JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(`media_lib_time_${CACHE_VERSION}_${cat}`, String(Date.now()));
+            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
           } catch (e) {}
           nexusRebuildPersonas();
           nexusRenderFilterPersonas();
@@ -1594,7 +1607,7 @@
       var suf = me.suffix;
       var nuevo = !Boolean(it['deseado' + suf]);
       it['deseado' + suf] = nuevo;
-      try { localStorage.setItem('media_lib_' + CACHE_VERSION + '_' + currentCategory, JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
       RUN.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
@@ -2803,7 +2816,7 @@
       const it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
       if (it) {
         it.capitulosTotales = total;
-        try { localStorage.setItem(`media_lib_${CACHE_VERSION}_${currentCategory}`, JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+        try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
         filtrarItems();
       }
       RUN.guardarTotalCapitulos(currentCategory, currentItemId, total).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -2822,7 +2835,7 @@
       it['progreso' + persona] = prog;
 
       actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + persona]), it['nota' + persona]);
-      try { localStorage.setItem(`media_lib_${CACHE_VERSION}_${currentCategory}`, JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
       RUN.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -2836,7 +2849,7 @@
       it['deseado' + persona] = nuevo;
 
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, nuevo, it['nota' + persona]);
-      try { localStorage.setItem(`media_lib_${CACHE_VERSION}_${currentCategory}`, JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
       RUN.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -2848,7 +2861,7 @@
       var k = persona.toLowerCase();
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
-      try { localStorage.setItem(`media_lib_${CACHE_VERSION}_${currentCategory}`, JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       RUN.guardarNotaItem(currentCategory, currentItemId, persona, valor).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
@@ -2862,7 +2875,7 @@
             var lista = itemsByCategory[currentCategory];
             var idx = lista.findIndex(x => String(x.id) === String(currentItemId));
             if (idx !== -1) lista[idx] = res.data;
-            try { localStorage.setItem(`media_lib_${CACHE_VERSION}_${currentCategory}`, JSON.stringify(lista)); } catch (e) {}
+            try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(lista)); } catch (e) {}
             abrirModal(res.data.id);
             filtrarItems();
             showToast(t('toast.actualizada'), 'success');
