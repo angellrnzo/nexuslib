@@ -218,16 +218,22 @@ async function addManualCollectible(admin: any, userId: string, libIds: string[]
 
 async function addManualCollectibleFull(admin: any, userId: string, libIds: string[], meta: any) {
   const externalId = 'manual-' + Date.now().toString(36);
+  // Campos de ficha manual -> metadata jsonb (paridad con providers:
+  // subtype/year/theme/collectorNumber/rarity/pieces/barcode/publisher/
+  // description los lee la ficha técnica por fuente del frontend)
+  const m: Record<string, unknown> = { manual: true, subtype: meta.subtype || 'otro' };
+  for (const k of ['year', 'theme', 'collectorNumber', 'rarity', 'pieces', 'barcode', 'publisher', 'description'] as const) {
+    const v = meta[k];
+    if (v !== undefined && v !== null && v !== '') m[k] = v;
+  }
+  const coverUrl = typeof meta.coverUrl === 'string' && /^https?:\/\//.test(meta.coverUrl) ? meta.coverUrl : null;
   const mediaItem = {
     category: 'Coleccionables',
     provider: 'manual',
     external_id: externalId,
     title: meta.title,
-    cover_url: null,
-    metadata: {
-      subtype: meta.subtype || 'otro',
-      manual: true
-    }
+    cover_url: coverUrl,
+    metadata: m
   };
   
   const ins = await admin.from('media_items').insert(mediaItem).select('id, title').single();

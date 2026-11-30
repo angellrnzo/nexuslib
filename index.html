@@ -1381,6 +1381,9 @@
     .detail-row { display: flex; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, var(--bright) 5%, transparent); padding-bottom: 4px; gap: 10px; }
     .detail-label { color: var(--muted); flex-shrink: 0; }
     .detail-val { color: var(--bright); text-align: right; overflow-wrap: anywhere; word-break: break-word; }
+    .ficha-sec { display: flex; flex-direction: column; gap: 6px; }
+    .ficha-sec + .ficha-sec { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--bright) 8%, transparent); }
+    .ficha-sec-title { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); opacity: .85; }
 
     .carousel-container { margin-bottom: 20px; }
     .carousel-viewport { position: relative; }
@@ -2591,6 +2594,48 @@
         <div>
           <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Subtipo</label>
           <div id="cm-subtype-container"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Año</label>
+            <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Colección / Set</label>
+            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" class="modal-input" style="width:100%;">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Nº colección</label>
+            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" class="modal-input" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Rareza</label>
+            <div id="cm-rarity-container"></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Piezas</label>
+            <input type="number" id="cm-pieces" placeholder="Ej: 1876" min="0" class="modal-input" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Barcode / EAN / UPC</label>
+            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" class="modal-input" style="width:100%;">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Editorial / Fabricante</label>
+          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" class="modal-input" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">URL de portada (opcional)</label>
+          <input type="url" id="cm-cover" placeholder="https://…" class="modal-input" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Descripción (opcional)</label>
+          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" class="modal-input" style="width:100%;resize:vertical;"></textarea>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
@@ -4578,7 +4623,7 @@
     var busquedaFiltroActiva = false;
     var hlsInstance = null;
     var MAX_CACHE_AGE = 12 * 60 * 60 * 1000;
-    const CACHE_VERSION = 'v24';
+    const CACHE_VERSION = 'v25';
     var currentStatsProfile = 'ambos';
     var currentStatsCategory = 'todas';
 
@@ -4706,6 +4751,11 @@
         'rv.t0': 'Muy negativas', 'rv.t1': 'Mayormente negativas', 'rv.t2': 'Neutras', 'rv.t3': 'Mayormente positivas', 'rv.t4': 'Muy positivas',
         'trail.show': 'Ver Tráiler', 'trail.hide': 'Ocultar Tráiler', 'ficha.ver': 'Ver ficha', 'ficha.more': 'Más info',
         'ficha.tech': 'Ver ficha técnica completa', 'cap.title': 'Capturas',
+        'md.fuente': 'Fuente', 'md.secficha': 'Datos del ítem', 'md.secattr': 'Atributos',
+        'md.seceje': 'Tu ejemplar', 'md.anio': 'Año', 'md.coleccion': 'Colección / Set',
+        'md.piezas': 'Piezas', 'md.ncolec': 'Nº colección', 'md.raro': 'Rareza',
+        'md.codigo': 'Barcode / EAN', 'md.posesion': 'Posesión', 'md.condicion': 'Condición',
+        'md.valor': 'Valor',
         'fl.todos': 'Todos', 'fl.allf': 'Todas', 'fl.cualquiera': 'Cualquiera', 'fl.ninguno': 'Ninguno',
         'fl.todosigual': 'Todos por igual', 'fl.solo': 'Solo {n}', 'fl.nota': 'Nota de {n}',
         'fl.todasnotas': 'Todas las notas', 'fl.nota5': '5+ (5/10 o superior)', 'fl.nota7': '7+ (7/10 o superior)', 'fl.nota9': '9+ (9/10 o superior)',
@@ -4858,6 +4908,11 @@
         'rv.t0': 'Very Negative', 'rv.t1': 'Mostly Negative', 'rv.t2': 'Mixed', 'rv.t3': 'Mostly Positive', 'rv.t4': 'Very Positive',
         'trail.show': 'Watch Trailer', 'trail.hide': 'Hide Trailer', 'ficha.ver': 'View entry', 'ficha.more': 'More info',
         'ficha.tech': 'View full specs', 'cap.title': 'Screenshots',
+        'md.fuente': 'Source', 'md.secficha': 'Item data', 'md.secattr': 'Attributes',
+        'md.seceje': 'Your copy', 'md.anio': 'Year', 'md.coleccion': 'Collection / Set',
+        'md.piezas': 'Pieces', 'md.ncolec': 'Collector Nº', 'md.raro': 'Rarity',
+        'md.codigo': 'Barcode / EAN', 'md.posesion': 'Ownership', 'md.condicion': 'Condition',
+        'md.valor': 'Value',
         'fl.todos': 'All', 'fl.allf': 'All', 'fl.cualquiera': 'Any', 'fl.ninguno': 'None',
         'fl.todosigual': 'All equally', 'fl.solo': 'Only {n}', 'fl.nota': "{n}'s rating",
         'fl.todasnotas': 'All ratings', 'fl.nota5': '5+ (5/10 or higher)', 'fl.nota7': '7+ (7/10 or higher)', 'fl.nota9': '9+ (9/10 or higher)',
@@ -6219,6 +6274,97 @@
       // resumenes) — el primer click en cualquier tab abre su panel
     }
 
+    // Ficha técnica de Coleccionables: secciones por fuente.
+    // it.meta = metadata jsonb del provider; it.provider = origen;
+    // it.ownership/condicion/valor = tracking propio del usuario.
+    function renderFichaColeccionable(it) {
+      var meta = it.meta || {};
+      var prov = String(it.provider || '');
+      var provNames = {
+        vendortools: 'Vendor Tools', discogs: 'Discogs', scryfall: 'Scryfall',
+        rebrickable: 'Rebrickable', comicvine: 'Comic Vine', pokemontcg: 'Pokémon TCG',
+        boardgamegeek: 'BoardGameGeek', manual: 'Manual'
+      };
+      var fuente = provNames[prov] || (prov || 'Manual');
+
+      var COMMON = { subtype: 1, year: 1, theme: 1, pieces: 1, collectorNumber: 1, rarity: 1, publisher: 1, barcode: 1, description: 1 };
+      var SKIP = { catalog_lang: 1, i18n: 1, manual: 1, attributes: 1, expansion: 1, tracklist: 1, identifiers: 1 };
+      var ATTR_SKIP = { id: 1, name: 1, 'source url': 1, language: 1, languageCode: 1, setCode: 1, expansionSortOrder: 1, scrydexId: 1, printedNumber: 1, variant: 1, nationalPokedexNumbers: 1 };
+
+      function label(k) {
+        return String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function(c) { return c.toUpperCase(); });
+      }
+      function fmtVal(v) {
+        if (v == null || v === '') return '';
+        if (Array.isArray(v)) return v.map(function(x) { return (x && typeof x === 'object') ? JSON.stringify(x) : String(x); }).join(', ');
+        if (typeof v === 'object') return Object.keys(v).map(function(a) { return label(a) + ': ' + fmtVal(v[a]); }).join(' · ');
+        return String(v);
+      }
+      function row(l, v) {
+        var s = fmtVal(v);
+        return s ? '<div class="detail-row"><span class="detail-label">' + escaparHTML(l) + ':</span><span class="detail-val">' + escaparHTML(s) + '</span></div>' : '';
+      }
+      function section(title, inner) {
+        return inner ? '<div class="ficha-sec"><div class="ficha-sec-title">' + escaparHTML(title) + '</div>' + inner + '</div>' : '';
+      }
+
+      var out = '';
+      // Fuente
+      out += section(t('md.fuente'), row('Proveedor', fuente) + (it.id ? row(t('md.id'), it.id) : ''));
+
+      // Datos comunes del ítem
+      var ficha = '';
+      ficha += row(t('md.tipo'), meta.subtype);
+      ficha += row(t('md.anio'), meta.year);
+      ficha += row(t('md.coleccion'), meta.theme);
+      ficha += row(t('md.piezas'), meta.pieces);
+      ficha += row(t('md.ncolec'), meta.collectorNumber);
+      ficha += row(t('md.raro'), meta.rarity);
+      ficha += row(t('md.editorial'), meta.publisher);
+      ficha += row(t('md.codigo'), meta.barcode);
+      out += section(t('md.secficha'), ficha);
+
+      // Atributos específicos del provider
+      var attrRows = '';
+      var attrs = (meta.attributes && typeof meta.attributes === 'object') ? meta.attributes : null;
+      if (attrs) {
+        Object.keys(attrs).forEach(function(k) {
+          if (!ATTR_SKIP[k]) attrRows += row(label(k), attrs[k]);
+        });
+      }
+      var exp = meta.expansion;
+      if (exp && typeof exp === 'object') {
+        attrRows += row(t('md.coleccion'), exp.name);
+        if (exp.code) attrRows += row('Código set', exp.code);
+        if (exp.releaseDate) attrRows += row(t('md.lanz'), exp.releaseDate);
+      }
+      if (meta.identifiers && meta.identifiers.length) {
+        var ids = meta.identifiers.map(function(i) { return i.value; }).filter(Boolean).join(', ');
+        if (ids) attrRows += row(t('md.codigo'), ids);
+      }
+      if (meta.tracklist && meta.tracklist.length) {
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">Tracklist:</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+      }
+      out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
+
+      // Resto de claves meta no técnicas
+      var rest = '';
+      Object.keys(meta).forEach(function(k) {
+        if (COMMON[k] || SKIP[k] || k === 'provider') return;
+        rest += row(label(k), meta[k]);
+      });
+      out += section('Datos', rest);
+
+      // Tu ejemplar (tracking propio)
+      var ej = '';
+      if (it.ownership) ej += row(t('md.posesion'), it.ownership);
+      if (it.condicion) ej += row(t('md.condicion'), it.condicion);
+      if (it.valor) ej += row(t('md.valor'), it.valor);
+      out += section(t('md.seceje'), ej);
+
+      return out;
+    }
+
     function abrirModal(id) {
       var lista = itemsByCategory[currentCategory] || [];
       var indexEnFiltrados = filteredItems.findIndex(x => String(x.id) === String(id));
@@ -6242,6 +6388,16 @@
 
       var mImg = document.getElementById('m-img');
       mImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
+      // coleccionables: marco dinamico segun la proporcion real de la imagen
+      // (cartas verticales, vinilos square, cajas horizontales) — clamp 1:2 a 2:1
+      mImg.onload = (currentCategory === 'Coleccionables') ? function() {
+        var nw = this.naturalWidth, nh = this.naturalHeight;
+        if (nw > 0 && nh > 0) {
+          var ar = Math.min(Math.max(nw / nh, 0.5), 2);
+          this.style.aspectRatio = ar.toFixed(3);
+        }
+      } : null;
+      mImg.style.aspectRatio = '';
       var _olss = nexusCoverSrcset(it.portada);
       mImg.srcset = _olss;
       mImg.sizes = _olss ? '(max-width:600px) 80vw, 340px' : '';
@@ -6390,10 +6546,14 @@
       }
       else if (currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
 
-      document.getElementById('m-details-list').innerHTML = rows
-        .filter(r => r[1] && r[1] !== 'N/A')
-        .map(r => `<div class="detail-row"><span class="detail-label">${r[0]}:</span><span class="detail-val">${escaparHTML(r[1])}</span></div>`)
-        .join('');
+      if (currentCategory === 'Coleccionables') {
+        document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
+      } else {
+        document.getElementById('m-details-list').innerHTML = rows
+          .filter(r => r[1] && r[1] !== 'N/A')
+          .map(r => `<div class="detail-row"><span class="detail-label">${r[0]}:</span><span class="detail-val">${escaparHTML(r[1])}</span></div>`)
+          .join('');
+      }
 
       var carWrap = document.getElementById('m-screenshots-container');
       var car = document.getElementById('m-screenshots');
@@ -8287,6 +8447,18 @@
       { v: 'quiero', text: 'Quiero' },
       { v: 'vendido', text: 'Vendido' }
     ];
+    var _cmRarityOpts = [
+      { v: '', text: '—' },
+      { v: 'common', text: 'Común' },
+      { v: 'uncommon', text: 'Poco común' },
+      { v: 'rare', text: 'Rara' },
+      { v: 'ultra_rare', text: 'Ultra-rara' },
+      { v: 'chase', text: 'Chase / Exclusiva' },
+      { v: 'holo', text: 'Holo / Foil' },
+      { v: 'first_edition', text: '1ª edición' },
+      { v: 'serialized', text: 'Serializado' },
+      { v: 'variant', text: 'Variante' }
+    ];
     var _cmConditionOpts = [
       { v: '', text: '—' },
       { v: 'new_sealed', text: 'Nuevo sellado' },
@@ -8301,9 +8473,9 @@
       m.style.display = 'flex';
       m.style.opacity = '1';
       // Reset form
-      document.getElementById('cm-title').value = '';
-      document.getElementById('cm-value').value = '';
-      document.getElementById('cm-notes').value = '';
+      ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.value = '';
+      });
       document.getElementById('cm-save-btn').disabled = false;
       document.getElementById('cm-save-btn').textContent = 'Guardar';
       
@@ -8311,10 +8483,12 @@
       document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts, 'lego');
       document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts, 'tengo');
       document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts, '');
+      document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts, '');
       
       initCustomSelect('cm-subtype-dropdown');
       initCustomSelect('cm-ownership-dropdown');
       initCustomSelect('cm-condition-dropdown');
+      initCustomSelect('cm-rarity-dropdown');
       
       setTimeout(function() { document.getElementById('cm-title').focus(); }, 100);
     };
@@ -8341,14 +8515,26 @@
         var subtype = document.getElementById('cm-subtype').value;
         var ownership = document.getElementById('cm-ownership').value;
         var condition = document.getElementById('cm-condition').value;
+        var rarity = document.getElementById('cm-rarity').value;
         var value = parseFloat(document.getElementById('cm-value').value) || null;
         var notes = document.getElementById('cm-notes').value.trim() || null;
+        var _gv = function(id) { var v = document.getElementById(id).value.trim(); return v || null; };
+        var _gn = function(id) { var v = parseFloat(document.getElementById(id).value); return isFinite(v) && v > 0 ? v : null; };
         
         var payload = {
           category: 'Coleccionables',
           idOrUrlOrName: 'manual-full:' + JSON.stringify({
             title: title,
             subtype: subtype,
+            year: _gn('cm-year'),
+            theme: _gv('cm-theme'),
+            collectorNumber: _gv('cm-num'),
+            rarity: rarity || null,
+            pieces: _gn('cm-pieces'),
+            barcode: _gv('cm-barcode'),
+            publisher: _gv('cm-publisher'),
+            coverUrl: _gv('cm-cover'),
+            description: _gv('cm-desc'),
             ownership_status: ownership,
             condition: condition || null,
             value: value,

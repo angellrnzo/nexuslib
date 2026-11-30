@@ -1,12 +1,15 @@
 import { obtenerMetadataDetallada, obtenerMetadataParIdiomas, flatMetaToRow, Category } from '../_shared/providers.ts';
 import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 
-const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'];
+const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 
 // external_id viene en formato de ALMACENAMIENTO (sin prefijo OL/al-, con movie-/tv-).
 // Volvemos al formato que espera cada fetcher de providers.ts.
+// Coleccionables conserva el prefijo provider- (discogs-123, vendortools-juego:exp:card)
+// porque obtenerMetadataColeccionable lo usa para rutear al fetcher correcto.
 function toApiId(category: Category, storedId: string): string {
   const id = String(storedId || '').trim();
+  if (category === 'Coleccionables') return id;
   if (category === 'Libros' && !/^isbn:/i.test(id) && !/^OL/i.test(id)) return 'OL' + id;
   if (category === 'Mangas' && !/^(al-|mal-)/i.test(id)) return 'al-' + id;
   return id;
@@ -38,7 +41,10 @@ Deno.serve(async (req: Request) => {
 
     const apiId = toApiId(category, item.external_id);
     const lang = body.lang === 'en' ? 'en' : 'es';
-    const pair = await obtenerMetadataParIdiomas(category, apiId);
+    // par de idiomas solo aplica a Juegos/Peliculas (i18n nativo); coleccionables
+    // haría 2 fetches idénticos (los fetchers ignoran lang)
+    const bilingual = category === 'Juegos' || category === 'Peliculas_Series';
+    const pair = bilingual ? await obtenerMetadataParIdiomas(category, apiId) : null;
     const meta = pair ? (pair[lang] || pair.es || pair.en) : await obtenerMetadataDetallada(category, apiId, lang);
     if (!meta) return json({ success: false, msg: 'No se pudo obtener metadata desde la API externa.' });
 

@@ -1336,7 +1336,19 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       portada: c.image_uris?.normal || null,
       subtype: 'tcg',
       year: c.released_at ? Number(String(c.released_at).slice(0, 4)) : undefined,
-      theme: c.set_name || c.set
+      theme: c.set_name || c.set,
+      descripcion: c.oracle_text || c.flavor_text || undefined,
+      metadata: {
+        rarity: c.rarity,
+        colors: c.colors,
+        colorIdentity: c.color_identity,
+        collectorNumber: c.collector_number,
+        finishes: c.finishes,
+        lang: c.lang,
+        setCode: c.set,
+        scryfallUri: c.uri,
+        prices: c.prices
+      }
     };
   }
 
@@ -1352,7 +1364,17 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       portada: d.images?.large || d.images?.small || null,
       subtype: 'tcg',
       year: d.set?.releaseDate ? Number(String(d.set.releaseDate).slice(0, 4)) : undefined,
-      theme: d.set?.name || d.setSeries
+      theme: d.set?.name || d.setSeries,
+      descripcion: d.flavorText || undefined,
+      metadata: {
+        rarity: d.rarity,
+        hp: d.hp,
+        types: d.types,
+        supertype: d.supertype,
+        subtypes: d.subtypes,
+        number: d.number,
+        setCode: d.set?.id
+      }
     };
   }
 
@@ -1407,7 +1429,19 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       portada: r.cover_image || r.images?.[0]?.uri || null,
       subtype: 'vinilo',
       year: r.year ? Number(r.year) : undefined,
-      theme: (r.genres || [])[0] || (r.styles || [])[0] || undefined
+      theme: (r.genres || [])[0] || (r.styles || [])[0] || undefined,
+      descripcion: r.notes || undefined,
+      metadata: {
+        genres: (r.genres || []).map((g: any) => (typeof g === 'string' ? g : g?.name)).filter(Boolean),
+        styles: (r.styles || []).map((s: any) => (typeof s === 'string' ? s : s?.name)).filter(Boolean),
+        labels: (r.labels || []).map((l: any) => l?.name).filter(Boolean),
+        identifiers: (r.identifiers || []).map((i: any) => ({ type: i.type, value: i.value })),
+        masterId: r.master_id,
+        tracklist: (r.tracklist || []).slice(0, 40).map((tr: any) => {
+          const artists = (tr.extraartists || tr.artists || []).map((a: any) => a.name).filter(Boolean).join(', ');
+          return `${tr.position}. ${tr.title}${artists ? ' — ' + artists : ''}${tr.duration ? ' (' + tr.duration + ')' : ''}`;
+        })
+      }
     };
   }
   
@@ -1451,6 +1485,7 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       subtype: subtypeMap[game] || 'figura',
       year: r.expansion?.releaseDate ? Number(String(r.expansion.releaseDate).slice(0, 4)) : undefined,
       theme: r.expansion?.name,
+      descripcion: r.attributes?.flavor_text || undefined,
       metadata: {
         game,
         slug: r.slug,
