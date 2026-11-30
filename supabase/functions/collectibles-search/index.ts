@@ -126,6 +126,18 @@ async function buscarComicVine(query: string): Promise<any[]> {
   }));
 }
 
+// Deezer — portada de album sin auth (el search de Discogs no devuelve images)
+async function deezerCover(query: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.deezer.com/search/album?q=${encodeURIComponent(query)}`, {
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.data?.[0]?.cover_xl || data.data?.[0]?.cover_big || null;
+  } catch { return null; }
+}
+
 // Discogs — vinilos, memorabilia musical (OAuth 1.0a PLAINTEXT)
 async function buscarDiscogs(query: string): Promise<any[]> {
   if (!DISCOGS_KEY || !DISCOGS_SECRET) return [];
@@ -149,7 +161,7 @@ async function buscarDiscogs(query: string): Promise<any[]> {
   });
   if (!res.ok) return [];
   const data = await res.json();
-  return (data.results || []).map((r: any) => ({
+  const items = (data.results || []).map((r: any) => ({
     provider: 'discogs',
     external_id: String(r.id),
     title: r.title,
@@ -159,6 +171,13 @@ async function buscarDiscogs(query: string): Promise<any[]> {
     pieces: undefined,
     theme: (r.format || [])[0] || undefined
   }));
+  // Discogs search no devuelve portadas: enriquecer top 8 via Deezer
+  // ('Artista - Album' -> 'Artista Album'). Si falla queda sin cover.
+  await Promise.all(items.slice(0, 8).map(async (it: any) => {
+    const q = String(it.title || '').replace(/\s+-\s+/g, ' ');
+    it.cover_url = await deezerCover(q);
+  }));
+  return items;
 }
 
 // Vendor Tools — Funko Pop, Pokémon TCG, LEGO, Comics (key + secret)
