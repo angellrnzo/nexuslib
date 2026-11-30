@@ -201,6 +201,7 @@ git rev-parse main beta origin/main origin/beta
 - Modal: aspect-ratio dinámico según proporción real de imagen (clamp 1:2–2:1)
 - Búsqueda Discogs: top-8 resultados enriquecidos con portadas Deezer (`cover_xl`, sin API key)
 - Alta manual ampliada: año, colección/set, nº colección, rareza, piezas, barcode/EAN, editorial, portada URL, descripción → todo cae en `media_items.metadata` (sin cambio de schema)
+- Descripciones por fuente (`8dd78ef`): Discogs `notes` ya no va entero a `description` — limpia+trunca ~700 chars al modal y el texto íntegro queda en `metadata.notes` → sección "Notas" de la ficha; Scryfall cubre `card_faces` (double-faced); `flavor_text` VT deduplicado de Atributos. Items viejos se arreglan con "Reparar"
 
 **Providers de coleccionables — verificados en vivo (standby):**
 - Vendor Tools ✓ — funko-pop, pokemon, lego, comic-books. external_id `game:expSlug:cardSlug` (VT no tiene GET /cards/{id}: detalle es `/expansions/{exp}/cards/{card}`). Search `?name=`; metadata rica (HP, ataques, rarity, barcode…) persistida vía merge de `meta.metadata` en `flatMetaToRow`
