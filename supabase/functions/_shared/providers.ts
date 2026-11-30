@@ -1415,11 +1415,18 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
     const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
     if (!VT_KEY || !VT_SECRET) return null;
-    // extId formato: 'game:slug' (ej. 'funko-pop:spider-man-35', 'pokemon:charizard-4')
-    const sep = extId.indexOf(':');
-    const game = sep === -1 ? 'funko-pop' : extId.slice(0, sep);
-    const slug = sep === -1 ? extId : extId.slice(sep + 1);
-    const res = await fetch(`https://api.vendortools.net/v1/${encodeURIComponent(game)}/cards/${encodeURIComponent(slug)}`, {
+    // extId formato: 'game:expansionSlug:cardSlug' (ej. 'funko-pop:funko-pop-art-series:spider-man-35').
+    // Vendor Tools no tiene GET /cards/{id}: el detalle es /{game}/expansions/{exp}/cards/{card}
+    const p1 = extId.indexOf(':');
+    const game = p1 === -1 ? 'funko-pop' : extId.slice(0, p1);
+    const rest = p1 === -1 ? '' : extId.slice(p1 + 1);
+    const p2 = rest.indexOf(':');
+    const expSlug = p2 === -1 ? '' : rest.slice(0, p2);
+    const cardSlug = p2 === -1 ? rest : rest.slice(p2 + 1);
+    const path = expSlug && expSlug !== '_'
+      ? `/${encodeURIComponent(game)}/expansions/${encodeURIComponent(expSlug)}/cards/${encodeURIComponent(cardSlug)}`
+      : `/${encodeURIComponent(game)}/cards?name=${encodeURIComponent(cardSlug.replace(/-/g, ' '))}`;
+    const res = await fetch(`https://api.vendortools.net/v1${path}`, {
       headers: {
         'X-Vendor-Tools-Key': VT_KEY,
         'X-Vendor-Tools-Secret': VT_SECRET,
@@ -1427,8 +1434,9 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       }
     });
     if (!res.ok) return null;
-    const r: any = (await res.json())?.data;
-    if (!r) return null;
+    const body: any = await res.json();
+    const r: any = body?.data?.items?.[0] || body?.data;
+    if (!r || !r.name) return null;
     const subtypeMap: Record<string, string> = {
       'funko-pop': 'funko', 'pokemon': 'tcg', 'lego': 'lego', 'comic-books': 'figura'
     };

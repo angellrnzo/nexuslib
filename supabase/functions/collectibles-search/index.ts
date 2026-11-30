@@ -173,7 +173,9 @@ async function buscarVendorTools(game: string, query: string, subtype: string): 
   const data = await res.json();
   return (data.data?.items || []).slice(0, 20).map((c: any) => ({
     provider: 'vendortools',
-    external_id: `${game}:${c.slug || c.id}`,
+    // external_id: 'game:expansionSlug:cardSlug' — el detalle VT exige
+    // /{game}/expansions/{exp}/cards/{card}; sin expansion slug se usa el id
+    external_id: `${game}:${c.expansion?.slug || c.expansionId || '_'}:${c.slug || c.id}`,
     title: c.name,
     cover_url: c.imageUrl || null,
     subtype,
