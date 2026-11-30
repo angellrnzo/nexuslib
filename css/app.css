@@ -1584,6 +1584,7 @@
       transition: transform var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
     .star:hover { transform: scale(1.12); }
+    .star:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); border-radius: 4px; }
     .star.active { color: var(--gold); text-shadow: 0 0 10px color-mix(in srgb, var(--gold) 35%, transparent); }
     .star.hv:not(.active) { color: color-mix(in srgb, var(--gold) 55%, var(--text)); }
     .stars-value {

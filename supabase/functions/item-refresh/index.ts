@@ -1,5 +1,5 @@
 import { obtenerMetadataDetallada, obtenerMetadataParIdiomas, flatMetaToRow, Category } from '../_shared/providers.ts';
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 
@@ -77,6 +77,6 @@ Deno.serve(async (req: Request) => {
       data: merged || { id: item.external_id, titulo: update.title },
     });
   } catch (e) {
-    return json({ success: false, msg: (e as Error).message || 'Error al reparar elemento.' }, 500);
+    return json({ success: false, msg: errMsg(e, 'Error al reparar elemento.') }, 500);
   }
 });

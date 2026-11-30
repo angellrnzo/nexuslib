@@ -1569,6 +1569,11 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    // JSON.stringify no escapa apóstrofes: dentro de data-args='...' un '
+    // cerraria el atributo y romperia/injectaria HTML. &#39; decodifica a '
+    // en el atributo -> JSON.parse recibe el valor original intacto.
+    function nexusJQ(v) { return JSON.stringify(v).replace(/'/g, '&#39;'); }
+
     const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><rect x='8' y='8' width='284' height='434' fill='none' stroke='%23333a45' stroke-width='2'/><path d='M150 190l40 78-40 78-40-78z' fill='none' stroke='%23556' stroke-width='3' stroke-linejoin='round'/></svg>";
 
     // fallback de imagenes sin onerror inline: capture porque 'error' no burbujea
@@ -1797,7 +1802,7 @@
             return;
           }
           dd.innerHTML = resultados.map(r => `
-            <div class="search-result-item" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${JSON.stringify(String(r.id))}]'>
+            <div class="search-result-item" data-id="${escaparHTML(r.id)}" data-act="ejecutarAgregarDirecto" data-args='[${nexusJQ(String(r.id))}]'>
               <img src="${escaparHTML(r.portada)}" srcset="${nexusCoverSrcset(r.portada)}" sizes="(max-width:600px) 80vw, 340px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(r.titulo)}">
               <div class="search-result-info">
                 <div class="search-result-title">${escaparHTML(r.titulo)}</div>
@@ -1954,13 +1959,17 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      document.querySelectorAll('#tracking-personas .player-accordion').forEach(function(a) {
-        a.classList.remove('active');
-      });
+      var accs = document.querySelectorAll('#tracking-personas .player-accordion');
+      var activoIdx = -1;
+      accs.forEach(function(a, i) { if (a.classList.contains('active')) activoIdx = i; });
+      accs.forEach(function(a) { a.classList.remove('active'); });
       if (!cerrar) {
         var acc = document.getElementById('acc-' + k);
-        if (acc) acc.classList.add('active');
+        if (acc) { acc.classList.add('active'); activoIdx = Array.prototype.indexOf.call(accs, acc); }
       }
+      // slide del track: indice explicito — el mapa :has() de CSS solo cubre 4
+      var panels = document.querySelector('#tracking-personas .tracking-panels');
+      if (panels) panels.style.setProperty('--active-index', Math.max(0, activoIdx));
     }
 
     // Layout de personas segun viewport: en movil (<=768px) cada panel se
@@ -2726,6 +2735,13 @@
       guardarTracking(persona, v);
     }
 
+    // teclado en estrellas: Enter/Espacio sobre .star[role=button]
+    function nexusStarKey(containerId, persona, idx, e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      nexusStarPick(containerId, persona, idx);
+    }
+
     function limpiarEstrellasRating(containerId, persona) {
       renderEstrellas(containerId, 0, persona);
       guardarTracking(persona, 0);
@@ -2744,6 +2760,10 @@
         s.innerHTML = '&#9733;';
         s.dataset.act = 'nexusStarPick';
         s.dataset.args = JSON.stringify([containerId, persona, i]);
+        s.setAttribute('role', 'button');
+        s.tabIndex = 0;
+        s.setAttribute('aria-label', i + '/10');
+        s.dataset.keydown = 'nexusStarKey';
         c.appendChild(s);
       }
       if (valor > 0) {
@@ -3316,7 +3336,7 @@
       }
 
       gridEl.innerHTML = matches.map(it => `
-        <div class="match-card" data-act="seleccionarMatchItem" data-args='[${JSON.stringify(cat)},${JSON.stringify(it.id)}]'>
+        <div class="match-card" data-act="seleccionarMatchItem" data-args='[${nexusJQ(cat)},${nexusJQ(it.id)}]'>
           <img src="${escaparHTML(it.portada)}" srcset="${nexusCoverSrcset(it.portada)}" sizes="(max-width:600px) 50vw, 300px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escaparHTML(it.titulo)}">
           <div class="match-card-body">
             <div class="match-card-title">${escaparHTML(it.titulo)}</div>
@@ -3346,7 +3366,7 @@
                 <div class="papelera-item-title">${escaparHTML(it.titulo)}</div>
                 <div style="font-size:11px;color:var(--muted);">${escaparHTML(it.categoria)}</div>
               </div>
-              <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" data-act="restaurarDesdePapelera" data-args='[${JSON.stringify(it.categoria)},${JSON.stringify(it.id)}]'>${t('pb.restore')}</button>
+              <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" data-act="restaurarDesdePapelera" data-args='[${nexusJQ(it.categoria)},${nexusJQ(it.id)}]'>${t('pb.restore')}</button>
             </div>
           `).join('');
         })
@@ -3512,13 +3532,13 @@
       items.forEach(function(x) { catsPresent[x.cat] = true; });
 
       // chips: Todas + categorías con estrenos + Sets TCG
-      var chips = '<button class="cal-chip' + (_calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
+      var chips = '<button class="cal-chip' + (_calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
       CAL_CATS.forEach(function(c) {
         if (!catsPresent[c]) return;
-        chips += '<button class="cal-chip' + (_calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify([c]) + "'>" +
+        chips += '<button class="cal-chip' + (_calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ([c]) + "'>" +
           svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[c].label) + '</button>';
       });
-      chips += '<button class="cal-chip' + (_calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify(['sets']) + "'>" +
+      chips += '<button class="cal-chip' + (_calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['sets']) + "'>" +
         svgIcon('i-calendar', 'ico-sm') + ' ' + escaparHTML(t('cal.sets')) + '</button>';
 
       var listHtml = '';
@@ -3590,7 +3610,7 @@
           var img = x.portada
             ? '<img class="cal-thumb" src="' + escaparHTML(x.portada) + '" alt="" loading="lazy">'
             : '<div class="cal-thumb-ph">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + '</div>';
-          h += '<div class="cal-row" role="button" tabindex="0" data-act="abrirItemCalendario" data-args=\'' + JSON.stringify([x.cat, String(x.id)]) + '\'>' + img +
+          h += '<div class="cal-row" role="button" tabindex="0" data-act="abrirItemCalendario" data-args=\'' + nexusJQ([x.cat, String(x.id)]) + '\'>' + img +
             '<div class="cal-info"><div class="cal-title">' + escaparHTML(x.titulo) + '</div>' +
             '<div class="cal-date">' + escaparHTML(_calDayLabel(x.d)) + '</div></div>' +
             (x.wish ? '<span class="cal-wish" title="' + escaparHTML(t('cal.wish')) + '">' + svgIcon('i-heart-fill', 'ico-sm') + '</span>' : '') +

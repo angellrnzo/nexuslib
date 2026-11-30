@@ -1,5 +1,5 @@
 import { buscarCatalogoExterno, Category } from '../_shared/providers.ts';
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
@@ -21,6 +21,6 @@ Deno.serve(async (req: Request) => {
     const results = await buscarCatalogoExterno(category, query, lang);
     return json(results);
   } catch (e) {
-    return json({ error: (e as Error).message || 'error en búsqueda' }, 500);
+    return json({ error: errMsg(e, 'error en búsqueda') }, 500);
   }
 });

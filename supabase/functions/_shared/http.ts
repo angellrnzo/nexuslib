@@ -21,6 +21,14 @@ export function options(): Response {
   return new Response('ok', { headers: CORS });
 }
 
+// Error seguro para el cliente: el detalle queda en logs de la función,
+// nunca viaja en la respuesta (no filtrar internals de providers/DB).
+export function errMsg(e: unknown, fallback: string): string {
+  const detail = e instanceof Error ? e.message : String(e);
+  console.error('[edge]', detail);
+  return fallback;
+}
+
 // Rate limit en memoria por instancia (ventana deslizante).
 // Limitación conocida: cada instancia fría reinicia el contador — es
 // protección anti-ráfaga, no cuota exacta. Suficiente para la escala actual.

@@ -1,4 +1,4 @@
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 // steam-reviews — scrape del resumen de reseñas de la store page.
 // El endpoint appreviews JSON está muerto; la data vive en los
@@ -87,6 +87,6 @@ Deno.serve(async (req: Request) => {
       tier_idx: tierIdx,
     });
   } catch (e) {
-    return json({ error: (e as Error).message || 'error consultando steam' }, 500);
+    return json({ error: errMsg(e, 'error consultando steam') }, 500);
   }
 });

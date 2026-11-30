@@ -2,7 +2,7 @@ import {
   buscarCatalogoExterno, extraerIdDirecto, obtenerMetadataDetallada,
   obtenerMetadataParIdiomas, flatMetaToRow, Category, Lang,
 } from '../_shared/providers.ts';
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 const CATEGORIES: Category[] = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
 const COLLECTIBLE_PROVIDERS = new Set([
@@ -409,6 +409,6 @@ Deno.serve(async (req: Request) => {
 
     return json({ success: false, msg: 'No se encontraron coincidencias.' });
   } catch (e) {
-    return json({ success: false, msg: (e as Error).message || 'Error al añadir elemento.' }, 500);
+    return json({ success: false, msg: errMsg(e, 'Error al añadir elemento.') }, 500);
   }
 });

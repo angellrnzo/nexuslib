@@ -1,4 +1,4 @@
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 // Coleccionables: Rebrickable (lego) + BoardGameGeek (juegos de mesa)
 // Requiere secrets: REBRICKABLE_API_KEY, BGG_TOKEN (Bearer de app
@@ -279,6 +279,6 @@ Deno.serve(async (req: Request) => {
 
     return json({ results });
   } catch (e) {
-    return json({ error: (e as Error).message || 'error en búsqueda' }, 500);
+    return json({ error: errMsg(e, 'error en búsqueda') }, 500);
   }
 });

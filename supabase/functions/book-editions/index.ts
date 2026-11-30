@@ -1,4 +1,4 @@
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 // book-editions — lista de ediciones de una obra de OpenLibrary.
 // POST { id } donde id = external_id almacenado en media_items para Libros
@@ -114,6 +114,6 @@ Deno.serve(async (req: Request) => {
 
     return json({ work: workKey, editions });
   } catch (e) {
-    return json({ error: (e as Error).message || 'error consultando OpenLibrary' }, 500);
+    return json({ error: errMsg(e, 'error consultando OpenLibrary') }, 500);
   }
 });

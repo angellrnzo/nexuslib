@@ -1,4 +1,4 @@
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 // Recibe errores JS del cliente (window.onerror / unhandledrejection)
 // y los persiste en client_errors para monitoreo en prod.
@@ -27,6 +27,6 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ error: error.message }, 500);
     return json({ ok: true });
   } catch (e) {
-    return json({ error: (e as Error).message || 'error' }, 500);
+    return json({ error: errMsg(e, 'error') }, 500);
   }
 });

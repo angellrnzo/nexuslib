@@ -1,4 +1,4 @@
-import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
+import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.ts';
 
 // steam-updates — proxy del RSS de noticias de Steam por appid.
 // Devuelve los últimos items (parches, hotfixes, updates) para el
@@ -65,6 +65,6 @@ Deno.serve(async (req: Request) => {
 
     return json({ appid, count: items.length, items });
   } catch (e) {
-    return json({ error: (e as Error).message || 'error fetching steam news' }, 500);
+    return json({ error: errMsg(e, 'error fetching steam news') }, 500);
   }
 });
