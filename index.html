@@ -1821,6 +1821,19 @@
     .cal-badge-pokemon { background: color-mix(in srgb, #ffcb05 14%, transparent); color: #e8b400; border: 1px solid color-mix(in srgb, #ffcb05 30%, transparent); }
     .cal-link { color: var(--muted); flex-shrink: 0; }
     .cal-link:hover { color: var(--accent); }
+    .cal-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .cal-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      font-size: 11px; font-weight: 700; border-radius: 20px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+    }
+    .cal-chip .ico { width: 13px; height: 13px; }
+    .cal-chip:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--bright); }
+    .cal-chip.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .cal-wish { color: var(--wish-text); flex-shrink: 0; display: flex; }
+    .cal-cat { font-size: 10px; font-weight: 700; color: var(--muted); flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .cal-cat .ico { width: 12px; height: 12px; }
     /* backup panel (perfil) */
     .bk-info { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
     .bk-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
@@ -2192,7 +2205,7 @@
               <a class="menu-item" href="privacy.html" target="_blank" rel="noopener noreferrer">
                 <svg class="ico ico-sm"><use href="#i-note"/></svg> <span data-i18n="menu.privacy">Privacidad</span>
               </a>
-              <a class="menu-item" href="https://discord.gg/dSTgqDnu" target="_blank" rel="noopener noreferrer">
+              <a class="menu-item" href="https://discord.gg/UKPUUABgZP" target="_blank" rel="noopener noreferrer">
                 <svg class="ico ico-sm" style="color:#5865f2;"><use href="#i-chat"/></svg> <span data-i18n="menu.discord">Discord</span>
               </a>
             </div>
@@ -4700,6 +4713,8 @@
         'menu.match': 'Match de Pareja', 'menu.random': 'Elección aleatoria', 'menu.sync': 'Sincronizar',
         'menu.papelera': 'Papelera', 'menu.vinculos': 'Vínculos', 'menu.perfil': 'Mi perfil',
         'menu.lanzamientos': 'Próximos lanzamientos', 'modal.lanzamientos': 'Próximos lanzamientos',
+        'cal.all': 'Todas', 'cal.sets': 'Sets TCG', 'cal.itemsempty': 'No tienes estrenos próximos.',
+        'cal.wish': 'En lista de deseados',
         'cal.empty': 'No hay lanzamientos próximos.', 'cal.emptydesc': 'Los próximos sets de Magic y Pokémon aparecerán aquí.',
         'cal.err': 'No se pudieron cargar los lanzamientos', 'cal.ver': 'Ver en la fuente',
         'bk.title': 'Copia de seguridad', 'bk.desc': 'Descarga tu biblioteca o restáurala desde un archivo .json.',
@@ -4899,6 +4914,8 @@
         'menu.match': "Couple's Match", 'menu.random': 'Random pick', 'menu.sync': 'Sync',
         'menu.papelera': 'Trash', 'menu.vinculos': 'Links', 'menu.perfil': 'My profile',
         'menu.lanzamientos': 'Upcoming releases', 'modal.lanzamientos': 'Upcoming releases',
+        'cal.all': 'All', 'cal.sets': 'TCG sets', 'cal.itemsempty': 'No upcoming releases in your library.',
+        'cal.wish': 'In wishlist',
         'cal.empty': 'No upcoming releases.', 'cal.emptydesc': 'Upcoming Magic and Pokémon sets will appear here.',
         'cal.err': 'Could not load releases', 'cal.ver': 'View source',
         'bk.title': 'Backup', 'bk.desc': 'Download your library or restore it from a .json file.',
@@ -7731,7 +7748,46 @@
       setTimeout(() => m.style.display = 'none', 220);
     }
 
-    // ---- CALENDARIO DE LANZAMIENTOS (sets TCG: Magic + Pokémon) ----
+    // ---- CALENDARIO DE LANZAMIENTOS ----
+    // Dos fuentes: (a) items propios con fecha de estreno futura
+    // (metadata.release_date -> it.fecha, todas las categorías) y
+    // (b) sets TCG anunciados (Magic/Pokémon vía releases-calendar).
+    var CAL_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+    var _calFilter = 'todas';
+    var _calSets = null;   // null = sin cargar
+    var _calSetsErr = false;
+
+    function _calParseFecha(f) {
+      var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!m) return null;
+      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function _calUpcomingItems() {
+      var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      var out = [];
+      CAL_CATS.forEach(function(cat) {
+        (itemsByCategory[cat] || []).forEach(function(it) {
+          var d = _calParseFecha(it.fecha);
+          if (!d || d < hoy) return;
+          var wish = Object.keys(it).some(function(k) { return k.indexOf('deseado') === 0 && it[k]; });
+          out.push({
+            cat: cat, id: it.id, titulo: it.titulo || '', portada: it.portada || '',
+            d: d, wish: wish
+          });
+        });
+      });
+      out.sort(function(a, b) { return a.d - b.d; });
+      return out;
+    }
+
+    function abrirItemCalendario(cat, id) {
+      cerrarCalendario();
+      if (currentCategory !== cat) cambiarCategoria(cat);
+      setTimeout(function() { abrirModal(id); }, 400);
+    }
+
     function abrirCalendarioLanzamientos() {
       var m = document.getElementById('modal-calendario');
       var body = document.getElementById('calendario-body');
@@ -7739,13 +7795,25 @@
       m.style.display = 'flex';
       requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
       history.pushState(null, '', window.location.href);
-      nexusSb().then(function(sb) {
-        return sb.functions.invoke('releases-calendar', { body: { lang: NEXUS_LANG } });
-      }).then(function(r) {
-        if (r.error) throw new Error(r.error.message);
-        renderCalendario((r.data && r.data.releases) || []);
-      }).catch(function(err) {
-        body.innerHTML = nexusStateBox('err', 'i-x', t('cal.err'), err && err.message ? err.message : '');
+
+      // asegurar que todas las categorías estén cargadas (cache o red)
+      var missing = CAL_CATS.filter(function(c) { return !itemsByCategory[c]; });
+      if (!missing.length) { renderCalendarioView(); return; }
+      var pending = missing.length, finished = false;
+      var to = setTimeout(finish, 12000);
+      function finish() {
+        if (finished) return;
+        finished = true; clearTimeout(to);
+        renderCalendarioView();
+      }
+      missing.forEach(function(c) {
+        var poll = setInterval(function() {
+          if (itemsByCategory[c]) {
+            clearInterval(poll);
+            if (--pending <= 0) finish();
+          }
+        }, 250);
+        try { cargarCategoria(c); } catch (e) { if (--pending <= 0) finish(); }
       });
     }
 
@@ -7755,13 +7823,108 @@
       setTimeout(() => m.style.display = 'none', 220);
     }
 
-    function renderCalendario(releases) {
+    function renderCalendarioView() {
       var body = document.getElementById('calendario-body');
-      if (!releases.length) {
-        body.innerHTML = nexusStateBox('empty', 'i-calendar', t('cal.empty'), t('cal.emptydesc'));
-        return;
+      var items = _calUpcomingItems();
+      var catsPresent = {};
+      items.forEach(function(x) { catsPresent[x.cat] = true; });
+
+      // chips: Todas + categorías con estrenos + Sets TCG
+      var chips = '<button class="cal-chip' + (_calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
+      CAL_CATS.forEach(function(c) {
+        if (!catsPresent[c]) return;
+        chips += '<button class="cal-chip' + (_calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify([c]) + "'>" +
+          svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[c].label) + '</button>';
+      });
+      chips += '<button class="cal-chip' + (_calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + JSON.stringify(['sets']) + "'>" +
+        svgIcon('i-calendar', 'ico-sm') + ' ' + escaparHTML(t('cal.sets')) + '</button>';
+
+      var listHtml = '';
+      if (_calFilter === 'sets') {
+        listHtml = renderCalendarioSets();
+      } else {
+        var lista = items.filter(function(x) { return _calFilter === 'todas' || x.cat === _calFilter; });
+        listHtml = renderCalendarioItemsHtml(lista);
       }
-      var locale = NEXUS_LANG === 'en' ? 'en-US' : 'es';
+      body.innerHTML = '<div class="cal-chips">' + chips + '</div>' + listHtml;
+    }
+
+    function calSetFilter(f) {
+      _calFilter = f;
+      if (f === 'sets' && _calSets === null && !_calSetsLoading) {
+        cargarCalendarioSets();
+        return; // renderCalendarioView se llama al terminar
+      }
+      renderCalendarioView();
+    }
+
+    var _calSetsLoading = false;
+    function cargarCalendarioSets() {
+      _calSetsLoading = true;
+      nexusSb().then(function(sb) {
+        return sb.functions.invoke('releases-calendar', { body: { lang: NEXUS_LANG } });
+      }).then(function(r) {
+        if (r.error) throw new Error(r.error.message);
+        _calSets = (r.data && r.data.releases) || [];
+        _calSetsErr = false;
+      }).catch(function() {
+        _calSets = [];
+        _calSetsErr = true;
+      }).then(function() {
+        _calSetsLoading = false;
+        renderCalendarioView();
+      });
+    }
+
+    function _calMonthLabel(dateObj) {
+      return dateObj.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { month: 'long', year: 'numeric' });
+    }
+
+    function _calDayLabel(dateObj) {
+      return dateObj.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' });
+    }
+
+    function renderCalendarioItemsHtml(lista) {
+      if (!lista.length) {
+        return nexusStateBox('empty', 'i-calendar', t('cal.itemsempty'), '');
+      }
+      var months = {}, order = [];
+      lista.forEach(function(x) {
+        var mk = x.d.getFullYear() + '-' + (x.d.getMonth() + 1);
+        if (!months[mk]) { months[mk] = []; order.push(mk); }
+        months[mk].push(x);
+      });
+      var h = '<div class="cal-list">';
+      order.forEach(function(mk) {
+        var first = months[mk][0].d;
+        h += '<div><div class="cal-month">' + escaparHTML(_calMonthLabel(first)) + '</div>';
+        months[mk].forEach(function(x) {
+          var img = x.portada
+            ? '<img class="cal-thumb" src="' + escaparHTML(x.portada) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+            : '<div class="cal-thumb-ph">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + '</div>';
+          h += '<div class="cal-row" data-act="abrirItemCalendario" data-args=\'' + JSON.stringify([x.cat, String(x.id)]) + '\' style="cursor:pointer;">' + img +
+            '<div class="cal-info"><div class="cal-title">' + escaparHTML(x.titulo) + '</div>' +
+            '<div class="cal-date">' + escaparHTML(_calDayLabel(x.d)) + '</div></div>' +
+            (x.wish ? '<span class="cal-wish" title="' + escaparHTML(t('cal.wish')) + '">' + svgIcon('i-heart-fill', 'ico-sm') + '</span>' : '') +
+            '<span class="cal-cat">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[x.cat].label) + '</span>' +
+            '</div>';
+        });
+        h += '</div>';
+      });
+      return h + '</div>';
+    }
+
+    function renderCalendarioSets() {
+      if (_calSets === null) {
+        return '<div class="spinner" style="margin:24px auto;"></div>';
+      }
+      if (_calSetsErr) {
+        return nexusStateBox('err', 'i-x', t('cal.err'), '');
+      }
+      var releases = _calSets || [];
+      if (!releases.length) {
+        return nexusStateBox('empty', 'i-calendar', t('cal.empty'), t('cal.emptydesc'));
+      }
       var months = {}, order = [];
       releases.forEach(function(r) {
         var mk = String(r.release_date || '').slice(0, 7);
@@ -7771,11 +7934,11 @@
       });
       var h = '<div class="cal-list">';
       order.forEach(function(mk) {
-        var label = new Date(mk + '-02T00:00:00').toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+        var label = new Date(mk + '-02T00:00:00').toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { month: 'long', year: 'numeric' });
         h += '<div><div class="cal-month">' + escaparHTML(label) + '</div>';
         months[mk].forEach(function(r) {
           var d = new Date(String(r.release_date) + 'T00:00:00')
-            .toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+            .toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' });
           var isPokemon = r.source === 'pokemon';
           var img = r.image_url
             ? '<img class="cal-thumb" src="' + escaparHTML(r.image_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
@@ -7790,7 +7953,7 @@
         });
         h += '</div>';
       });
-      body.innerHTML = h + '</div>';
+      return h + '</div>';
     }
 
     // ---- BACKUP DE BIBLIOTECA (export/import JSON) ----
