@@ -165,6 +165,24 @@ Local secrets live in `master_nexuslib/_local/` (never committed — see `SOLO_L
 
 ---
 
+## Install as an app (PWA)
+
+NexusLib is a Progressive Web App — installable on Android, iOS and desktop
+with no app store. In the app: **menu (☰) → "Instalar app"** shows the
+steps for your platform automatically. Quick reference:
+
+- **Android (Chrome):** Chrome menu ⋮ → "Install app" / "Add to Home screen" → Install.
+- **iPhone / iPad (Safari):** Share button → "Add to Home Screen" → Add.
+- **Desktop (Chrome / Edge):** install icon in the address bar, or menu ⋮ → "Install NexusLib".
+- **Firefox / others:** use Chrome, Edge or Safari — they support PWA install.
+
+Once installed it runs full-screen with its own icon and works offline
+(service worker caches the app shell; data syncs when back online).
+
+Native Android/iOS store apps are planned — see [MOVIL.md](MOVIL.md).
+
+---
+
 ## Deployment & Setup
 
 ### Environments
@@ -176,7 +194,7 @@ Local secrets live in `master_nexuslib/_local/` (never committed — see `SOLO_L
 
 ### Deploy flow
 
-1. Work happens on `beta` (push freely). `main` = production — **only with explicit user approval**.
+1. Work happens on `beta` (push freely). `main` = production — NexusLib rule: merge to `main` once validated on standby (user authorization 2026-12).
 2. Migrations: `python database/apply_schema.py` against the target project (see `database/RESTORE.md`); must be applied to **both** prod and standby.
 3. Edge Functions: `npx supabase functions deploy <fn> --project-ref <ref>` (auto-deploys on `main` merge via GitHub integration).
 4. Frontend: GitHub Pages deploys `main` automatically; `CACHE_VERSION`/SW bumps invalidate client caches.

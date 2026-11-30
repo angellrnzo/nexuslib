@@ -167,6 +167,9 @@
               <button class="menu-item" data-act="menuRun" data-args='["abrirModalImport"]'>
                 <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
               </button>
+              <button class="menu-item" data-act="menuRun" data-args='["abrirModalInstall"]'>
+                <svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
+              </button>
               <div class="menu-sep"></div>
               <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
                 <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="menu.lang">English</span>
@@ -703,6 +706,20 @@
           <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.save">Guardar</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL INSTALAR APP (PWA) -->
+  <div id="modal-install" role="presentation" data-act="cerrarModalInstall">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:460px;">
+      <button class="modal-close" data-act="cerrarModalInstall"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--accent);"><use href="#i-download"/></svg> <span data-i18n="modal.install">Instalar NexusLib</span></h2>
+      <p class="inst-desc" data-i18n="inst.desc">Lleva NexusLib en tu pantalla de inicio como una app: acceso directo, pantalla completa y funciona sin conexión.</p>
+      <div id="inst-body"></div>
+      <button id="inst-action-btn" class="btn btn-trailer" data-act="instalarApp" style="display:none;width:100%;margin-top:14px;">
+        <svg class="ico ico-sm"><use href="#i-download"/></svg> <span data-i18n="inst.btn">Instalar ahora</span>
+      </button>
+      <p id="inst-already" class="inst-note" style="display:none;" data-i18n="inst.already">NexusLib ya está instalada — ábrela desde tu pantalla de inicio.</p>
     </div>
   </div>
 

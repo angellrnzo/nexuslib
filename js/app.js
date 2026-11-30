@@ -204,7 +204,22 @@
         'bk.errfile': 'Archivo no válido o corrupto', 'bk.warnreplace': 'Vas a borrar toda tu biblioteca actual. Esta acción no se puede deshacer.',
         'bk.confirmreplace': 'Confirmar reemplazo', 'bk.done': 'Biblioteca restaurada', 'bk.err': 'Error al restaurar',
         'menu.lang': 'English', 'menu.privacy': 'Privacidad', 'menu.discord': 'Discord',
-        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'menu.import': 'Importar', 'st.global': 'Global',
+        'tip.filtros': 'Filtros y Orden', 'tip.menu': 'Menú', 'tip.limpiar': 'Limpiar', 'tip.buscar': 'Buscar o añadir', 'menu.import': 'Importar', 'menu.install': 'Instalar app', 'st.global': 'Global',
+        'modal.install': 'Instalar NexusLib',
+        'inst.desc': 'Lleva NexusLib en tu pantalla de inicio como una app: acceso directo, pantalla completa y funciona sin conexión.',
+        'inst.btn': 'Instalar ahora', 'inst.already': 'NexusLib ya está instalada — ábrela desde tu pantalla de inicio.',
+        'inst.ios.title': 'iPhone / iPad (Safari)',
+        'inst.ios.s1': 'Toca el botón Compartir (el cuadrado con la flecha).',
+        'inst.ios.s2': 'Desliza y elige «Añadir a pantalla de inicio».',
+        'inst.ios.s3': 'Toca «Añadir» arriba a la derecha.',
+        'inst.and.title': 'Android (Chrome)',
+        'inst.and.m1': 'Abre el menú ⋮ de Chrome.',
+        'inst.and.m2': 'Elige «Instalar app» o «Añadir a pantalla de inicio».',
+        'inst.and.m3': 'Confirma «Instalar».',
+        'inst.desk.title': 'Ordenador (Chrome / Edge)',
+        'inst.desk.s1': 'Haz clic en el icono de instalar de la barra de direcciones (o menú ⋮ → «Instalar NexusLib»).',
+        'inst.desk.s2': 'Confirma «Instalar» — se crea un acceso directo con icono propio.',
+        'inst.other': 'Tu navegador no permite instalar directamente — usa Chrome, Edge o Safari para la mejor experiencia.',
         'filter.deseados': 'Lista de Deseados', 'filter.ordenar': 'Ordenar por',
         'sort.az': 'Alfabético (A - Z)', 'sort.za': 'Alfabético (Z - A)', 'sort.recientes': 'Últimos añadidos', 'sort.puntuacion': 'Puntuación',
         'filter.limpiar': 'Limpiar Filtros', 'progress.init': 'Iniciando...',
@@ -395,7 +410,22 @@
         'bk.errfile': 'Invalid or corrupt file', 'bk.warnreplace': 'This will wipe your entire current library. This cannot be undone.',
         'bk.confirmreplace': 'Confirm replace', 'bk.done': 'Library restored', 'bk.err': 'Restore failed',
         'menu.lang': 'Español', 'menu.privacy': 'Privacy', 'menu.discord': 'Discord',
-        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'menu.import': 'Import', 'st.global': 'Global',
+        'tip.filtros': 'Filters & Sort', 'tip.menu': 'Menu', 'tip.limpiar': 'Clear', 'tip.buscar': 'Search or add', 'menu.import': 'Import', 'menu.install': 'Install app', 'st.global': 'Global',
+        'modal.install': 'Install NexusLib',
+        'inst.desc': 'Put NexusLib on your home screen as an app: quick access, full screen and works offline.',
+        'inst.btn': 'Install now', 'inst.already': 'NexusLib is already installed — open it from your home screen.',
+        'inst.ios.title': 'iPhone / iPad (Safari)',
+        'inst.ios.s1': 'Tap the Share button (the square with the arrow).',
+        'inst.ios.s2': 'Scroll and choose «Add to Home Screen».',
+        'inst.ios.s3': 'Tap «Add» at the top right.',
+        'inst.and.title': 'Android (Chrome)',
+        'inst.and.m1': 'Open the Chrome ⋮ menu.',
+        'inst.and.m2': 'Choose «Install app» or «Add to Home screen».',
+        'inst.and.m3': 'Confirm «Install».',
+        'inst.desk.title': 'Desktop (Chrome / Edge)',
+        'inst.desk.s1': 'Click the install icon in the address bar (or menu ⋮ → «Install NexusLib»).',
+        'inst.desk.s2': 'Confirm «Install» — a shortcut with its own icon is created.',
+        'inst.other': 'Your browser cannot install directly — use Chrome, Edge or Safari for the best experience.',
         'filter.deseados': 'Wishlist', 'filter.ordenar': 'Sort by',
         'sort.az': 'Alphabetical (A - Z)', 'sort.za': 'Alphabetical (Z - A)', 'sort.recientes': 'Recently added', 'sort.puntuacion': 'Rating',
         'filter.limpiar': 'Clear Filters', 'progress.init': 'Starting...',
@@ -745,6 +775,7 @@
           document.getElementById('modal-vinculos').style.display === 'flex' ||
           document.getElementById('modal-import').style.display === 'flex' ||
           document.getElementById('modal-collectible-manual').style.display === 'flex' ||
+          document.getElementById('modal-install').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -827,6 +858,7 @@
         var modalVinculos = document.getElementById('modal-vinculos');
         var modalImport = document.getElementById('modal-import');
         var modalManual = document.getElementById('modal-collectible-manual');
+        var modalInstall = document.getElementById('modal-install');
         var lbEl = document.getElementById('nexus-lightbox');
 
         if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
@@ -837,6 +869,7 @@
         else if (modalVinculos && modalVinculos.style.display === 'flex') { cerrarVinculosModal(); history.pushState(null, '', window.location.href); }
         else if (modalImport && modalImport.style.display === 'flex') { cerrarModalImport(); history.pushState(null, '', window.location.href); }
         else if (modalManual && modalManual.style.display === 'flex') { cerrarModalCollectibleManual(); history.pushState(null, '', window.location.href); }
+        else if (modalInstall && modalInstall.style.display === 'flex') { cerrarModalInstall(); history.pushState(null, '', window.location.href); }
         else if (_touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
@@ -3338,6 +3371,74 @@
       setTimeout(() => m.style.display = 'none', 220);
     }
 
+    // ---- MODAL INSTALAR APP (PWA) ----
+    var _nexusInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      _nexusInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', function() { _nexusInstallPrompt = null; });
+
+    function nexusIsStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function instBlockHTML(titleKey, stepKeys) {
+      var h = '<div class="inst-block"><div class="inst-block-title">' + escaparHTML(t(titleKey)) + '</div><ol class="inst-steps">';
+      stepKeys.forEach(function(k) { h += '<li>' + escaparHTML(t(k)) + '</li>'; });
+      return h + '</ol></div>';
+    }
+
+    function abrirModalInstall() {
+      var m = document.getElementById('modal-install');
+      var body = document.getElementById('inst-body');
+      var btn = document.getElementById('inst-action-btn');
+      var already = document.getElementById('inst-already');
+      btn.style.display = 'none';
+      already.style.display = 'none';
+      body.innerHTML = '';
+
+      if (nexusIsStandalone()) {
+        already.style.display = 'block';
+      } else {
+        var ua = navigator.userAgent;
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var isAndroid = /Android/i.test(ua);
+        var isDesktopChromium = !isIOS && !isAndroid && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|OPR\//.test(ua);
+        var canPrompt = !!_nexusInstallPrompt;
+
+        if (isIOS) {
+          body.innerHTML = instBlockHTML('inst.ios.title', ['inst.ios.s1', 'inst.ios.s2', 'inst.ios.s3']);
+        } else if (isAndroid) {
+          body.innerHTML = instBlockHTML('inst.and.title', ['inst.and.m1', 'inst.and.m2', 'inst.and.m3']);
+          if (canPrompt) btn.style.display = 'flex';
+        } else if (isDesktopChromium) {
+          body.innerHTML = instBlockHTML('inst.desk.title', ['inst.desk.s1', 'inst.desk.s2']);
+          if (canPrompt) btn.style.display = 'flex';
+        } else {
+          body.innerHTML = '<p class="inst-note">' + escaparHTML(t('inst.other')) + '</p>';
+        }
+      }
+
+      m.style.display = 'flex';
+      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
+      history.pushState(null, '', window.location.href);
+    }
+
+    function cerrarModalInstall() {
+      var m = document.getElementById('modal-install');
+      m.style.opacity = '0';
+      setTimeout(() => m.style.display = 'none', 220);
+    }
+
+    function instalarApp() {
+      if (!_nexusInstallPrompt) return;
+      var p = _nexusInstallPrompt;
+      _nexusInstallPrompt = null;
+      p.prompt();
+      p.userChoice.then(function() {});
+    }
+
     function renderCalendarioView() {
       var body = document.getElementById('calendario-body');
       var items = _calUpcomingItems();
@@ -3673,7 +3774,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -3706,6 +3807,7 @@
       // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
       ['modal-import', function() { cerrarModalImport(); }],
       ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
+      ['modal-install', cerrarModalInstall],
       ['modal', cerrarModal]
     ];
     document.addEventListener('keydown', function(e) {
@@ -3720,7 +3822,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -3731,7 +3833,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -3747,7 +3849,8 @@
       var CLOSERS = {
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
         'modal-vinculos': cerrarVinculosModal, 'modal-share': function() {}, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
-        'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); }
+        'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
+        'modal-install': cerrarModalInstall
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -4196,13 +4299,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
