@@ -33,6 +33,17 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 | `181a471` | bajo | `data-args` generado con `JSON.stringify()+ '\>'` producía HTML malformado → chips del calendario no filtraban | test E2E | cierre de atributo corregido |
 | sesión 11-29 | **crítico** | Cache `media_lib_v24_*` servía items sin `provider`/`meta` tras migración 14 → ficha técnica vacía pese a RPC correcto | test E2E | `CACHE_VERSION` → v25 (invalida caches viejas) |
 | sesión 11-30 | alto | **Prod sin migraciones 11/12/13** — `export_library_backup` falla (`column t.ownership_status does not exist`); funciones 14/15 aplicadas sobre schema incompleto | verificación directa prod | orden de deploy documentado en HANDOFF (aplicar 11-13 antes del merge) |
+| sesión 11-30 | alto | `#modal-install` faltaba en 3 selectores CSS de overlay → se renderizaba inline sin backdrop ni centrado | test E2E modales | añadido a los 3 grupos (base/reveal/media-query) |
+| sesión 11-30 | alto | `ReferenceError: est is not defined` en `nexusPersonaAccordionHTML` → `abrirModal` moría y ninguna ficha abría | test E2E fichas | revert a `7f29545` + trabajo de chips SVG descartado |
+| sesión 11-30 | medio | Caché `media_lib_*` sin uid → dos cuentas en mismo navegador compartían items hasta 12h (CS2 fantasma) | reporte usuario + verificación BD | keys `media_lib_v25_<uid>_<cat>` + purga única de formato viejo |
+| sesión 11-30 | medio | Cierres de modales sin guarda `opacity==='0'` → un `setTimeout` pendiente ocultaba un modal recién reabierto | revisión estática | guarda en `cerrarMatchModal/Papelera/Calendario/ModalInstall` |
+| sesión 11-30 | bajo | Modales desbordaban en móvil: `align-items:center` los centraba pese a estilo bottom-sheet | reporte usuario | `flex-end` + radio 16px abajo + X oculta ≤768px |
+| sesión 11-30 | bajo | `menu-panel` sin clamp inferior → "Cerrar sesión" cortado en viewports ~700px | test E2E 390×700 | clamp de `top` tras `classList.add('open')` |
+| sesión 11-30 | bajo | `@media ≤600px` `padding:14px` pisaba `padding-bottom` con `env(safe-area-inset-bottom)` → contenido bajo home indicator iPhone | revisión estática | shorthand separado, safe-area restaurado |
+| sesión 11-30 | bajo | `.modal-title` `padding-right:48px` en ≤600px reservaba hueco para la X ya oculta | revisión estática | 8px igual que ≤768px |
+| sesión 11-30 | bajo | Re-render de personas por breakpoint perdía la persona activa (rotación cerraba el panel) | revisión estática | `activoPrevio` capturado y re-aplicado tras rebuild |
+| sesión 11-30 | bajo | Purga de caché por cambio de username borraba claves `media_lib_*` de TODOS los usuarios del navegador | revisión estática | filtro por `uid` propio |
+| sesión 11-30 | bajo | `#modal-share` muerto en selectores CSS + CLOSERS JS (elemento no existe) | revisión estática | refs eliminadas |
 
 ## Patrones que ya nos mordieron (lecciones)
 
@@ -191,6 +202,37 @@ grep -n "estado\|deseado\|estrellas\|progreso" index.html | grep -v "visible"
 ```
 
 Revisar manualmente cada hit en contexto de stats/match/share.
+
+## Deuda conocida (repaso sesión 11-30, post-fixes)
+
+Aplicado en `7f023bd`: safe-area ≤600px, padding título, clamp menú,
+persona activa en re-render, purga por uid, `#modal-share` muerto,
+aria-labels icon-buttons, `aria-live` en toasts, `manifest.id`,
+`console.log`→debug en SW register.
+
+**Pendiente (priorizado):**
+
+- **A11y**: rating de estrellas no operable por teclado (`<span class="star">`
+  sin role/tabindex/keydown — `app.js:~2724`); botones dinámicos
+  (`mod-act`, search results) sin aria-label; `role="tablist"` contiene
+  `.player-accordion` en móvil (HTML imperfecto, funcional).
+- **Funcional**: slide de personas desktop solo define `--active-index`
+  para n=1..4 (`app.css:1517-1520`) — >4 personas deja el panel activo
+  fuera de vista. Ampliar el mapa o generarlo por JS.
+- **Robustez**: patrón `data-args='[${JSON.stringify(...)}]'` no escapa
+  apóstrofes (`app.js:1789,3302,3332`) — ids provider-controlled hoy,
+  frágil si un título con `'` llega al atributo. Migrar a `&quot;`-style.
+- **Supply chain**: `supabase-js@2` CDN sin versión fijada ni SRI
+  (`index.html:732`); umami igual. Fijar versión exacta.
+- **Edge Functions**: mensajes de error internos llegan al cliente
+  (`(e as Error).message` en catalog-search, client-errors, etc.) —
+  sanitizar a genérico + log server-side.
+- **QoL**: `supabase-js` sin timeout de request (invoke colgado = UI
+  esperando); `RUN`/`nexusRun` naming legacy de Apps Script (rename
+  `NEXUS_API` en refactor); `localStorage` cache plano ~5MB cuota con
+  bibliotecas grandes (try/catch silencioso ya lo absorbe).
+- **i18n**: `title` de `tab-btn` (index.html:113-126) ES fijo, no pasa
+  por `data-i18n-title`.
 
 ## Estado de cobertura
 

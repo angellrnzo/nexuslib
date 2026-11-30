@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
 **Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
 **DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v108` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v111` network-first same-origin. Mapa actualizado en `MAPA.md`.
 
 ## Deploys recientes
 
@@ -27,6 +27,19 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
   `nexus_cache_uid_purge`. Verificado: CS2 fantasma desapareció del grid.
 - Persona tabs: `#personas-tabbar` → `flex-direction: column` a ≤768px (un usuario arriba,
   otro abajo) en vez de fila con overflow.
+
+**Deploy 6 (2026-11-30, `7f023bd`):** repaso completo con 3 agentes (E2E + code review +
+deuda técnica) — 8 fixes + a11y quick wins. Bugs: clamp del menú en viewports bajos,
+safe-area ≤600px pisado por shorthand, `padding-right` título muerto, persona activa
+perdida en re-render por breakpoint, purga de caché por username acotada al uid propio,
+refs muertas `#modal-share`. QoL: aria-labels espejo de title, `aria-live` toasts,
+`manifest.id`, boot.js console.debug. **Deuda pendiente documentada en AUDIT.md**
+(A11y estrellas teclado, slide >4 personas, data-args apóstrofes, CDN sin SRI, errores
+Edge Functions al cliente, timeout supabase-js, naming RUN legacy).
+
+**Deploy 5b (`871ea07`):** acordeón apilado de personas en móvil — cada `.player-accordion`
+se reubica bajo su `.persona-tab` (`nexusPersonasApplyLayout`); abrir un usuario empuja
+al siguiente hacia abajo. Re-render auto al cruzar breakpoint. SW v110.
 
 ## Regla de trabajo (actualizada 2026-12)
 
