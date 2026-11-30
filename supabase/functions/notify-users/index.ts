@@ -1,5 +1,6 @@
 import { json, options } from '../_shared/http.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { sendWebPush } from '../_shared/webpush.ts';
 
 // notify-users — la invoca pg_cron via pg_net (header x-cron-secret).
 // Resume por usuario las notificaciones activadas en
@@ -24,6 +25,11 @@ const CRON_SECRET = Deno.env.get('CRON_SECRET') || '';
 const RELEASE_DAYS = Number(Deno.env.get('NOTIFY_RELEASE_DAYS') || 14);
 const STALE_DAYS = Number(Deno.env.get('NOTIFY_STALE_DAYS') || 14);
 const MAX_LINES = 8;
+
+const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') || '';
+const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') || '';
+const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') || 'mailto:nexuslib@users.noreply.github.com';
+const VAPID_READY = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
 
 const STATUS_ES: Record<string, string> = {
   backlog: 'pendiente', in_progress: 'en proceso', completed: 'completado',
@@ -115,15 +121,25 @@ Deno.serve(async (req: Request) => {
   const weekKey = isoWeek(new Date());
   const todayKey = today;
 
-  // usuarios con webhook valido
+  // usuarios con algun canal: webhook valido o suscripcion push
   const { data: profiles, error: pErr } = await admin
     .from('profiles')
     .select('id, username, display_name, preferences');
   if (pErr) return json({ error: pErr.message }, 500);
 
+  const { data: pushRows } = await admin
+    .from('push_subscriptions')
+    .select('profile_id, endpoint, p256dh, auth');
+  const pushByUser = new Map<string, Array<{ endpoint: string; keys: { p256dh: string; auth: string } }>>();
+  for (const s of pushRows || []) {
+    const list = pushByUser.get(s.profile_id as string) || [];
+    list.push({ endpoint: s.endpoint as string, keys: { p256dh: s.p256dh as string, auth: s.auth as string } });
+    pushByUser.set(s.profile_id as string, list);
+  }
+
   const recipients = (profiles || []).filter(p => {
     const ntf = (p.preferences as Record<string, unknown> | null)?.notifications as NtfPrefs | undefined;
-    return ntf && validWebhook(ntf.discord_webhook);
+    return (ntf && validWebhook(ntf.discord_webhook)) || pushByUser.has(p.id as string);
   });
   if (recipients.length === 0) return json({ ok: true, notified: 0 });
 
@@ -142,7 +158,7 @@ Deno.serve(async (req: Request) => {
     try {
       const ntf = ((prof.preferences as Record<string, unknown>).notifications || {}) as NtfPrefs;
       const uid = prof.id as string;
-      const webhook = ntf.discord_webhook as string;
+      const webhook = validWebhook(ntf.discord_webhook) ? ntf.discord_webhook : null;
 
       // tracking propio + titulos (embed no fiable: consultas separadas)
       const { data: mine, error: tErr } = await admin
@@ -286,12 +302,56 @@ Deno.serve(async (req: Request) => {
       if (!sections.length) continue;
 
       const who = (prof.display_name as string) || (prof.username as string) || '';
+      const uname = (prof.username as string) || '';
       const content = `**NexusLib**${who ? ` — ${who}` : ''}\n\n` + sections.join('\n\n');
-      const ok = await postWebhook(webhook, content);
-      if (!ok) {
-        errors.push(`${prof.username || uid}: webhook HTTP fail`);
-        continue; // no loggear: se reintentara en la proxima pasada
+      // cuerpo plano para la notificacion push (sin markdown)
+      const pushBody = sections.join('\n')
+        .replace(/\*\*/g, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .slice(0, 280);
+
+      let delivered = false;
+
+      if (webhook) {
+        if (await postWebhook(webhook, content)) delivered = true;
+        else errors.push(`${uname || uid}: webhook fail`);
       }
+
+      const subs = pushByUser.get(uid) || [];
+      if (subs.length) {
+        if (!VAPID_READY) {
+          errors.push('VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY no configurados');
+        } else {
+          for (const s of subs) {
+            try {
+              const r = await sendWebPush(
+                { endpoint: s.endpoint, keys: s.keys },
+                {
+                  title: 'NexusLib',
+                  body: pushBody,
+                  icon: '/icons/icon-192.png',
+                  badge: '/icons/icon-192.png',
+                  url: '/',
+                  tag: 'nexuslib-daily',
+                },
+                { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT },
+                86400
+              );
+              if (r.ok) delivered = true;
+              else if (r.gone) {
+                // suscripcion muerta: limpiar
+                await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+              } else {
+                errors.push(`${uname || uid}: push ${r.status || 'fail'}`);
+              }
+            } catch (e) {
+              errors.push(`${uname || uid}: push ${(e as Error).message.slice(0, 80)}`);
+            }
+          }
+        }
+      }
+
+      if (!delivered) continue; // ningun canal ok: no loggear, reintenta manana
       if (pendingLogs.length) {
         const { error: lErr } = await admin.from('notification_log').upsert(pendingLogs, { onConflict: 'profile_id,kind,dedup_key', ignoreDuplicates: true });
         if (lErr) errors.push(`${uid}: log ${lErr.message}`);

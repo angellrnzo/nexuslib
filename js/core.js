@@ -299,8 +299,90 @@
         document.getElementById('nt-reminders').checked = ntf.reminders !== false;
         document.getElementById('nt-partner').checked = ntf.partner !== false;
         document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
+        var ntp = document.getElementById('nt-push');
+        if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
+        nexusPushRefresh();
       } catch (e) {
         document.getElementById('pf-invite').value = '';
+      }
+    }
+
+    // ---- Web Push (notificaciones del navegador) ----
+    function nexusPushSupported() {
+      return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    }
+    function nexusB64uToUint8(buf) {
+      var pad = '='.repeat((4 - buf.length % 4) % 4);
+      var raw = atob((buf + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from(raw, function(c) { return c.charCodeAt(0); });
+    }
+    async function nexusPushSub() {
+      if (!nexusPushSupported()) return null;
+      var reg = await navigator.serviceWorker.ready;
+      return reg.pushManager.getSubscription();
+    }
+    async function nexusPushRefresh() {
+      var cb = document.getElementById('nt-push');
+      var hint = document.getElementById('nt-push-hint');
+      if (!cb) return;
+      cb.checked = false;
+      if (hint) {
+        hint.textContent = t('nt.pushhint');
+        hint.removeAttribute('data-i18n');
+      }
+      if (!nexusPushSupported()) {
+        cb.disabled = true;
+        if (hint) hint.textContent = t('nt.pushunsupported');
+        return;
+      }
+      cb.disabled = false;
+      try {
+        var sub = await nexusPushSub();
+        cb.checked = !!sub;
+        if (sub && hint) hint.textContent = t('nt.pushon');
+      } catch (e) {}
+    }
+    async function nexusPushToggle() {
+      var cb = document.getElementById('nt-push');
+      if (!cb) return;
+      var hint = document.getElementById('nt-push-hint');
+      var sb = await nexusSb();
+      if (cb.checked) {
+        // activar: permiso -> subscribe -> registrar en push-subscribe
+        try {
+          var perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            cb.checked = false;
+            if (hint) { hint.textContent = t('nt.pushdenied'); hint.removeAttribute('data-i18n'); }
+            return;
+          }
+          var reg = await navigator.serviceWorker.ready;
+          var cfg = await sb.functions.invoke('push-subscribe', { method: 'GET' });
+          var vapid = cfg && cfg.data && cfg.data.vapid_public_key;
+          if (!vapid) throw new Error('no vapid key');
+          var sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: nexusB64uToUint8(vapid)
+          });
+          var r = await sb.functions.invoke('push-subscribe', { body: sub.toJSON() });
+          if (r.error) throw new Error(r.error.message || 'subscribe failed');
+          if (hint) { hint.textContent = t('nt.pushon'); hint.removeAttribute('data-i18n'); }
+          showToast && showToast(t('nt.pushok'), 'success');
+        } catch (e) {
+          cb.checked = false;
+          if (hint) { hint.textContent = t('nt.pushfail'); hint.removeAttribute('data-i18n'); }
+        }
+      } else {
+        // desactivar: borrar suscripcion local + servidor
+        try {
+          var sub2 = await nexusPushSub();
+          if (sub2) {
+            var ep = sub2.endpoint;
+            await sub2.unsubscribe();
+            await sb.functions.invoke('push-subscribe', { body: { action: 'remove', endpoint: ep } });
+          }
+        } catch (e) {}
+        if (hint) { hint.textContent = t('nt.pushhint'); hint.setAttribute('data-i18n', 'nt.pushhint'); }
       }
     }
     function cerrarPerfilEdit(btn) {
