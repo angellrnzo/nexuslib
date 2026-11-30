@@ -400,6 +400,7 @@
         'nt.pushfail': 'No se pudo activar. Inténtalo de nuevo.',
         'ch.title': 'Retos anuales', 'ch.edit': 'Editar metas', 'ch.save': 'Guardar', 'ch.cancel': 'Cancelar',
         'ch.nogoal': 'Aún no tienes metas para {year}. Pulsa "Editar metas" para definir cuántos items quieres completar por categoría.',
+        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}',
         'mods.nameph': 'Nombre del mod', 'mods.verph': 'Versión del juego (ej. v1.7.9b)', 'mods.urlph': 'URL del mod',
         'mods.notesph': 'Notas (load order, dependencias...)', 'mods.save': 'Guardar mod', 'mods.noversion': 'Sin versión',
         'mods.noname': 'Ponle nombre al mod.', 'btn.cerrar': 'Cerrar', 'btn.guardar': 'Guardar',
@@ -624,6 +625,7 @@
         'nt.pushfail': 'Could not enable. Try again.',
         'ch.title': 'Annual challenges', 'ch.edit': 'Edit goals', 'ch.save': 'Save', 'ch.cancel': 'Cancel',
         'ch.nogoal': 'No goals set for {year} yet. Tap "Edit goals" to define how many items you want to complete per category.',
+        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done',
         'mods.nameph': 'Mod name', 'mods.verph': 'Game version (e.g. v1.7.9b)', 'mods.urlph': 'Mod URL',
         'mods.notesph': 'Notes (load order, dependencies...)', 'mods.save': 'Save mod', 'mods.noversion': 'No version',
         'mods.noname': 'Name the mod.', 'btn.cerrar': 'Close', 'btn.guardar': 'Save',
@@ -3208,22 +3210,32 @@
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
-    function nexusChallengesEdit() {
+    async function nexusChallengesEdit() {
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (!body || !editor) return;
       var goals = nexusChallengesGoals();
-      editor.innerHTML = CH_CATS.map(function(c) {
-        return '<label class="ch-editrow">' +
-          '<span>' + escaparHTML(catText(c, 'label')) + '</span>' +
-          '<input type="number" min="0" max="999" class="na-in ch-input" data-chcat="' + c + '" value="' + (goals[c] || '') + '" placeholder="0">' +
-        '</label>';
-      }).join('') +
-      '<div class="bk-btns" style="margin-top:10px;">' +
-        '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
-        '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
-      '</div>';
+      var counts = {};
+      try { counts = await nexusChallengesCounts(); } catch (e) {}
+      editor.innerHTML =
+        '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', _chYear)) + '</div>' +
+        CH_CATS.map(function(c) {
+          var cfg = CAT_CONFIG[c] || {};
+          return '<label class="ch-editrow">' +
+            '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(c, 'label')) + '</span></span>' +
+            '<span class="ch-edit-r">' +
+              '<input type="number" min="0" max="999" class="na-in ch-input" data-chcat="' + c + '" value="' + (goals[c] || '') + '" placeholder="0">' +
+              '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[c] || 0)) + '</span>' +
+            '</span>' +
+          '</label>';
+        }).join('') +
+        '<div class="bk-btns ch-edit-btns">' +
+          '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
+          '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
+        '</div>';
       body.style.display = 'none';
+      var tool = document.querySelector('#ch-card .ch-toolbar');
+      if (tool) tool.style.display = 'none';
       editor.style.display = 'block';
     }
 
@@ -3257,6 +3269,8 @@
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (body) body.style.display = '';
+      var tool = document.querySelector('#ch-card .ch-toolbar');
+      if (tool) tool.style.display = '';
       if (editor) { editor.style.display = 'none'; editor.innerHTML = ''; }
     }
 
