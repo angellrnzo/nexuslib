@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v105';
+const CACHE_NAME = 'nexuslib-cache-v106';
 const urlsToCache = [
   './index.html',
   './css/app.css',
@@ -28,26 +28,27 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  // Navegaciones (HTML): network-first — el documento debe ser fresco tras
-  // un deploy; el cache queda como fallback offline y se refresca solo.
-  if (event.request.mode === 'navigate') {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const sameOrigin = url.origin === self.location.origin;
+  // Mismo origen (HTML, CSS, JS, iconos): network-first — el documento y los
+  // assets deben ser frescos tras un deploy; el cache queda como fallback
+  // offline y se refresca solo en cada respuesta exitosa.
+  if (sameOrigin) {
     event.respondWith(
-      fetch(event.request).then(response => {
+      fetch(request).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(() => caches.match(event.request).then(cached =>
-        cached || caches.match('./index.html')
+      }).catch(() => caches.match(request).then(cached =>
+        cached || (request.mode === 'navigate' ? caches.match('./index.html') : undefined)
       ))
     );
     return;
   }
-  // Resto (assets, CDN, APIs): cache-first — solo lo precacheado responde
-  // desde cache; el resto va a red (nunca cacheamos respuestas de API).
-  event.respondWith(
-    caches.match(event.request)
-      .then(response => response || fetch(event.request))
-  );
+  // CDN/APIs externas: nunca cachear — siempre red.
+  event.respondWith(fetch(request));
 });
