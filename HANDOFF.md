@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
 **Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
 **DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v111` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v112` network-first same-origin. Mapa actualizado en `MAPA.md`.
 
 ## Deploys recientes
 
@@ -36,6 +36,12 @@ refs muertas `#modal-share`. QoL: aria-labels espejo de title, `aria-live` toast
 `manifest.id`, boot.js console.debug. **Deuda pendiente documentada en AUDIT.md**
 (A11y estrellas teclado, slide >4 personas, data-args apóstrofes, CDN sin SRI, errores
 Edge Functions al cliente, timeout supabase-js, naming RUN legacy).
+
+**Deploy 7 (`da86dc2`):** segunda pasada de deuda — estrellas por teclado,
+slide personas >4 vía JS, `nexusJQ` anti-apóstrofes, tab-btns i18n,
+supabase-js@2.119.2 + SRI, `errMsg()` en 8 Edge Functions
+(**redeployadas a standby Y prod** —Functions OK, 401 correcto). SW v112.
+Queda solo: timeout invokes, rename RUN, quota aviso — documentado.
 
 **Deploy 5b (`871ea07`):** acordeón apilado de personas en móvil — cada `.player-accordion`
 se reubica bajo su `.persona-tab` (`nexusPersonasApplyLayout`); abrir un usuario empuja

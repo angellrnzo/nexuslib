@@ -210,29 +210,23 @@ persona activa en re-render, purga por uid, `#modal-share` muerto,
 aria-labels icon-buttons, `aria-live` en toasts, `manifest.id`,
 `console.log`→debug en SW register.
 
+Aplicado en `da86dc2` (segunda pasada): estrellas operables por teclado
+(role/tabindex/Enter-Espacio vía `data-keydown`), slide de personas con
+>4 tabs (`--active-index` por JS en `nexusPersonaSwitch`), `data-args`
+apóstrofes → helper `nexusJQ` (`&#39;`), titles de `tab-btn` por i18n,
+supabase-js fijado `@2.119.2` + SRI, Edge Functions con `errMsg()`
+(8 funcs, standby+prod).
+
 **Pendiente (priorizado):**
 
-- **A11y**: rating de estrellas no operable por teclado (`<span class="star">`
-  sin role/tabindex/keydown — `app.js:~2724`); botones dinámicos
-  (`mod-act`, search results) sin aria-label; `role="tablist"` contiene
-  `.player-accordion` en móvil (HTML imperfecto, funcional).
-- **Funcional**: slide de personas desktop solo define `--active-index`
-  para n=1..4 (`app.css:1517-1520`) — >4 personas deja el panel activo
-  fuera de vista. Ampliar el mapa o generarlo por JS.
-- **Robustez**: patrón `data-args='[${JSON.stringify(...)}]'` no escapa
-  apóstrofes (`app.js:1789,3302,3332`) — ids provider-controlled hoy,
-  frágil si un título con `'` llega al atributo. Migrar a `&quot;`-style.
-- **Supply chain**: `supabase-js@2` CDN sin versión fijada ni SRI
-  (`index.html:732`); umami igual. Fijar versión exacta.
-- **Edge Functions**: mensajes de error internos llegan al cliente
-  (`(e as Error).message` en catalog-search, client-errors, etc.) —
-  sanitizar a genérico + log server-side.
+- **A11y residual**: botones dinámicos (`mod-act`, search results) sin
+  aria-label; `role="tablist"` contiene `.player-accordion` en móvil
+  (HTML imperfecto, funcional).
 - **QoL**: `supabase-js` sin timeout de request (invoke colgado = UI
-  esperando); `RUN`/`nexusRun` naming legacy de Apps Script (rename
-  `NEXUS_API` en refactor); `localStorage` cache plano ~5MB cuota con
-  bibliotecas grandes (try/catch silencioso ya lo absorbe).
-- **i18n**: `title` de `tab-btn` (index.html:113-126) ES fijo, no pasa
-  por `data-i18n-title`.
+  esperando — requiere wrapper con decisión de UX); `RUN`/`nexusRun`
+  naming legacy de Apps Script (rename `NEXUS_API` en refactor);
+  `localStorage` cache plano ~5MB cuota con bibliotecas grandes
+  (try/catch silencioso ya lo absorbe — evaluar aviso al usuario).
 
 ## Estado de cobertura
 
