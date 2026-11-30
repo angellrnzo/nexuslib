@@ -276,6 +276,54 @@ git rev-parse main beta origin/main origin/beta
 
 **Ojo:** `collectibles-search/index.ts` tiene providers INLINE (no usa `_shared/providers.ts`) — hay que editar ambos lados al tocar providers de coleccionables.
 
+## Notificaciones + Retos anuales (beta, 2026-12)
+
+Epica en curso — commits beta `d4a27a7`→`b631849`, **sin merge a main aún**.
+
+**F1 — Ajustes en perfil** (`d4a27a7`): sección "Notificaciones" en editar perfil.
+Toggles `releases`/`reminders`/`partner` + URL de webhook Discord →
+`profiles.preferences.notifications` (merge, no pisa otras claves). SW v115.
+
+**F2 — `notify-users` edge fn** (`8bdced1`): cron diario. Por usuario con canal
+configurado envía UN mensaje Discord consolidado: lanzamientos de wishlist
+(`cached_releases` ∩ títulos, ventana 14d), recordatorios semanales de
+`in_progress` estancados >14d (dedup por semana ISO), actividad de pareja
+(links accepted, items compartidos, `is_private=false` + `shared_with`).
+Dedup en `notification_log` (migración `18`). SQL cron: `19_notify_users_cron.sql`.
+
+**F3 — Web Push** (`d72c46c`): VAPID keys generadas (pública en secrets + GET de
+`push-subscribe`, privada solo secret). Tabla `push_subscriptions` (migración `20`,
+RLS propia). Fn `push-subscribe` (GET key / POST upsert|remove). `notify-users`
+envía el mismo resumen por push vía `_shared/webpush.ts` (**vendored**
+deno-web-push MIT — `npm:web-push` NO corre en Deno, WORKER_ERROR). SW handlers
+`push`+`notificationclick`. Toggle "Notificaciones del navegador" en perfil.
+Verificado standby: subscribe API OK, notify-users 200.
+
+**F4 — Retos anuales** (`b631849`): card en vista Estadísticas. Metas por
+categoría/año en `preferences.challenges[YYYY]`; progreso = items
+`status=completed` con `updated_at` del año en curso (limitación: no hay
+`completed_at`, updated_at es proxy). Edición inline, sin modal.
+
+**F5 — Evaluación datos extra (hecha, sin código nuevo):**
+- Coleccionables BGG: YA muestra designers/artists/publishers/mechanics/
+  complexity/rating/year vía `meta` genérico en ficha (verificado en BD).
+- Precio: solo existe para juegos Steam (`metadata.price`); sin API gratuita
+  fiable para libros/mangas/cine → no viable.
+- Horas jugadas del usuario: requiere columna en `user_media_tracking` +
+  redefinir `get_items_merged` (gigante) + UI + stats → epic propio propuesto.
+- Playtime estimado (IGDB `time_to_beat`): 4 capas (provider→flatMetaToRow→
+  RPC→ficha) → pospuesto.
+
+**Pendiente para producción:**
+1. Merge beta→main cuando el usuario valide.
+2. Aplicar `18`+`20` en prod; deploy `notify-users`+`push-subscribe` a prod.
+3. Secrets prod: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+   (mismos valores que standby — la pública también la sirve push-subscribe).
+4. Vault prod: `notify_users_url` → correr `19_notify_users_cron.sql`.
+5. **Aviso:** `notify-users` lee `profiles`+`user_media_tracking`+`library_links`
+   con service role — revisar que `notification_log` no crezca sin bound
+   (sin cron de purga; volumen bajo, OK por ahora).
+
 ## Tareas pendientes
 
 - **Discord:** SERVER completo y configurado. Guild "NexusLib" id `1576770191440744549`. Canales por categorías de la web: `📢・INFO` (#reglas #anuncios #bienvenida), `💬・COMUNIDAD` (#general #off-topic #sugerencias #bugs), `🎮・JUEGOS` (#juegos), `📺・VIDEO` (#series #anime #doramas), `📚・LECTURA` (#libros #mangas), `🃏・COLECCIONABLES` (#coleccionables). Invite permanente `https://discord.gg/UKPUUABgZP` en el menú. Bot "NexusLib" id `1576775357464449097`. **Anuncios TCG automáticos YA funcionando** — edge fn `discord-announce` postea en #anuncios (cron lunes 13:00 UTC solo prod). **Pendiente usuario:** rotar token del bot (quedó expuesto en chat) → actualizar secret `DISCORD_BOT_TOKEN` en prod+standby. **Opcional:** rol @Moderador (requiere re-auth del bot con Manage Messages/Kick/Ban o crearlo a mano).
