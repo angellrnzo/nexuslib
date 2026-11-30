@@ -1901,10 +1901,10 @@
 
     @media (max-width: 768px) {
       #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-share, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install {
-        align-items: center; padding: 0;
+        align-items: flex-end; padding: 0;
       }
       .modal-content {
-        border-radius: 16px; max-height: 85dvh; width: 100%; max-width: 100%;
+        border-radius: 16px 16px 0 0; max-height: 85dvh; width: 100%; max-width: 100%;
         padding: 12px 14px;
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 
