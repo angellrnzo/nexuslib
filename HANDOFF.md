@@ -183,7 +183,31 @@ git log --oneline -3 beta main
 git rev-parse main beta origin/main origin/beta
 ```
 
-## Ruta crítica de testeo
+## Estado actual (2026-12-01)
+
+**Último commit:** `9a3cfca` en `beta` — Vendor Tools multi-catalog (Funko, Pokémon, LEGO, Comics).
+
+**Deploys recientes:**
+- `collectibles-search`, `catalog-search`, `catalog-add` deployados en standby + prod
+- Vendor Tools secrets configurados en ambos entornos
+- Discogs OAuth 1.0a implementado en código (pendiente verificación en vivo)
+
+**Providers activos en coleccionables:**
+- Rebrickable (LEGO) ✓
+- Scryfall (Magic) ✓
+- Comic Vine (comics, ruidoso) ✓
+- Vendor Tools (Funko Pop, Pokémon TCG, LEGO, Comics) ✓
+- Discogs (vinilos, OAuth) — código listo, falta verificar
+- BGG (juegos de mesa) — aplicación en aprobación
+- Pokémon TCG API — deprecated, sin key (Scrydex pago)
+
+## Tareas pendientes
+
+- **Discord:** crear servidor Discord y añadir enlace desde el menú hamburguesa (usuario solicitó)
+- **BGG (BoardGameGeek):** revisar periódicamente la aprobación de la aplicación (enviada a boardgamegeek.com/applications) — puede tardar ~1 semana
+- **Vendor Tools:** verificar en vivo que devuelve resultados en coleccionables (deploy hecho, falta test)
+- **Discogs:** verificar OAuth 1.0a funciona en vivo (código listo, falta test)
+- **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras)
 
 1. TESTING.md completo (~93 puntos)
 2. Verificar fixes móviles (flash, swipe, modal centrado)

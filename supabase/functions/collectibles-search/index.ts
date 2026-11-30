@@ -8,7 +8,10 @@ import { json, options, requireUser, rateLimit } from '../_shared/http.ts';
 const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
 const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
 const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
-const DISCOGS_TOKEN = (Deno.env.get('DISCOGS_TOKEN') || '').trim();
+const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
+const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
+const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
+const DISCOGS_SECRET = (Deno.env.get('DISCOGS_CONSUMER_SECRET') || '').trim();
 
 async function buscarRebrickable(query: string, lang: string): Promise<any[]> {
   if (!REBRICKABLE_KEY) return [];
@@ -123,11 +126,27 @@ async function buscarComicVine(query: string): Promise<any[]> {
   }));
 }
 
-// Discogs — vinilos, memorabilia musical (token requerido)
+// Discogs — vinilos, memorabilia musical (OAuth 1.0a PLAINTEXT)
 async function buscarDiscogs(query: string): Promise<any[]> {
-  if (!DISCOGS_TOKEN) return [];
+  if (!DISCOGS_KEY || !DISCOGS_SECRET) return [];
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const nonce = crypto.randomUUID();
   const url = `https://api.discogs.com/database/search?q=${encodeURIComponent(query)}&type=release&per_page=20`;
-  const res = await fetch(url, { headers: { 'Authorization': `Discogs token=${DISCOGS_TOKEN}`, 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  const params = {
+    oauth_consumer_key: DISCOGS_KEY,
+    oauth_nonce: nonce,
+    oauth_signature_method: 'PLAINTEXT',
+    oauth_signature: `${DISCOGS_SECRET}&`,
+    oauth_timestamp: timestamp,
+    oauth_version: '1.0'
+  };
+  const authHeader = Object.entries(params)
+    .map(([k, v]) => `${k}="${encodeURIComponent(v)}"`)
+    .join(', ');
+  const res = await fetch(url, {
+    headers: { 'Authorization': `OAuth ${authHeader}`, 'Accept': 'application/json', 'User-Agent': 'NexusLib/1.0' },
+    signal: AbortSignal.timeout(8000)
+  });
   if (!res.ok) return [];
   const data = await res.json();
   return (data.results || []).map((r: any) => ({
@@ -139,6 +158,36 @@ async function buscarDiscogs(query: string): Promise<any[]> {
     year: r.year ? Number(r.year) : undefined,
     pieces: undefined,
     theme: (r.format || [])[0] || undefined
+  }));
+}
+
+// Vendor Tools — Funko Pop, Pokémon TCG, LEGO, Comics (key + secret)
+async function buscarVendorTools(game: string, query: string, subtype: string): Promise<any[]> {
+  if (!VT_KEY || !VT_SECRET) return [];
+  const url = `https://api.vendortools.net/v1/${game}/cards?name=${encodeURIComponent(query)}`;
+  const res = await fetch(url, {
+    headers: { 'X-Vendor-Tools-Key': VT_KEY, 'X-Vendor-Tools-Secret': VT_SECRET, 'Accept': 'application/json' },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.data?.items || []).slice(0, 20).map((c: any) => ({
+    provider: 'vendortools',
+    external_id: `${game}:${c.slug || c.id}`,
+    title: c.name,
+    cover_url: c.imageUrl || null,
+    subtype,
+    year: c.expansion?.releaseDate ? Number(String(c.expansion.releaseDate).slice(0, 4)) : undefined,
+    pieces: c.attributes?.pieces ? Number(c.attributes.pieces) : undefined,
+    theme: c.expansion?.name || c.attributes?.genre || undefined,
+    // metadata completa para catalog-add
+    meta: {
+      slug: c.slug,
+      collectorNumber: c.collectorNumber,
+      rarity: c.rarity,
+      attributes: c.attributes,
+      expansion: c.expansion
+    }
   }));
 }
 
@@ -165,11 +214,21 @@ Deno.serve(async (req: Request) => {
     // esta configurada se devuelve vacio (frontend usara fallback manual)
     const want = (s: string) => !subtype || subtype === s;
 
-    if (want('lego')) results.push(...await buscarRebrickable(query, lang));
+    if (want('lego')) {
+      results.push(...await buscarRebrickable(query, lang));
+      results.push(...await buscarVendorTools('lego', query, 'lego'));
+    }
     if (want('juego_mesa') || want('boardgame')) results.push(...await buscarBGG(query, lang));
-    if (want('tcg') || want('magic')) results.push(...await buscarScryfall(query));
+    if (want('tcg') || want('magic')) {
+      results.push(...await buscarScryfall(query));
+      results.push(...await buscarVendorTools('pokemon', query, 'tcg'));
+    }
     if (want('tcg') || want('pokemon')) results.push(...await buscarPokemonTCG(query));
-    if (want('figura') || want('funko')) results.push(...await buscarComicVine(query));
+    if (want('figura') || want('funko')) {
+      results.push(...await buscarComicVine(query));
+      results.push(...await buscarVendorTools('funko-pop', query, 'funko'));
+    }
+    if (want('figura') || want('comic')) results.push(...await buscarVendorTools('comic-books', query, 'figura'));
     if (want('vinilo')) results.push(...await buscarDiscogs(query));
 
     return json({ results });

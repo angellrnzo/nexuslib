@@ -1415,8 +1415,11 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
     const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
     if (!VT_KEY || !VT_SECRET) return null;
-    // Buscar en funko-pop por slug
-    const res = await fetch(`https://api.vendortools.net/v1/funko-pop/cards/${encodeURIComponent(extId)}`, {
+    // extId formato: 'game:slug' (ej. 'funko-pop:spider-man-35', 'pokemon:charizard-4')
+    const sep = extId.indexOf(':');
+    const game = sep === -1 ? 'funko-pop' : extId.slice(0, sep);
+    const slug = sep === -1 ? extId : extId.slice(sep + 1);
+    const res = await fetch(`https://api.vendortools.net/v1/${encodeURIComponent(game)}/cards/${encodeURIComponent(slug)}`, {
       headers: {
         'X-Vendor-Tools-Key': VT_KEY,
         'X-Vendor-Tools-Secret': VT_SECRET,
@@ -1426,15 +1429,22 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     if (!res.ok) return null;
     const r: any = (await res.json())?.data;
     if (!r) return null;
+    const subtypeMap: Record<string, string> = {
+      'funko-pop': 'funko', 'pokemon': 'tcg', 'lego': 'lego', 'comic-books': 'figura'
+    };
+    const labelMap: Record<string, string> = {
+      'funko-pop': 'Funko Pop', 'pokemon': 'Pokémon TCG', 'lego': 'LEGO', 'comic-books': 'Comic'
+    };
     return {
       id: `vendortools-${extId}`,
       titulo: r.name,
-      subtitulo: `Funko Pop · ${r.attributes?.genre || r.expansion?.name || ''}`,
+      subtitulo: `${labelMap[game] || game} · ${r.attributes?.genre || r.expansion?.name || ''}`,
       portada: r.imageUrl || null,
-      subtype: 'funko',
+      subtype: subtypeMap[game] || 'figura',
       year: r.expansion?.releaseDate ? Number(String(r.expansion.releaseDate).slice(0, 4)) : undefined,
       theme: r.expansion?.name,
       metadata: {
+        game,
         slug: r.slug,
         collectorNumber: r.collectorNumber,
         rarity: r.rarity,
