@@ -1337,7 +1337,9 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       subtype: 'tcg',
       year: c.released_at ? Number(String(c.released_at).slice(0, 4)) : undefined,
       theme: c.set_name || c.set,
-      descripcion: c.oracle_text || c.flavor_text || undefined,
+      descripcion: c.oracle_text || c.flavor_text
+        || (c.card_faces || []).map((f: any) => f.oracle_text || f.flavor_text).filter(Boolean).join('\n//\n')
+        || undefined,
       metadata: {
         rarity: c.rarity,
         colors: c.colors,
@@ -1422,6 +1424,18 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
     });
     if (!res.ok) return null;
     const r: any = await res.json();
+    // notes de Discogs: notas de coleccionista largas con markup [a=..]/[r=..]/[l=..].
+    // Van ÍNTEGRAS a metadata.notes (sección Datos de la ficha); description recibe
+    // una versión limpia y acotada para el modal.
+    const rawNotes = typeof r.notes === 'string' ? r.notes : '';
+    const cleanNotes = rawNotes
+      .replace(/\[a=([^\]]*)\]/g, '$1')
+      .replace(/\[\/?(?:b|i|u|s|url|img)[^\]]*\]/gi, '')
+      .replace(/\[(?:r|l|ly|da|release|master|label|artist|url)=[^\]]*\]/gi, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const descripcion = cleanNotes.length > 700
+      ? cleanNotes.slice(0, 700).replace(/\s+\S*$/, '') + '…'
+      : (cleanNotes || undefined);
     return {
       id: `discogs-${extId}`,
       titulo: r.title,
@@ -1430,8 +1444,9 @@ async function obtenerMetadataColeccionable(id: string, lang: Lang): Promise<Fla
       subtype: 'vinilo',
       year: r.year ? Number(r.year) : undefined,
       theme: (r.genres || [])[0] || (r.styles || [])[0] || undefined,
-      descripcion: r.notes || undefined,
+      descripcion,
       metadata: {
+        notes: rawNotes || undefined,
         genres: (r.genres || []).map((g: any) => (typeof g === 'string' ? g : g?.name)).filter(Boolean),
         styles: (r.styles || []).map((s: any) => (typeof s === 'string' ? s : s?.name)).filter(Boolean),
         labels: (r.labels || []).map((l: any) => l?.name).filter(Boolean),

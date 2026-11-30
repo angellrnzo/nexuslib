@@ -6288,8 +6288,8 @@
       var fuente = provNames[prov] || (prov || 'Manual');
 
       var COMMON = { subtype: 1, year: 1, theme: 1, pieces: 1, collectorNumber: 1, rarity: 1, publisher: 1, barcode: 1, description: 1 };
-      var SKIP = { catalog_lang: 1, i18n: 1, manual: 1, attributes: 1, expansion: 1, tracklist: 1, identifiers: 1 };
-      var ATTR_SKIP = { id: 1, name: 1, 'source url': 1, language: 1, languageCode: 1, setCode: 1, expansionSortOrder: 1, scrydexId: 1, printedNumber: 1, variant: 1, nationalPokedexNumbers: 1 };
+      var SKIP = { catalog_lang: 1, i18n: 1, manual: 1, attributes: 1, expansion: 1, tracklist: 1, identifiers: 1, notes: 1 };
+      var ATTR_SKIP = { id: 1, name: 1, 'source url': 1, language: 1, languageCode: 1, setCode: 1, expansionSortOrder: 1, scrydexId: 1, printedNumber: 1, variant: 1, nationalPokedexNumbers: 1, flavor_text: 1 };
 
       function label(k) {
         return String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function(c) { return c.toUpperCase(); });
@@ -6344,6 +6344,9 @@
       }
       if (meta.tracklist && meta.tracklist.length) {
         attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">Tracklist:</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+      }
+      if (meta.notes) {
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('vf.notes')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.notes) + '</span></div>';
       }
       out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
 
