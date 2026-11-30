@@ -120,33 +120,81 @@
       return [{ v: '', text: '—' }].concat(keys.map(function(k) { return { v: k, text: t('cm.c.' + k) }; }));
     };
 
-    window.abrirModalCollectibleManual = function() {
+    // Modo edición: external_id del manual que se está actualizando (null = alta nueva)
+    var _cmEditId = null;
+
+    // Rellena el formulario con los datos de un item manual existente
+    function _cmPrefill(item) {
+      var meta = item.meta || {};
+      var setVal = function(id, v) { var el = document.getElementById(id); if (el) el.value = (v == null ? '' : v); };
+      setVal('cm-title', item.titulo || '');
+      setVal('cm-year', meta.year || '');
+      setVal('cm-theme', meta.theme || '');
+      setVal('cm-num', meta.collectorNumber || '');
+      setVal('cm-pieces', meta.pieces || '');
+      setVal('cm-barcode', meta.barcode || '');
+      setVal('cm-publisher', meta.publisher || '');
+      setVal('cm-cover', item.portada || '');
+      setVal('cm-desc', meta.description || '');
+      var valorNum = parseFloat(String(item.valor || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+      setVal('cm-value', isFinite(valorNum) ? valorNum : '');
+      // nota personal de MI persona (las notas son por perfil vinculado)
+      var mySuf = '';
+      try {
+        var ps = (typeof nexusItemPersonas === 'function') ? nexusItemPersonas(item) : [];
+        var mine = ps.filter(function(p) { return p.mine; })[0] || ps[0];
+        mySuf = mine ? mine.suffix : '';
+      } catch (e) {}
+      setVal('cm-notes', item['nota' + mySuf] || item.nota || '');
+
+      // selects: valores guardados (subtype/año van en meta; ownership/condicion/valor en tracking)
+      document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), meta.subtype || 'otro');
+      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), item.ownership || 'tengo');
+      document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), item.condicion || '');
+      document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), meta.rarity || '');
+      initCustomSelect('cm-subtype-dropdown');
+      initCustomSelect('cm-ownership-dropdown');
+      initCustomSelect('cm-condition-dropdown');
+      initCustomSelect('cm-rarity-dropdown');
+    }
+
+    window.abrirModalCollectibleManual = function(item) {
       var m = document.getElementById('modal-collectible-manual');
       m.style.display = 'flex';
       m.style.opacity = '1';
       history.pushState(null, '', window.location.href);
+      _cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
+
       // Reset form
       ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.value = '';
       });
       document.getElementById('cm-save-btn').disabled = false;
-      document.getElementById('cm-save-btn').textContent = t('cm.save');
-      
-      // Inicializar custom-selects
-      document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
-      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
-      document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
-      document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), '');
-      
-      initCustomSelect('cm-subtype-dropdown');
-      initCustomSelect('cm-ownership-dropdown');
-      initCustomSelect('cm-condition-dropdown');
-      initCustomSelect('cm-rarity-dropdown');
-      
+
+      var editing = !!_cmEditId;
+      var titleEl = m.querySelector('.modal-title span');
+      if (titleEl) titleEl.textContent = t(editing ? 'cm.edittitle' : 'cm.title');
+      document.getElementById('cm-save-btn').textContent = t(editing ? 'cm.saveedit' : 'cm.save');
+
+      if (editing) {
+        _cmPrefill(item);
+      } else {
+        // Inicializar custom-selects
+        document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
+        document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
+        document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
+        document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), '');
+        initCustomSelect('cm-subtype-dropdown');
+        initCustomSelect('cm-ownership-dropdown');
+        initCustomSelect('cm-condition-dropdown');
+        initCustomSelect('cm-rarity-dropdown');
+      }
+
       setTimeout(function() { document.getElementById('cm-title').focus(); }, 100);
     };
 
     window.cerrarModalCollectibleManual = function() {
+      _cmEditId = null;
       var m = document.getElementById('modal-collectible-manual');
       m.style.opacity = '0';
       setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
@@ -174,25 +222,28 @@
         var _gv = function(id) { var v = document.getElementById(id).value.trim(); return v || null; };
         var _gn = function(id) { var v = parseFloat(document.getElementById(id).value); return isFinite(v) && v > 0 ? v : null; };
         
+        var ficha = {
+          title: title,
+          subtype: subtype,
+          year: _gn('cm-year'),
+          theme: _gv('cm-theme'),
+          collectorNumber: _gv('cm-num'),
+          rarity: rarity || null,
+          pieces: _gn('cm-pieces'),
+          barcode: _gv('cm-barcode'),
+          publisher: _gv('cm-publisher'),
+          coverUrl: _gv('cm-cover'),
+          description: _gv('cm-desc'),
+          ownership_status: ownership,
+          condition: condition || null,
+          value: value,
+          notes: notes
+        };
+        if (_cmEditId) ficha.external_id = _cmEditId;
+
         var payload = {
           category: 'Coleccionables',
-          idOrUrlOrName: 'manual-full:' + JSON.stringify({
-            title: title,
-            subtype: subtype,
-            year: _gn('cm-year'),
-            theme: _gv('cm-theme'),
-            collectorNumber: _gv('cm-num'),
-            rarity: rarity || null,
-            pieces: _gn('cm-pieces'),
-            barcode: _gv('cm-barcode'),
-            publisher: _gv('cm-publisher'),
-            coverUrl: _gv('cm-cover'),
-            description: _gv('cm-desc'),
-            ownership_status: ownership,
-            condition: condition || null,
-            value: value,
-            notes: notes
-          }),
+          idOrUrlOrName: (_cmEditId ? 'manual-edit:' : 'manual-full:') + JSON.stringify(ficha),
           lang: NEXUS_LANG
         };
         

@@ -106,6 +106,16 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
       return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
     }
   }
+
+  // Si es manual-edit:{json}, actualizar un coleccionable manual existente
+  if (input.startsWith('manual-edit:')) {
+    try {
+      const meta = JSON.parse(input.slice(12)); // quitar 'manual-edit:'
+      return await editManualCollectible(admin, userId, libIds, meta);
+    } catch (e) {
+      return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
+    }
+  }
   
   // Si es manual:título, crear directamente sin buscar en APIs
   if (input.startsWith('manual:')) {
@@ -297,6 +307,84 @@ async function addManualCollectibleFull(admin: any, userId: string, libIds: stri
   return json({ success: true, msg: '¡Añadido: ' + meta.title + '!' });
 }
 
+// Edición de un coleccionable manual existente: actualiza la ficha
+// (media_items) y el tracking del usuario (ownership/condicion/valor/notas).
+// Solo procede si el item está en alguna biblioteca personal del usuario.
+async function editManualCollectible(admin: any, userId: string, libIds: string[], meta: any) {
+  const extId = String(meta?.external_id || '');
+  if (!/^manual-[a-z0-9-]+$/i.test(extId)) {
+    return json({ success: false, msg: 'ID de elemento inválido.' }, 400);
+  }
+  if (!meta || typeof meta !== 'object' || typeof meta.title !== 'string' || !meta.title.trim()) {
+    return json({ success: false, msg: 'Datos manuales inválidos.' }, 400);
+  }
+
+  const { data: item } = await admin.from('media_items')
+    .select('id, title, metadata')
+    .eq('category', 'Coleccionables').eq('provider', 'manual').eq('external_id', extId)
+    .maybeSingle();
+  if (!item) return json({ success: false, msg: 'Elemento no encontrado.' }, 404);
+
+  // El item debe estar en alguna biblioteca del usuario (evita editar ajenos)
+  const { data: owned } = await admin.from('library_items')
+    .select('id')
+    .eq('media_item_id', item.id).in('library_id', libIds).is('deleted_at', null).limit(1);
+  if (!owned || !owned.length) {
+    return json({ success: false, msg: 'Este elemento no está en tu biblioteca.' }, 403);
+  }
+
+  // metadata: conserva claves no-manuales (catalog_lang, i18n) y reescribe
+  // las claves de ficha manual — las ausentes se eliminan (permite limpiar)
+  const MANUAL_KEYS = ['subtype', 'year', 'theme', 'collectorNumber', 'rarity', 'pieces', 'barcode', 'publisher', 'description'];
+  const m: Record<string, unknown> = { ...(item.metadata || {}), manual: true };
+  for (const k of MANUAL_KEYS) delete m[k];
+  for (const k of MANUAL_KEYS) {
+    const v = meta[k];
+    if (v !== undefined && v !== null && v !== '') m[k] = v;
+  }
+  m.subtype = meta.subtype || 'otro';
+
+  const coverUrl = typeof meta.coverUrl === 'string' && /^https?:\/\//.test(meta.coverUrl) ? meta.coverUrl : null;
+  const upd = await admin.from('media_items')
+    .update({
+      title: meta.title.trim(),
+      cover_url: coverUrl,
+      metadata: m,
+      metadata_updated_at: new Date().toISOString(),
+    })
+    .eq('id', item.id);
+  if (upd.error) throw new Error(upd.error.message);
+
+  // Upsert tracking propio (mismo shape que el alta manual)
+  const { data: existing } = await admin.from('user_media_tracking')
+    .select('id')
+    .eq('media_item_id', item.id)
+    .eq('profile_id', userId)
+    .maybeSingle();
+
+  // status NO se toca en edición — solo campos de posesión de la ficha.
+  // ownership '—' (vacío) limpia a null en vez de forzar 'tengo'
+  const trackingData = {
+    ownership_status: meta.ownership_status || null,
+    condition: meta.condition || null,
+    value: meta.value != null && isFinite(Number(meta.value)) ? Number(meta.value) : null,
+    personal_notes: meta.notes || null
+  };
+
+  if (existing) {
+    await admin.from('user_media_tracking').update(trackingData).eq('id', existing.id);
+  } else {
+    await admin.from('user_media_tracking').insert({
+      profile_id: userId,
+      media_item_id: item.id,
+      status: 'backlog',
+      ...trackingData
+    });
+  }
+
+  return json({ success: true, msg: '¡Ficha actualizada: ' + meta.title.trim() + '!' });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return options();
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -312,7 +400,8 @@ Deno.serve(async (req: Request) => {
     const category = String(body.category || '') as Category;
     const rawInput = String(body.idOrUrlOrName || '').trim();
     // manual-full:{json} lleva la ficha completa — el cap de 300 la rompería a la mitad
-    const input = rawInput.startsWith('manual-full:') ? rawInput.slice(0, 20000) : rawInput.slice(0, 300);
+    const isManualPayload = rawInput.startsWith('manual-full:') || rawInput.startsWith('manual-edit:');
+    const input = isManualPayload ? rawInput.slice(0, 20000) : rawInput.slice(0, 300);
     const lang = body.lang === 'en' ? 'en' : 'es';
     if (!CATEGORIES.includes(category)) return json({ success: false, msg: 'Categoría inválida.' }, 400);
     if (!input) return json({ success: false, msg: 'Introduce un valor válido.' });

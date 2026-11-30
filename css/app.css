@@ -1615,7 +1615,8 @@
     .action-buttons > .btn.btn-steam,
     .action-buttons > .btn.btn-db,
     .action-buttons > .btn.btn-repair,
-    .action-buttons > .btn.btn-delete {
+    .action-buttons > .btn.btn-delete,
+    .action-buttons > .btn.btn-edit {
       padding: 10px; border-radius: 12px; font-size: 12px; text-decoration: none; text-align: center; justify-content: center;
       border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent) !important;
       transition: border-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out), background var(--t-base) var(--ease-out);
@@ -1628,6 +1629,8 @@
     .action-buttons > .btn.btn-repair:hover { border-color: color-mix(in srgb, var(--warning) 55%, transparent) !important; box-shadow: 0 0 22px color-mix(in srgb, var(--warning) 18%, transparent), 0 12px 30px color-mix(in srgb, var(--ink) 30%, transparent); }
     .action-buttons > .btn.btn-delete { background: color-mix(in srgb, var(--danger) 7%, transparent); color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 25%, transparent) !important; }
     .action-buttons > .btn.btn-delete:hover { border-color: color-mix(in srgb, var(--danger) 55%, transparent) !important; box-shadow: 0 0 22px color-mix(in srgb, var(--danger) 18%, transparent), 0 12px 30px color-mix(in srgb, var(--ink) 30%, transparent); }
+    .action-buttons > .btn.btn-edit { background: color-mix(in srgb, var(--success) 7%, transparent); color: var(--success-text); border-color: color-mix(in srgb, var(--success) 25%, transparent) !important; }
+    .action-buttons > .btn.btn-edit:hover { border-color: color-mix(in srgb, var(--success) 55%, transparent) !important; box-shadow: 0 0 22px color-mix(in srgb, var(--success) 18%, transparent), 0 12px 30px color-mix(in srgb, var(--ink) 30%, transparent); }
 
     /* ---- MODS TRACKER: rediseno unificado (tabs + chips + skeleton + grid-rows) ---- */
     .mods-accordion {
