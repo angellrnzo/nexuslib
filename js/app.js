@@ -353,6 +353,8 @@
         'cm.ph.desc': 'Flavor text, notas de diseño…', 'cm.fownership': 'Estado', 'cm.fcondition': 'Condición',
         'cm.fvalue': 'Valor estimado (€)', 'cm.fnotes': 'Notas (opcional)', 'cm.ph.notes': 'Detalles adicionales...',
         'cm.cancel': 'Cancelar', 'cm.save': 'Guardar', 'cm.saving': 'Guardando...',
+        'cm.edit': 'Editar ficha', 'cm.edittitle': 'Editar coleccionable',
+        'cm.saveedit': 'Guardar cambios', 'cm.updated': '¡Ficha actualizada!',
         'cm.errtitle': 'Introduce un título', 'cm.added': '¡Añadido!', 'cm.erradd': 'Error al añadir',
         'cm.st.lego': 'LEGO', 'cm.st.juego_mesa': 'Juego de mesa', 'cm.st.figura': 'Figura',
         'cm.st.funko': 'Funko Pop', 'cm.st.rompecabezas': 'Rompecabezas', 'cm.st.tcg': 'TCG (cartas)',
@@ -559,6 +561,8 @@
         'cm.ph.desc': 'Flavor text, design notes…', 'cm.fownership': 'Status', 'cm.fcondition': 'Condition',
         'cm.fvalue': 'Estimated value (€)', 'cm.fnotes': 'Notes (optional)', 'cm.ph.notes': 'Additional details...',
         'cm.cancel': 'Cancel', 'cm.save': 'Save', 'cm.saving': 'Saving...',
+        'cm.edit': 'Edit item', 'cm.edittitle': 'Edit collectible',
+        'cm.saveedit': 'Save changes', 'cm.updated': 'Item updated!',
         'cm.errtitle': 'Enter a title', 'cm.added': 'Added!', 'cm.erradd': 'Error adding',
         'cm.st.lego': 'LEGO', 'cm.st.juego_mesa': 'Board game', 'cm.st.figura': 'Figure',
         'cm.st.funko': 'Funko Pop', 'cm.st.rompecabezas': 'Puzzle', 'cm.st.tcg': 'TCG (cards)',
@@ -2204,6 +2208,12 @@
       currentItemId = it.id;
       detenerTrailer();
 
+      // Editar ficha: solo coleccionables de alta manual (provider 'manual')
+      var btnEditManual = document.getElementById('btn-edit-manual');
+      if (btnEditManual) {
+        btnEditManual.style.display = (currentCategory === 'Coleccionables' && it.provider === 'manual') ? '' : 'none';
+      }
+
       var headerGrid = document.getElementById('m-header-grid');
       headerGrid.className = 'modal-header-grid ' + (currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape'));
 
@@ -2959,6 +2969,17 @@
           showToast(t('err.prefix') + err.message, 'error');
         })
         .repararItemIndividual(currentCategory, currentItemId);
+    }
+
+    // Abre el modal de alta manual en modo edición para el item actual
+    // (solo visible en coleccionables provider='manual' — ver btn-edit-manual)
+    function abrirEdicionCollectibleManual() {
+      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      if (!it || it.provider !== 'manual') return;
+      cerrarModal();
+      if (typeof window.abrirModalCollectibleManual === 'function') {
+        window.abrirModalCollectibleManual(it);
+      }
     }
 
     function eliminarItemActual() {
