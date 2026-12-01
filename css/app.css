@@ -1494,6 +1494,8 @@
     .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .horas-input { margin-bottom: 0; flex: 1; min-width: 0; }
     .ttb-hint { font-size: 11px; color: var(--muted); margin: -2px 0 6px; }
+    .ttb-hint .ttb-est, .ttb-hint .ttb-mine { display: block; }
+    .ttb-hint .ttb-mine { color: var(--accent); font-weight: 600; margin-top: 1px; }
 
     /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
