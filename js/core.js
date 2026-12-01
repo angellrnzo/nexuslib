@@ -213,7 +213,7 @@
           if (r.error) throw new Error(r.error.message);
           return (r.data || []).map(function(x) {
             var mi = x.media_items || {};
-            return { categoria: mi.category || '', id: String(mi.external_id || ''), titulo: mi.title || 'Elemento sin título' };
+            return { categoria: mi.category || '', id: String(mi.external_id || ''), titulo: mi.title || t('md.sintitulo') };
           });
         })());
       },
@@ -229,7 +229,7 @@
               return [{
                 id: 'manual:' + query,
                 titulo: query,
-                subtitulo: 'Manual (no encontrado en APIs)',
+                subtitulo: t('res.manualnf'),
                 portada: ''
               }];
             }
@@ -240,7 +240,7 @@
               return {
                 id: isManual ? 'manual:' + query : r.provider + '-' + r.external_id,
                 titulo: r.title,
-                subtitulo: isManual ? 'Manual (no encontrado en APIs)' : subLbl,
+                subtitulo: isManual ? t('res.manualnf') : subLbl,
                 portada: r.cover_url || ''
               };
             });

@@ -78,7 +78,7 @@
     function cerrarCalendario() {
       var m = document.getElementById('modal-calendario');
       m.style.opacity = '0';
-      setTimeout(() => m.style.display = 'none', 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
     }
 
     // ---- MODAL INSTALAR APP (PWA) ----
@@ -136,7 +136,7 @@
     function cerrarModalInstall() {
       var m = document.getElementById('modal-install');
       m.style.opacity = '0';
-      setTimeout(() => m.style.display = 'none', 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
     }
 
     function instalarApp() {
@@ -158,7 +158,7 @@
       CAL_CATS.forEach(function(c) {
         if (!catsPresent[c]) return;
         chips += '<button class="cal-chip' + (NEXUS.state._calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ([c]) + "'>" +
-          svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[c].label) + '</button>';
+          svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(catText(c, 'label')) + '</button>';
       });
       chips += '<button class="cal-chip' + (NEXUS.state._calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['sets']) + "'>" +
         svgIcon('i-calendar', 'ico-sm') + ' ' + escaparHTML(t('cal.sets')) + '</button>';
@@ -236,7 +236,7 @@
             '<div class="cal-info"><div class="cal-title">' + escaparHTML(x.titulo) + '</div>' +
             '<div class="cal-date">' + escaparHTML(_calDayLabel(x.d)) + '</div></div>' +
             (x.wish ? '<span class="cal-wish" title="' + escaparHTML(t('cal.wish')) + '">' + svgIcon('i-heart-fill', 'ico-sm') + '</span>' : '') +
-            '<span class="cal-cat">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[x.cat].label) + '</span>' +
+            '<span class="cal-cat">' + svgIcon(CAT_CONFIG[x.cat].icon, 'ico-sm') + ' ' + escaparHTML(catText(x.cat, 'label')) + '</span>' +
             '</div>';
         });
         h += '</div>';

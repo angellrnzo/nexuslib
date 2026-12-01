@@ -4,7 +4,7 @@
     NEXUS.state.elementosPorPagina = 36;
     NEXUS.state.paginaActual = 1;
     NEXUS.state.observer = null;
-    NEXUS.state.itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [] };
+    NEXUS.state.itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [], Coleccionables: [] };
     NEXUS.state.filteredItems = [];
 
     // ---- personas dinámicas (Phase 5: multi-vínculo) ----
@@ -233,6 +233,20 @@
       'Próximamente': 'Coming soon', 'Cancelado': 'Cancelled', 'Cancelada': 'Cancelled',
       'En pausa': 'On hiatus', 'Estrenada': 'Released',
       'Sin sinopsis disponible.': 'No synopsis available.', 'Sin título': 'Untitled',
+      // generos de libros (Open Library)
+      'Ficción': 'Fiction', 'No ficción': 'Non-fiction', 'Poesía': 'Poetry', 'Ensayo': 'Essay',
+      'Autoayuda': 'Self-help', 'Juvenil': 'Young adult', 'Infantil': 'Children', 'Antología': 'Anthology',
+      'Relatos': 'Short stories', 'Humor': 'Humor', 'Ciencia': 'Science', 'Historia': 'History',
+      'Filosofía': 'Philosophy', 'Psicología': 'Psychology', 'Política': 'Politics', 'Economía': 'Economics',
+      'Negocios': 'Business', 'Salud': 'Health', 'Cocina': 'Cooking', 'Viajes': 'Travel', 'Arte': 'Art',
+      'Música': 'Music', 'Cine': 'Film', 'Teatro': 'Theater', 'Tecnología': 'Technology', 'Referencias': 'Reference',
+      'Religión': 'Religion', 'Autoayuda y superación personal': 'Self-help',
+      // tags de Steam / estados / demografias extra
+      'Multijugador': 'Multiplayer', 'Un jugador': 'Singleplayer', 'Cooperativo': 'Co-op',
+      'Acceso anticipado': 'Early Access', 'En línea': 'Online', 'Logros': 'Achievements',
+      'Capturas de pantalla': 'Screenshots', 'Estadísticas': 'Statistics', 'Comentarios de la comunidad': 'Community',
+      'En desarrollo': 'In development', 'En pruebas': 'In beta', 'Postergado': 'Postponed', 'Completada': 'Completed',
+      'Kodomo': 'Kodomo', 'Otome': 'Otome', 'Gekiga': 'Gekiga',
       'Autor por definir': 'Author TBD', 'Ficha obtenida mediante respaldo.': 'Entry fetched via fallback source.',
       'Juego retirado de la tienda de Steam o restringido por clasificación; metadata recuperada desde archivo PICS.': 'Delisted or region-restricted Steam game; metadata recovered from PICS archive.'
     };
@@ -699,6 +713,7 @@
         history.pushState({ nexusStats: 1 }, '', window.location.href);
         statsView.classList.remove('stats-exit');
         statsView.classList.remove('stats-enter');
+        statsView._exitToken = (statsView._exitToken || 0) + 1;
         void statsView.offsetWidth;
         statsView.classList.add('stats-enter');
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
@@ -720,7 +735,10 @@
           statsView.style.display = 'flex';
           statsView.scrollTop = Math.max(0, -svRect.top);
           statsView.classList.add('stats-exit');
+          var exitToken = (statsView._exitToken = (statsView._exitToken || 0) + 1);
           setTimeout(function() {
+            // guarda: si se re-entro a Estadisticas o salio otra vez, no tocar
+            if (statsView._exitToken !== exitToken || document.body.classList.contains('view-stats')) return;
             statsView.style.display = 'none';
             statsView.classList.remove('stats-exit');
             statsView.style.removeProperty('--stats-exit-top');
@@ -1354,7 +1372,7 @@
         } else if (NEXUS.state.currentCategory === 'Libros' && it.extension && it.extension !== 'N/A') {
           topBadgeHTML = `<div class="top-badge">${svgIcon('i-book', 'ico-sm')} ${escaparHTML(metaTr(it.extension))}</div>`;
         } else if (NEXUS.state.currentCategory === 'Mangas' && it.demografia) {
-          topBadgeHTML = `<div class="top-badge">${svgIcon('i-manga', 'ico-sm')} ${escaparHTML(it.demografia)}</div>`;
+          topBadgeHTML = `<div class="top-badge">${svgIcon('i-manga', 'ico-sm')} ${escaparHTML(metaTr(it.demografia))}</div>`;
         }
 
         var wishBadgeHTML = anyWish ?
@@ -2072,7 +2090,8 @@
       if (cat === 'Juegos') {
         var rawBuild = String(it.buildEstable || it.versionEstable || 'N/A').trim();
         var buildTexto = /^estable:/i.test(rawBuild) ? rawBuild : ('Build: ' + rawBuild);
-        var badgeBuild = `<div class="badge-ver badge-estable">${escaparHTML(buildTexto)}</div>`;
+        var badgeBuild = (rawBuild !== '-' && rawBuild !== 'N/A')
+          ? `<div class="badge-ver badge-estable">${escaparHTML(buildTexto)}</div>` : '';
         var badgeFecha = (it.fechaEstable && it.fechaEstable !== 'N/A' && it.fechaEstable !== '-')
           ? `<div class="badge-ver badge-patch">${t('md.fechabuild')}: ${escaparHTML(it.fechaEstable)}</div>`
           : '';
@@ -2105,7 +2124,7 @@
       if (cat === 'Coleccionables') return bScore;
       // Libros
       var b1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
-      var b2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
+      var b2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(it.extension)} ${escaparHTML(t('md.pags'))}</div>` : '';
       var b3 = (it.isbn && it.isbn !== 'N/A') ? `<div class="badge-ver badge-beta">ISBN: ${escaparHTML(it.isbn)}</div>` : '';
       return b1 + b2 + b3 + bScore;
     }
@@ -2210,7 +2229,7 @@
         document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
       } else {
         document.getElementById('m-details-list').innerHTML = rows
-          .filter(r => r[1] && r[1] !== 'N/A')
+          .filter(r => r[1] && r[1] !== 'N/A' && r[1] !== '-')
           .map(r => `<div class="detail-row"><span class="detail-label">${r[0]}:</span><span class="detail-val">${escaparHTML(r[1])}</span></div>`)
           .join('');
       }
@@ -2240,29 +2259,56 @@
     function nexusModalSetEnlaces(it) {
       var b1El = document.getElementById('btn-ext-1');
       var b2El = document.getElementById('btn-ext-2');
-      if (NEXUS.state.currentCategory === 'Juegos') {
-        b1El.innerText = t('ext.steam'); b1El.href = `https://store.steampowered.com/app/${it.id}/?l=spanish`;
+      var cat = NEXUS.state.currentCategory;
+      // reset: sin esto Coleccionables heredaba el href del modal anterior
+      b1El.style.display = ''; b2El.style.display = '';
+      if (cat === 'Juegos') {
+        var steamLang = NEXUS_LANG === 'en' ? 'english' : 'spanish';
+        b1El.innerText = t('ext.steam'); b1El.href = `https://store.steampowered.com/app/${it.id}/?l=${steamLang}`;
         b2El.innerText = 'SteamDB'; b2El.href = `https://steamdb.info/app/${it.id}/`;
-      } else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
+      } else if (cat === 'Peliculas_Series') {
         var p = String(it.id).split('-');
-        b1El.innerText = t('ext.tmdb'); b1El.href = `https://www.themoviedb.org/${p[0]}/${p[1] || p[0]}`;
+        var tmdbUrl = (p[0] === 'movie' || p[0] === 'tv')
+          ? `https://www.themoviedb.org/${p[0]}/${p[1] || p[0]}`
+          : `https://www.themoviedb.org/search?query=${encodeURIComponent(it.titulo)}`;
+        b1El.innerText = t('ext.tmdb'); b1El.href = tmdbUrl;
         b2El.innerText = 'JustWatch'; b2El.href = `https://www.justwatch.com/${NEXUS_LANG === 'en' ? 'en' : 'es'}/buscar?q=${encodeURIComponent(it.titulo)}`;
-      } else if (NEXUS.state.currentCategory === 'Libros') {
+      } else if (cat === 'Libros') {
         var bookId = String(it.id || '').trim();
         b1El.innerText = 'Open Library';
         if (/^OL\d+M$/i.test(bookId)) {
           b1El.href = `https://openlibrary.org/books/${encodeURIComponent(bookId)}`;
         } else if (/^OL\d+W$/i.test(bookId)) {
           b1El.href = `https://openlibrary.org/works/${encodeURIComponent(bookId)}`;
+        } else if (/^\d+W$/i.test(bookId)) {
+          b1El.href = `https://openlibrary.org/works/OL${bookId.toUpperCase()}`;
+        } else if (/^\d+M$/i.test(bookId)) {
+          b1El.href = `https://openlibrary.org/books/OL${bookId.toUpperCase()}`;
         } else {
           b1El.href = `https://openlibrary.org/search?q=${encodeURIComponent(it.titulo)}`;
         }
         b2El.innerText = 'Goodreads'; b2El.href = `https://www.goodreads.com/search?q=${encodeURIComponent(it.titulo)}`;
-      } else if (NEXUS.state.currentCategory === 'Mangas') {
-        var isAL = String(it.id).startsWith('al-');
-        b1El.innerText = isAL ? t('ext.anilist') : 'MyAnimeList';
-        b1El.href = isAL ? `https://anilist.co/manga/${String(it.id).replace('al-', '')}` : `https://myanimelist.net/manga/${it.id}`;
+      } else if (cat === 'Mangas') {
+        var prov = String(it.provider || '');
+        var mid = String(it.id || '').trim();
+        b1El.innerText = prov === 'anilist' ? t('ext.anilist') : 'MyAnimeList';
+        if (prov === 'anilist') {
+          b1El.href = `https://anilist.co/manga/${mid}`;
+        } else {
+          b1El.href = `https://myanimelist.net/manga/${mid.replace(/^jikan-/, '')}`;
+        }
         b2El.innerText = t('ext.anisearch'); b2El.href = `https://anilist.co/search/manga?search=${encodeURIComponent(it.titulo)}`;
+      } else if (cat === 'Coleccionables') {
+        var cp = String(it.provider || '');
+        if (cp === 'discogs') {
+          b1El.innerText = 'Discogs'; b1El.href = `https://www.discogs.com/search/?q=${encodeURIComponent(it.titulo)}`;
+          b2El.style.display = 'none';
+        } else if (cp === 'scryfall') {
+          b1El.innerText = 'Scryfall'; b1El.href = `https://scryfall.com/search?q=${encodeURIComponent(it.titulo)}`;
+          b2El.style.display = 'none';
+        } else {
+          b1El.style.display = 'none'; b2El.style.display = 'none';
+        }
       }
     }
 
@@ -2464,7 +2510,7 @@
       var url = document.getElementById('mod-url').value.trim();
       var notas = document.getElementById('mod-notas').value.trim();
       nexusValidarFormMods();
-      if (!nombre) { showToast && showToast('Ponle nombre al mod.', 'error'); return; }
+      if (!nombre) { showToast && showToast(t('mods.noname'), 'error'); return; }
       window._nexusModSaving = true;
       try {
         await nexusEnsureProfile();
@@ -2867,7 +2913,7 @@
     }
     function cerrarConfirmModal() {
       var m = document.getElementById('modal-confirm');
-      if (m) { m.style.opacity = '0'; setTimeout(function() { m.style.display = 'none'; }, 220); }
+      if (m) { m.style.opacity = '0'; setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220); }
       if (NEXUS.state._confirmResolve) { var cb = NEXUS.state._confirmResolve; NEXUS.state._confirmResolve = null; cb(false); }
     }
 
@@ -3131,7 +3177,7 @@
     function cerrarMatchModal() {
       var modal = document.getElementById('modal-match');
       modal.style.opacity = '0';
-      setTimeout(() => modal.style.display = 'none', 220);
+      setTimeout(() => { if (modal.style.opacity === '0') modal.style.display = 'none'; }, 220);
     }
 
     function cambiarMatchCat(cat) {
@@ -3214,7 +3260,7 @@
     function cerrarPapelera() {
       var m = document.getElementById('modal-papelera');
       m.style.opacity = '0';
-      setTimeout(() => m.style.display = 'none', 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
     }
 
 
