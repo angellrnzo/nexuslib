@@ -1345,6 +1345,7 @@
     }
     .modal-subtitle span:first-child { overflow-wrap: break-word; min-width: 0; }
     .modal-price { color: var(--price); font-weight: 800; font-size: 13px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .m-price-low { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 3px; }
 
     .version-badges { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .badge-ver { padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; }

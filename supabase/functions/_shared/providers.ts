@@ -19,6 +19,61 @@ export interface FlatMeta {
 
 const STEAMGRIDDB_API_KEY = (Deno.env.get('STEAMGRIDDB_API_KEY') || '').trim();
 const TMDB_API_KEY = (Deno.env.get('TMDB_API_KEY') || '').trim();
+const ITAD_API_KEY = (Deno.env.get('ITAD_API_KEY') || '').trim();
+
+// IsThereAnyDeal: minimo historico de precio para juegos Steam.
+// shop id 61 = Steam; el id externo es 'app/{appid}'. Devuelve
+// {itadId, low:{price,regular,cut,timestamp,shop}} o null.
+async function itadLowForApp(appId: string): Promise<{
+  itadId?: string;
+  low?: { price: string; regular: string; cut: number; date: string; shop: string };
+} | null> {
+  if (!ITAD_API_KEY) return null;
+  try {
+    const shopId = 'app/' + appId;
+    const lk = await fetch(
+      'https://api.isthereanydeal.com/lookup/id/shop/61/v1',
+      {
+        method: 'POST',
+        headers: { 'ITAD-API-Key': ITAD_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify([shopId]),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!lk.ok) return null;
+    const lkJson: any = await lk.json();
+    const itadId = lkJson && lkJson[shopId];
+    if (!itadId) return null;
+
+    const hl = await fetch(
+      'https://api.isthereanydeal.com/games/historylow/v1?country=US',
+      {
+        method: 'POST',
+        headers: { 'ITAD-API-Key': ITAD_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify([itadId]),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!hl.ok) return { itadId };
+    const hlJson: any = await hl.json();
+    const low = Array.isArray(hlJson) && hlJson[0] && hlJson[0].low ? hlJson[0].low : null;
+    if (!low || !low.price) return { itadId };
+    const fmt = (p: any) => p && p.amount != null
+      ? p.currency + ' ' + Number(p.amount).toFixed(2) : '';
+    return {
+      itadId,
+      low: {
+        price: fmt(low.price),
+        regular: fmt(low.regular),
+        cut: Number(low.cut) || 0,
+        date: String(low.timestamp || '').slice(0, 10),
+        shop: low.shop && low.shop.name ? String(low.shop.name) : '',
+      },
+    };
+  } catch {
+    return null;
+  }
+}
 
 // OpenLibrary pide UA identificado (app + email) para rate limit 3x (3 req/s).
 const OL_UA = 'NexusLib/1.0 (angellrnzo@gmail.com; https://github.com/angellrnzo/nexuslib)';
@@ -862,6 +917,15 @@ export async function obtenerMetadataSteam(appId: string, lang: Lang = 'es'): Pr
     } catch { /* sgdb opcional */ }
   }
 
+  // precio minimo historico via IsThereAnyDeal (solo si el juego esta en tienda)
+  if (encontradoEnTienda) {
+    const itad = await itadLowForApp(cleanId);
+    if (itad) {
+      base.itadId = itad.itadId;
+      if (itad.low) base.itadLow = itad.low;
+    }
+  }
+
   return base;
 }
 
@@ -1672,6 +1736,15 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     set('developer', strOrUndef(meta.creador));
     set('publisher', strOrUndef(meta.editorial));
     set('price', strOrUndef(meta.precio));
+    const itadLow = meta.itadLow as { price?: string; regular?: string; cut?: number; date?: string; shop?: string } | undefined;
+    if (itadLow && itadLow.price) {
+      set('price_low', itadLow.price);
+      set('price_low_regular', itadLow.regular);
+      set('price_low_cut', itadLow.cut);
+      set('price_low_date', itadLow.date);
+      set('price_low_shop', itadLow.shop);
+    }
+    set('itad_id', strOrUndef(meta.itadId));
     set('steam_deck', strOrUndef(meta.steamdeck));
     set('screenshots', strOrUndef(meta.capturas));
     set('modes', strOrUndef(meta.modos));
