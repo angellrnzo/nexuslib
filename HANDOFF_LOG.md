@@ -162,3 +162,9 @@ Batch grande (~130 commits). Resumen por tema:
 - Fixes previos del día: icono Discord oficial Clyde + token `--discord`, clave `menu.discord` ES/EN, revisión Gemini+NORMS de calendario/backup (tokens `--set-*`, clases `.bk-*`), test E2E sintético completo standby.
 
 
+
+## 2026-12-01 (noche)
+- Discord: token bot rotado+verificado; #tcg-drops creado y DISCORD_CHANNEL_ID actualizado (prod+standby). Reorg de canales: bot sin Manage Channels → pasos manuales pendientes (arrastrar tcg-drops a categoria, crear canales del plan Gemini).
+- APIs: GOOGLE_BOOKS_API_KEY + IGDB_CLIENT_ID/SECRET configuradas prod+standby (IGDB = fallback auto en busqueda Juegos).
+- Epic horas jugadas extraido a EPIC_playtime.md.
+- Revision con agente: 12 hallazgos → fixeados 8 (dedup partner, paginacion, batching, guards, push race, SW claim); merge a main 7760e5c; notify-users redeployado prod+standby.
