@@ -1391,6 +1391,7 @@
     .badge-patch { background: color-mix(in srgb, var(--bright) 10%, transparent); color: var(--bright); }
     .badge-estable { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success-text); }
     .badge-beta { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning-text); }
+    .badge-score { background: color-mix(in srgb, var(--gold, #d4a017) 18%, transparent); color: var(--gold, #d4a017); }
 
     .modal-genres { font-size: 12px; color: var(--accent); margin-bottom: 10px; font-weight: 600; overflow-wrap: break-word; display: flex; align-items: center; gap: 5px; }
     .modal-desc { line-height: 1.5; font-size: 13px; color: var(--text); margin-bottom: 15px; overflow-wrap: break-word; }
