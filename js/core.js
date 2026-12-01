@@ -148,6 +148,19 @@
           });
         })());
       },
+      guardarHorasItem: function(cat, id, persona, horas) {
+        return this._exec((async function() {
+          await nexusSb(); await nexusEnsureProfile();
+          if (!nexusPersonaOk(persona)) return { success: false, msg: t('err.owntrack') };
+          var v = null;
+          if (horas !== null && horas !== undefined && horas !== '') {
+            v = Math.round(Number(horas) * 10) / 10;
+            if (isNaN(v) || v < 0) v = null;
+            else if (v > 9999) v = 9999;
+          }
+          return nexusTrackingUpsert(cat, id, { playtime_hours: v });
+        })());
+      },
       guardarDeseadoItem: function(cat, id, persona, deseado) {
         return this._exec((async function() {
           await nexusSb(); await nexusEnsureProfile();

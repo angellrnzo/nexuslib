@@ -260,6 +260,7 @@
         'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
         'pa.progph': 'Progreso (ej. T2 E04)...', 'pa.chaps': 'Capítulos leídos', 'pa.chapstotal': 'Total manual',
+        'pa.horas': 'Horas jugadas',
         'pa.leidos': 'Leídos', 'pa.total': 'Total', 'pa.noteph': 'Apunte rápido de {n}...', 'btn.send': 'Enviar',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item no encontrado en el catálogo.', 'err.itemnf2': 'Item no encontrado.',
         'err.elemnf': 'No se encontró el elemento.', 'err.owntrack': 'Solo puedes editar tu propio tracking.',
@@ -318,7 +319,7 @@
         'st.todos': 'Todos', 'st.edit': 'Editar perfil', 'st.total': 'Biblioteca Total', 'st.items': 'Elementos registrados',
         'st.comp': 'Completados', 'st.compdesc': 'Fines de obra alcanzados', 'st.proc': 'En Proceso', 'st.procdesc': 'Actualmente activos',
         'st.wish': 'Lista de Deseados', 'st.wishdesc': 'Guardados en wishlist', 'st.avg': 'Nota Media Otorgada',
-        'st.avgdesc': 'Basado en valoraciones', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
+        'st.avgdesc': 'Basado en valoraciones', 'st.horas': 'Horas Jugadas', 'st.horasdesc': 'Total declarado en Juegos', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
         'st.balance': 'Balance y Retos', 'st.compacc': 'Completados acumulados', 'st.expand': 'Desplegar',
         'st.breakdown': 'Desglose general:', 'st.noteavg': 'nota media', 'st.ratings': 'valoraciones',
         'st.more': '…y {n} más', 'st.nofecha': '{n} en wishlist sin fecha confirmada',
@@ -486,6 +487,7 @@
         'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
         'pa.progph': 'Progress (e.g. S2 E04)...', 'pa.chaps': 'Chapters read', 'pa.chapstotal': 'Manual total',
+        'pa.horas': 'Hours played',
         'pa.leidos': 'Read', 'pa.total': 'Total', 'pa.noteph': 'Quick note for {n}...', 'btn.send': 'Send',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item not found in catalog.', 'err.itemnf2': 'Item not found.',
         'err.elemnf': 'Item not found.', 'err.owntrack': 'You can only edit your own tracking.',
@@ -544,7 +546,7 @@
         'st.todos': 'All', 'st.edit': 'Edit profile', 'st.total': 'Total Library', 'st.items': 'Registered items',
         'st.comp': 'Completed', 'st.compdesc': 'Finished works', 'st.proc': 'In Progress', 'st.procdesc': 'Currently active',
         'st.wish': 'Wishlist', 'st.wishdesc': 'Saved in wishlist', 'st.avg': 'Average Rating Given',
-        'st.avgdesc': 'Based on ratings', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
+        'st.avgdesc': 'Based on ratings', 'st.horas': 'Hours Played', 'st.horasdesc': 'Total declared in Games', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
         'st.balance': 'Balance & Challenges', 'st.compacc': 'Cumulative completions', 'st.expand': 'Expand',
         'st.breakdown': 'General breakdown:', 'st.noteavg': 'average rating', 'st.ratings': 'ratings',
         'st.more': '…and {n} more', 'st.nofecha': '{n} in wishlist with no confirmed date',
@@ -1905,6 +1907,9 @@
       var jsN = String(n).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       var progDisp = showProg ? 'block' : 'none';
       var chapDisp = esLectura ? 'block' : 'none';
+      // horas jugadas: solo Juegos y solo la persona propia (las horas no
+      // se comparten con vinculados — ver database/21_playtime.sql)
+      var horasDisp = (currentCategory === 'Juegos' && p.mine) ? 'block' : 'none';
       var summaryHTML = sinSummary ? '' :
         '<div class="player-summary" data-act="togglePlayerAccordion" data-args="[&quot;' + k + '&quot;]">' +
           '<div class="ps-row ps-row-top">' +
@@ -1927,6 +1932,10 @@
             nexusStatusSelectWrap(k) +
           '</div>' +
           '<input type="text" id="prog-' + k + '" class="progress-input" placeholder="' + t('pa.progph') + '" style="display:' + progDisp + ';" data-change="guardarTracking" data-args="[&quot;' + n + '&quot;]">' +
+          '<div id="horas-box-' + k + '" class="horas-box" style="display:' + horasDisp + ';">' +
+            '<span class="horas-lbl"><svg class="ico ico-sm"><use href="#i-clock"/></svg> ' + escaparHTML(t('pa.horas')) + '</span>' +
+            '<input type="number" min="0" max="9999" step="0.5" id="horas-' + k + '" class="progress-input horas-input" placeholder="0" data-change="guardarHoras" data-args="[&quot;' + n + '&quot;]">' +
+          '</div>' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
             '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
               '<span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
@@ -2090,6 +2099,8 @@
           initCustomSelect('select-estado-' + k + '-dropdown', function() { guardarTracking(p.suffix); });
         }
         document.getElementById('prog-' + k).value = prog;
+        var hb = document.getElementById('horas-' + k);
+        if (hb) hb.value = it['horas' + p.suffix] != null ? it['horas' + p.suffix] : '';
         document.getElementById('note-' + k).value = nota;
         if (esLectura) inicializarCapitulosModal(k, it, prog);
         renderEstrellas('stars-' + k, pts, p.suffix);
@@ -2963,6 +2974,24 @@
       nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
+    function guardarHoras(persona) {
+      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      if (!it) return;
+      var k = persona.toLowerCase();
+      var inp = document.getElementById('horas-' + k);
+      if (!inp) return;
+      var raw = inp.value.trim();
+      var v = raw === '' ? null : Math.round(Number(raw) * 10) / 10;
+      if (v !== null && (isNaN(v) || v < 0)) { showToast && showToast(t('err.prefix') + 'horas', 'error'); return; }
+      if (v !== null && v > 9999) v = 9999;
+      inp.value = v === null ? '' : v;
+      it['horas' + persona] = v;
+      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      if (currentCategory === 'Estadisticas') renderizarEstadisticas();
+      nexusApi.guardarHorasItem(currentCategory, currentItemId, persona, v)
+        .withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+    }
+
     function toggleDeseado(persona) {
       var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
       if (!it) return;
@@ -3297,7 +3326,7 @@
 
       let totalElementos = 0;
       var stats = {};
-      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0 }; });
+      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0 }; });
       let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0 };
 
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(cat => {
@@ -3319,6 +3348,7 @@
             if (est === 'En proceso') st.proc++;
             if (it['deseado' + s]) st.wish++;
             if (nota > 0) { st.suma += nota; st.cuenta++; }
+            st.horas += Number(it['horas' + s]) || 0;
           });
         });
       });
@@ -3335,6 +3365,7 @@
       var valProceso = agg('proc');
       var valDeseados = agg('wish');
       var notaMediaVal = aggNota();
+      var valHoras = Math.round(agg('horas') * 10) / 10;
 
       function barraPersona(p, field) {
         var st = stats[p.suffix];
@@ -3424,6 +3455,28 @@
 
       const toggleHdr = `<span class="stat-toggle-lbl">${t('st.expand')} ${svgIcon('i-chevron-down', 'ico-sm')}</span>`;
 
+      // ---- horas jugadas (solo si la vista incluye Juegos) ----
+      var horasCard = '';
+      if (catsToProcess.indexOf('Juegos') !== -1) {
+        var lineasHoras = selPers.map(function(p) {
+          var h = Math.round(stats[p.suffix].horas * 10) / 10;
+          return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
+            vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong></div>';
+        }).join('');
+        horasCard = `
+        <div class="stat-card" data-act="toggleStatCard" data-self>
+          <div class="stat-card-header">
+            <div class="stat-card-title">${t('st.horas')}</div>
+            ${toggleHdr}
+          </div>
+          <div class="stat-card-value">${svgIcon('i-clock', 'ico-lg')} ${valHoras} h</div>
+          <div class="stat-card-sub"><span>${t('st.horasdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
+          <div class="stat-accordion-content"><div class="sac-inner">
+            ${lineasHoras}
+          </div></div>
+        </div>`;
+      }
+
       container.innerHTML = `
         <div class="stat-card" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
@@ -3500,6 +3553,8 @@
             ${listaEstrenos}
           </div></div>
         </div>
+
+        ${horasCard}
 
         <div class="stat-card stat-card-wide" data-act="toggleStatCard" data-self>
           <div class="stat-card-header">
