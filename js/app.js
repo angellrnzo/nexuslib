@@ -651,7 +651,7 @@
       var dd = document.getElementById('search-dropdown');
       if (val.length >= 2 && !dd.classList.contains('open')) {
         activarModoBusquedaAgregar(true);
-        dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--accent);font-size:12px;">' + t('toast.busy') + '</div>';
+        dd.innerHTML = '<div class="dd-msg">' + t('toast.busy') + '</div>';
         dd.classList.add('open');
       }
       autocompletarAgregarDebounced();
@@ -1398,7 +1398,7 @@
       var btn = document.getElementById('btn-add');
       var dd = document.getElementById('search-dropdown');
       btn.innerHTML = '...'; btn.disabled = true;
-      dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--accent);font-size:12px;"">' + t('toast.busy') + '</div>';
+      dd.innerHTML = '<div class="dd-msg">' + t('toast.busy') + '</div>';
       dd.classList.add('open');
 
       var finalizado = false;
@@ -1408,7 +1408,7 @@
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
         finalizado = true;
         btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-        dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--danger-text);font-size:12px;"">' + t('toast.timeout') + '</div>';
+        dd.innerHTML = '<div class="dd-msg dd-msg-err">' + t('toast.timeout') + '</div>';
       }, 12000);
 
       nexusApi.buscarCatalogoExterno(NEXUS.state.currentCategory, val).then(function(resultados) {
@@ -1416,7 +1416,7 @@
           finalizado = true; clearTimeout(timer);
           btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
           if (!resultados || resultados.length === 0) {
-            dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--muted);font-size:12px;"">' + t('toast.noresults') + '</div>';
+            dd.innerHTML = '<div class="dd-msg dd-msg-muted">' + t('toast.noresults') + '</div>';
             return;
           }
           dd.innerHTML = resultados.map(r => `
@@ -1506,9 +1506,9 @@
           '</div>' +
           '<div id="ttb-hint-' + k + '" class="ttb-hint" style="display:' + horasDisp + ';"></div>' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
-            '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-              '<span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
-              '<span id="chap-hint-' + k + '" style="color:var(--accent);">' + t('pa.chapstotal') + '</span></div>' +
+            '<div class="chap-hdr">' +
+              '<span class="chap-hdr-lbl"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
+              '<span id="chap-hint-' + k + '" class="chap-hint">' + t('pa.chapstotal') + '</span></div>' +
             '<div class="chapter-inputs-row">' +
               '<input type="number" min="0" id="chap-cur-' + k + '" class="chapter-num-input" placeholder="' + t('pa.leidos') + '" data-change="actualizarCapitulosUI" data-args="[&quot;' + n + '&quot;]">' +
               '<span class="chapter-sep">/</span>' +
@@ -1521,9 +1521,9 @@
           '<textarea id="note-' + k + '" class="player-note" placeholder="' + tf('pa.noteph', { n: vinculosEsc(lbl) }) + '" data-change="onNotaChange" data-self data-args="[&quot;' + n + '&quot;]"></textarea>' +
           '<div id="share-box-' + k + '" style="display:none;margin-top:10px;">' +
             '<div style="display:flex;gap:8px;">' +
-              '<button type="button" id="btn-share-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--bright) 6%, transparent);color:var(--text);border:1px solid var(--border);" data-act="toggleSharePanel" data-args="[&quot;' + k + '&quot;]"></button>' +
-              '<button type="button" id="btn-send-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);" data-act="toggleSendPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-send"/></svg> ' + t('btn.send') + '</button>' +
-              '<button type="button" id="btn-touch-' + k + '" class="btn-text" style="flex:1;background:color-mix(in srgb, var(--mods) 10%, transparent);color:var(--mods);border:1px solid color-mix(in srgb, var(--mods) 30%, transparent);" data-act="toggleTouchPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-zap"/></svg> ' + t('touch.btn') + '</button>' +
+              '<button type="button" id="btn-share-' + k + '" class="btn-text pa-btn pa-btn-share" data-act="toggleSharePanel" data-args="[&quot;' + k + '&quot;]"></button>' +
+              '<button type="button" id="btn-send-' + k + '" class="btn-text pa-btn pa-btn-send" data-act="toggleSendPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-send"/></svg> ' + t('btn.send') + '</button>' +
+              '<button type="button" id="btn-touch-' + k + '" class="btn-text pa-btn pa-btn-touch" data-act="toggleTouchPanel" data-args="[&quot;' + k + '&quot;]"><svg class="ico ico-sm"><use href="#i-zap"/></svg> ' + t('touch.btn') + '</button>' +
             '</div>' +
             '<div class="sp-panel" id="share-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
             '<div class="sp-panel" id="send-panel-' + k + '" style="display:none;margin-top:8px;"></div>' +
@@ -3076,7 +3076,7 @@
       });
 
       if (matches.length === 0) {
-        gridEl.innerHTML = '<p style="text-align:center;color:var(--muted);grid-column:1/-1;padding:20px;">' + t('match.none') + '</p>';
+        gridEl.innerHTML = '<p class="match-empty">' + t('match.none') + '</p>';
         return;
       }
 
