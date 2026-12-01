@@ -50,6 +50,7 @@ FILES = [
     "23_completed_at.sql",
     "24_persona_suffix_dedup.sql",
     "25_catalog_extras.sql",
+    "26_pricedrop_kind.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,

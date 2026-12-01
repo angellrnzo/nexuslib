@@ -2347,7 +2347,7 @@
 
     // sparkline SVG del historial de precios ITAD ([[fecha, amount],...])
     function nexusPriceSpark(hist) {
-      var pts = (Array.isArray(hist) ? hist : []).map(function(p) {
+      var pts = (Array.isArray(hist) ? hist : []).filter(function(p) { return Array.isArray(p); }).map(function(p) {
         return [Date.parse(p[0]), Number(p[1])];
       }).filter(function(p) { return isFinite(p[0]) && isFinite(p[1]); });
       if (pts.length < 2) return '';
