@@ -7,12 +7,13 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 | `index.html` | ~843 | Solo markup: head, icon sprite SVG, header, grid, todos los modales |
 | `css/app.css` | ~2.238 | Todo el CSS (tokens `:root`, componentes, media queries) |
 | `js/core.js` | ~1.929 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
-| `js/app.js` | ~5.046 | App principal: categorías, grid, filtros, i18n dicts, modales, stats, calendario, backup, import, social 5D |
+| `js/i18n.js` | ~463 | Diccionario i18n ES/EN (`STR`) — extraído de app.js |
+| `js/app.js` | ~4.623 | App principal: categorías, grid, filtros, modales, stats, calendario, backup, import, social 5D |
 | `js/boot.js` | ~374 | Beacon de errores → `client-errors`, resultado de import, registro del service worker |
 | `js/umami.js` | ~1 |
 | `service-worker.js` | ~55 | Cache `nexuslib-cache-vNNN` — network-first same-origin, CDN nunca cacheado |
 
-Carga: `css/app.css` en `<head>`; `js/core.js` → `js/app.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
+Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
 
 `search.py` en la raíz busca patrones en los archivos: `python search.py <patron>`.
 
