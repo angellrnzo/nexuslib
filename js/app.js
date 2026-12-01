@@ -413,6 +413,7 @@
         'st.showing': 'Mostrando', 'st.deseados': 'Deseados',
         'upd.hide': 'Ocultar Updates', 'ed.hide': 'Ocultar Ediciones', 'rv.hide': 'Ocultar Reseñas',
         'md.singenres': 'Sin géneros', 'md.sindesc': 'Sin descripción.', 'md.sintitulo': 'Sin título',
+        'md.pricelow': 'mín. histórico: {p}{d} · {s} · {f}',
         'md.tipo': 'Tipo', 'md.duracion': 'Duración / Temporadas', 'md.plataformas': 'Plataformas',
         'md.autor': 'Autor', 'md.lanz': 'Lanzamiento / Fecha', 'md.editorial': 'Editorial / Estudio',
         'md.build': 'Build Estable', 'md.fechabuild': 'Fecha Build', 'md.beta': 'Beta',
@@ -640,6 +641,7 @@
         'st.showing': 'Showing', 'st.deseados': 'Wishlisted',
         'upd.hide': 'Hide Updates', 'ed.hide': 'Hide Editions', 'rv.hide': 'Hide Reviews',
         'md.singenres': 'No genres', 'md.sindesc': 'No description.', 'md.sintitulo': 'Untitled',
+        'md.pricelow': 'all-time low: {p}{d} · {s} · {f}',
         'md.tipo': 'Type', 'md.duracion': 'Runtime / Seasons', 'md.plataformas': 'Platforms',
         'md.autor': 'Author', 'md.lanz': 'Release / Date', 'md.editorial': 'Publisher / Studio',
         'md.build': 'Stable Build', 'md.fechabuild': 'Build Date', 'md.beta': 'Beta',
@@ -2307,7 +2309,14 @@
       document.getElementById('m-dev').innerText = autorTexto;
       var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
       document.getElementById('m-price').innerHTML = currentCategory === 'Juegos'
-        ? escaparHTML(nexusIT(it, 'precio') || '')
+        ? escaparHTML(nexusIT(it, 'precio') || '') +
+          (it.precioMin ? '<div class="m-price-low">' + svgIcon('i-tag', 'ico-sm') + ' ' +
+            escaparHTML(tf('md.pricelow', {
+              p: it.precioMin,
+              d: it.precioMinDto ? ' (-' + it.precioMinDto + '%)' : '',
+              s: it.precioMinShop || '',
+              f: it.precioMinFecha || ''
+            })) + '</div>' : '')
         : (puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '');
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
