@@ -1453,7 +1453,7 @@
     }
     /* wish + estado en una fila: menos alto, controles relacionados juntos */
     .pa-controls-row { display: flex; gap: 6px; margin-bottom: 6px; }
-    .pa-controls-row .wish-toggle { flex: 0 0 auto; width: auto; margin-bottom: 0; padding: 7px 9px; font-size: 11px; white-space: nowrap; }
+    .pa-controls-row .wish-toggle { flex: 0 0 auto; width: auto; height: 34px; margin-bottom: 0; padding: 0 9px; font-size: 11px; white-space: nowrap; }
     .pa-controls-row .status-select, .pa-controls-row .custom-select { flex: 1; min-width: 0; margin-bottom: 0; }
      .wish-toggle.active { background: color-mix(in srgb, var(--wish) 16%, transparent); border-color: color-mix(in srgb, var(--wish) 55%, transparent); color: var(--wish-text); }
 
