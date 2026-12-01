@@ -260,7 +260,7 @@
         'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
         'pa.progph': 'Progreso (ej. T2 E04)...', 'pa.chaps': 'Capítulos leídos', 'pa.chapstotal': 'Total manual',
-        'pa.horas': 'Horas jugadas', 'pa.ttb': 'est. IGDB: {m}h principal · {c}h completista', 'pa.ttbvs': ' · llevas {h}h ({p}%)',
+        'pa.horas': 'Horas jugadas', 'pa.ttb': 'est. IGDB: {m}h principal · {c}h completista', 'pa.ttbmine': 'llevas {h}h · {p}% del principal',
         'pa.leidos': 'Leídos', 'pa.total': 'Total', 'pa.noteph': 'Apunte rápido de {n}...', 'btn.send': 'Enviar',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item no encontrado en el catálogo.', 'err.itemnf2': 'Item no encontrado.',
         'err.elemnf': 'No se encontró el elemento.', 'err.owntrack': 'Solo puedes editar tu propio tracking.',
@@ -490,7 +490,7 @@
         'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
         'pa.progph': 'Progress (e.g. S2 E04)...', 'pa.chaps': 'Chapters read', 'pa.chapstotal': 'Manual total',
-        'pa.horas': 'Hours played', 'pa.ttb': 'IGDB est.: {m}h main · {c}h completionist', 'pa.ttbvs': ' · yours {h}h ({p}%)',
+        'pa.horas': 'Hours played', 'pa.ttb': 'IGDB est.: {m}h main · {c}h completionist', 'pa.ttbmine': 'yours {h}h · {p}% of main',
         'pa.leidos': 'Read', 'pa.total': 'Total', 'pa.noteph': 'Quick note for {n}...', 'btn.send': 'Send',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item not found in catalog.', 'err.itemnf2': 'Item not found.',
         'err.elemnf': 'Item not found.', 'err.owntrack': 'You can only edit your own tracking.',
@@ -2362,8 +2362,13 @@
         var y = H - P - (p[1] - y0) / ry * (H - 2 * P);
         return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
       }).join(' ');
+      // punto final = precio actual (ancla visual del extremo derecho)
+      var last = pts[pts.length - 1];
+      var lx = P + (last[0] - x0) / rx * (W - 2 * P);
+      var ly = H - P - (last[1] - y0) / ry * (H - 2 * P);
       return '<svg class="price-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-        '<path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+        '<path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="2.4" fill="var(--accent)"/></svg>';
     }
 
     // titulo/autor/precio/genres/desc + hint de idioma; devuelve los textos
@@ -3068,9 +3073,14 @@
       if (!m && !c) { el.textContent = ''; return; }
       var inp = document.getElementById('horas-' + k);
       var h = inp ? parseFloat(inp.value) : NaN;
-      var txt = tf('pa.ttb', { m: m || '—', c: c || '—' });
-      if (h > 0 && m) txt += tf('pa.ttbvs', { h: Math.round(h * 10) / 10, p: Math.round(h / m * 100) });
-      el.textContent = txt;
+      // dos micro-niveles: estimacion IGDB (muted) + progreso propio (accent)
+      var html = '<span class="ttb-est">' + escaparHTML(tf('pa.ttb', { m: m || '—', c: c || '—' })) + '</span>';
+      if (h > 0 && m) {
+        html += '<span class="ttb-mine">' + escaparHTML(tf('pa.ttbmine', {
+          h: Math.round(h * 10) / 10, p: Math.round(h / m * 100)
+        })) + '</span>';
+      }
+      el.innerHTML = html;
     }
 
     function guardarHoras(persona) {
