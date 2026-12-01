@@ -288,6 +288,7 @@
         document.getElementById('nt-releases').checked = ntf.releases !== false;
         document.getElementById('nt-reminders').checked = ntf.reminders !== false;
         document.getElementById('nt-partner').checked = ntf.partner !== false;
+        document.getElementById('nt-prices').checked = ntf.prices !== false;
         document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
         var ntp = document.getElementById('nt-push');
         if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
@@ -298,7 +299,7 @@
       } catch (e) {
         // sin datos no se puede confiar en los defaults del HTML (checked)
         // — desactivar los toggles para no persistir preferencias erroneas
-        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-push', 'nt-webhook'].forEach(function(id) {
+        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
           var el = document.getElementById(id); if (el) el.disabled = true;
         });
         document.getElementById('pf-invite').value = '';
@@ -310,7 +311,7 @@
       var on = !nte || nte.checked;
       var grp = document.querySelector('.nt-group');
       if (grp) grp.classList.toggle('nt-off', !on);
-      ['nt-releases', 'nt-reminders', 'nt-partner', 'nt-webhook'].forEach(function(id) {
+      ['nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-webhook'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.disabled = !on;
       });
       var ntp = document.getElementById('nt-push');
@@ -418,6 +419,7 @@
           releases: document.getElementById('nt-releases').checked,
           reminders: document.getElementById('nt-reminders').checked,
           partner: document.getElementById('nt-partner').checked,
+          prices: document.getElementById('nt-prices').checked,
           discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
         };
         var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf });

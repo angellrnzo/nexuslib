@@ -1349,6 +1349,7 @@
     .modal-subtitle span:first-child { overflow-wrap: break-word; min-width: 0; }
     .modal-price { color: var(--price); font-weight: 800; font-size: 13px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
     .m-price-low { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .price-spark { display: block; width: 100%; height: 30px; margin-top: 5px; }
 
     .version-badges { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .badge-ver { padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; }
@@ -1492,6 +1493,7 @@
     .horas-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .horas-input { margin-bottom: 0; flex: 1; min-width: 0; }
+    .ttb-hint { font-size: 11px; color: var(--muted); margin: -2px 0 6px; }
 
     /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera

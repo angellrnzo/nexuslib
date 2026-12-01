@@ -74,3 +74,28 @@ Estado: **Fase 1 IMPLEMENTADA** (2026-12-01, commit `c885623`).
 - Ficha de un juego Steam muestra mínimo histórico con fecha.
 - Sin key configurada, la app sigue igual (provider opcional).
 - Coste: ITAD free tier ~5000 calls/día — suficiente para wishlist.
+
+## Estado (2026-12-01, beta)
+
+- **Fase 1 — mínimo histórico: EN PROD.** `itadLowForApp` en
+  `_shared/providers.ts` (lookup appid→ITAD + historylow), metadata
+  `price_low*`, RPC emite `precioMin*`, línea en ficha.
+- **Fase 2a — historial: HECHO (standby).** `itadLowForApp` también
+  guarda `price_history` ([[fecha, amount],...] últimos ~12 meses,
+  shop Steam=61) en `metadata.price_history`; migración
+  `25_catalog_extras.sql` hace que `get_items_merged` lo emita como
+  `precioHist`.
+- **Fase 2b — sparkline: HECHO.** `nexusPriceSpark` en `js/app.js`
+  dibuja SVG polyline en `#m-price` bajo el precio (clase
+  `.price-spark`, CSS en `app.css`). Solo si hay ≥2 puntos.
+- **Fase 2c — alerta: HECHO (standby).** `notify-users` compara
+  `metadata.price_amount` (precio actual Steam USD) vs
+  `price_low_amount` en items wishlist de Juegos: alerta
+  "en su mínimo histórico" si `cur <= low` y `cut >= 15%`
+  (evita falsos positivos de juegos cuyo mínimo es su launch).
+  Dedup `pricedrop|low:{mid}:{fecha}:{monto}` en notification_log.
+  Toggle `nt-prices` ("Ofertas de precio") en el panel de
+  notificaciones — pref `prices`, default ON.
+- **Pendiente:** deploy de functions a prod + merge beta→main.
+  IGDB `time_to_beat` (playtime f2b) sigue bloqueado por credenciales
+  Twitch inválidas — ver EPIC_playtime.md.

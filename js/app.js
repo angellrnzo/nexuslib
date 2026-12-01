@@ -260,7 +260,7 @@
         'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
         'pa.progph': 'Progreso (ej. T2 E04)...', 'pa.chaps': 'Capítulos leídos', 'pa.chapstotal': 'Total manual',
-        'pa.horas': 'Horas jugadas',
+        'pa.horas': 'Horas jugadas', 'pa.ttb': 'est. IGDB: {m}h principal · {c}h completista', 'pa.ttbvs': ' · llevas {h}h ({p}%)',
         'pa.leidos': 'Leídos', 'pa.total': 'Total', 'pa.noteph': 'Apunte rápido de {n}...', 'btn.send': 'Enviar',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item no encontrado en el catálogo.', 'err.itemnf2': 'Item no encontrado.',
         'err.elemnf': 'No se encontró el elemento.', 'err.owntrack': 'Solo puedes editar tu propio tracking.',
@@ -319,7 +319,7 @@
         'st.todos': 'Todos', 'st.edit': 'Editar perfil', 'st.total': 'Biblioteca Total', 'st.items': 'Elementos registrados',
         'st.comp': 'Completados', 'st.compdesc': 'Fines de obra alcanzados', 'st.proc': 'En Proceso', 'st.procdesc': 'Actualmente activos',
         'st.wish': 'Lista de Deseados', 'st.wishdesc': 'Guardados en wishlist', 'st.avg': 'Nota Media Otorgada',
-        'st.avgdesc': 'Basado en valoraciones', 'st.horas': 'Horas Jugadas', 'st.horasdesc': 'Total declarado en Juegos', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
+        'st.avgdesc': 'Basado en valoraciones', 'st.horas': 'Horas Jugadas', 'st.horasdesc': 'Total declarado en Juegos', 'st.havg': '· Ø {h} h por completado', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
         'st.balance': 'Balance y Retos', 'st.compacc': 'Completados acumulados', 'st.expand': 'Desplegar',
         'st.breakdown': 'Desglose general:', 'st.noteavg': 'nota media', 'st.ratings': 'valoraciones',
         'st.more': '…y {n} más', 'st.nofecha': '{n} en wishlist sin fecha confirmada',
@@ -392,6 +392,7 @@
         'nt.releases': 'Lanzamientos próximos', 'nt.releaseshint': 'Juegos, series, libros y cómics que estrenan pronto en tus listas.',
         'nt.reminders': 'Recordatorios', 'nt.remindershint': 'Resumen semanal de items que llevas tiempo sin tocar.',
         'nt.partner': 'Actividad de tu pareja', 'nt.partnerhint': 'Cuando un usuario vinculado avance en items que comparten.',
+        'nt.prices': 'Ofertas de precio', 'nt.priceshint': 'Juegos de tu lista de deseados que caen a su mínimo histórico.',
         'nt.discord': 'Webhook de Discord', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
         'nt.webhookhint': 'En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.',
         'nt.push': 'Notificaciones del navegador', 'nt.pushhint': 'Avisos push en este dispositivo. Requiere permiso del navegador y service worker.',
@@ -402,7 +403,7 @@
         'nt.pushfail': 'No se pudo activar. Inténtalo de nuevo.',
         'ch.title': 'Retos anuales', 'ch.edit': 'Editar metas', 'ch.save': 'Guardar', 'ch.cancel': 'Cancelar',
         'ch.nogoal': 'Aún no tienes metas para {year}. Pulsa "Editar metas" para definir cuántos items quieres completar por categoría.',
-        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}',
+        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}', 'ch.horas': 'Horas jugadas (Juegos)',
         'mods.nameph': 'Nombre del mod', 'mods.verph': 'Versión del juego (ej. v1.7.9b)', 'mods.urlph': 'URL del mod',
         'mods.notesph': 'Notas (load order, dependencias...)', 'mods.save': 'Guardar mod', 'mods.noversion': 'Sin versión',
         'mods.noname': 'Ponle nombre al mod.', 'btn.cerrar': 'Cerrar', 'btn.guardar': 'Guardar',
@@ -489,7 +490,7 @@
         'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
         'pa.progph': 'Progress (e.g. S2 E04)...', 'pa.chaps': 'Chapters read', 'pa.chapstotal': 'Manual total',
-        'pa.horas': 'Hours played',
+        'pa.horas': 'Hours played', 'pa.ttb': 'IGDB est.: {m}h main · {c}h completionist', 'pa.ttbvs': ' · yours {h}h ({p}%)',
         'pa.leidos': 'Read', 'pa.total': 'Total', 'pa.noteph': 'Quick note for {n}...', 'btn.send': 'Send',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item not found in catalog.', 'err.itemnf2': 'Item not found.',
         'err.elemnf': 'Item not found.', 'err.owntrack': 'You can only edit your own tracking.',
@@ -548,7 +549,7 @@
         'st.todos': 'All', 'st.edit': 'Edit profile', 'st.total': 'Total Library', 'st.items': 'Registered items',
         'st.comp': 'Completed', 'st.compdesc': 'Finished works', 'st.proc': 'In Progress', 'st.procdesc': 'Currently active',
         'st.wish': 'Wishlist', 'st.wishdesc': 'Saved in wishlist', 'st.avg': 'Average Rating Given',
-        'st.avgdesc': 'Based on ratings', 'st.horas': 'Hours Played', 'st.horasdesc': 'Total declared in Games', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
+        'st.avgdesc': 'Based on ratings', 'st.horas': 'Hours Played', 'st.horasdesc': 'Total declared in Games', 'st.havg': '· Ø {h} h per completed', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
         'st.balance': 'Balance & Challenges', 'st.compacc': 'Cumulative completions', 'st.expand': 'Expand',
         'st.breakdown': 'General breakdown:', 'st.noteavg': 'average rating', 'st.ratings': 'ratings',
         'st.more': '…and {n} more', 'st.nofecha': '{n} in wishlist with no confirmed date',
@@ -621,6 +622,7 @@
         'nt.releases': 'Upcoming releases', 'nt.releaseshint': 'Games, shows, books and comics releasing soon in your lists.',
         'nt.reminders': 'Reminders', 'nt.remindershint': 'Weekly digest of items you have not touched in a while.',
         'nt.partner': 'Partner activity', 'nt.partnerhint': 'When a linked user makes progress on items you share.',
+        'nt.prices': 'Price drops', 'nt.priceshint': 'Wishlisted games that hit their historical low.',
         'nt.discord': 'Discord webhook', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
         'nt.webhookhint': 'In Discord: Channel settings → Integrations → Webhooks → Copy URL. Empty = no alerts.',
         'nt.push': 'Browser notifications', 'nt.pushhint': 'Push alerts on this device. Requires browser permission and service worker.',
@@ -631,7 +633,7 @@
         'nt.pushfail': 'Could not enable. Try again.',
         'ch.title': 'Annual challenges', 'ch.edit': 'Edit goals', 'ch.save': 'Save', 'ch.cancel': 'Cancel',
         'ch.nogoal': 'No goals set for {year} yet. Tap "Edit goals" to define how many items you want to complete per category.',
-        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done',
+        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done', 'ch.horas': 'Hours played (Games)',
         'mods.nameph': 'Mod name', 'mods.verph': 'Game version (e.g. v1.7.9b)', 'mods.urlph': 'Mod URL',
         'mods.notesph': 'Notes (load order, dependencies...)', 'mods.save': 'Save mod', 'mods.noversion': 'No version',
         'mods.noname': 'Name the mod.', 'btn.cerrar': 'Close', 'btn.guardar': 'Save',
@@ -1949,6 +1951,7 @@
             '<span class="horas-lbl"><svg class="ico ico-sm"><use href="#i-clock"/></svg> ' + escaparHTML(t('pa.horas')) + '</span>' +
             '<input type="number" min="0" max="9999" step="0.5" id="horas-' + k + '" class="progress-input horas-input" placeholder="0" data-change="guardarHoras" data-args="[&quot;' + n + '&quot;]">' +
           '</div>' +
+          '<div id="ttb-hint-' + k + '" class="ttb-hint" style="display:' + horasDisp + ';"></div>' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
             '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
               '<span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
@@ -2114,6 +2117,7 @@
         document.getElementById('prog-' + k).value = prog;
         var hb = document.getElementById('horas-' + k);
         if (hb) hb.value = it['horas' + p.suffix] != null ? it['horas' + p.suffix] : '';
+        nexusUpdateTtbHint(k, it);
         document.getElementById('note-' + k).value = nota;
         if (esLectura) inicializarCapitulosModal(k, it, prog);
         renderEstrellas('stars-' + k, pts, p.suffix);
@@ -2341,6 +2345,27 @@
       };
     }
 
+    // sparkline SVG del historial de precios ITAD ([[fecha, amount],...])
+    function nexusPriceSpark(hist) {
+      var pts = (Array.isArray(hist) ? hist : []).map(function(p) {
+        return [Date.parse(p[0]), Number(p[1])];
+      }).filter(function(p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (pts.length < 2) return '';
+      var W = 120, H = 30, P = 2;
+      var xs = pts.map(function(p) { return p[0]; });
+      var ys = pts.map(function(p) { return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var rx = (x1 - x0) || 1, ry = (y1 - y0) || 1;
+      var d = pts.map(function(p, i) {
+        var x = P + (p[0] - x0) / rx * (W - 2 * P);
+        var y = H - P - (p[1] - y0) / ry * (H - 2 * P);
+        return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      }).join(' ');
+      return '<svg class="price-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    }
+
     // titulo/autor/precio/genres/desc + hint de idioma; devuelve los textos
     // que reutiliza la tabla de detalles
     function nexusModalSetTexto(it) {
@@ -2361,7 +2386,8 @@
               d: it.precioMinDto ? ' (-' + it.precioMinDto + '%)' : '',
               s: it.precioMinShop || '',
               f: it.precioMinFecha || ''
-            })) + '</div>' : '')
+            })) + '</div>' : '') +
+          nexusPriceSpark(it.precioHist)
         : (puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '');
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
@@ -3032,6 +3058,21 @@
       nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
+    // hint de tiempo estimado (IGDB) bajo el input de horas — estimacion
+    // de catálogo + comparativa con las horas declaradas por el usuario
+    function nexusUpdateTtbHint(k, it) {
+      var el = document.getElementById('ttb-hint-' + k);
+      if (!el) return;
+      var m = Number(it && it.ttbMain) || 0;
+      var c = Number(it && it.ttbCompletionist) || 0;
+      if (!m && !c) { el.textContent = ''; return; }
+      var inp = document.getElementById('horas-' + k);
+      var h = inp ? parseFloat(inp.value) : NaN;
+      var txt = tf('pa.ttb', { m: m || '—', c: c || '—' });
+      if (h > 0 && m) txt += tf('pa.ttbvs', { h: Math.round(h * 10) / 10, p: Math.round(h / m * 100) });
+      el.textContent = txt;
+    }
+
     function guardarHoras(persona) {
       var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
@@ -3044,6 +3085,7 @@
       if (v !== null && v > 9999) v = 9999;
       inp.value = v === null ? '' : v;
       it['horas' + persona] = v;
+      nexusUpdateTtbHint(k, it);
       try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
@@ -3218,21 +3260,31 @@
 
     async function nexusChallengesCounts() {
       // completados en el año en curso, por categoria (tracking propio)
+      // + _horas: suma de playtime_hours de los Juegos completados este año
       var sb = await nexusSb();
       var yearStart = new Date(chYear(), 0, 1).toISOString(); // medianoche local, no UTC
       var r = await sb.from('user_media_tracking')
-        .select('media_item_id')
+        .select('media_item_id, playtime_hours')
         .eq('profile_id', NEXUS.state._nexusUser.id)
         .eq('status', 'completed')
         .gte('completed_at', yearStart);
       if (r.error || !r.data || !r.data.length) return {};
       var ids = [...new Set(r.data.map(function(x) { return x.media_item_id; }))];
-      var counts = {};
+      var catById = {};
       // por lotes de 200 por si la biblioteca crece
       for (var i = 0; i < ids.length; i += 200) {
         var m = await sb.from('media_items').select('id,category').in('id', ids.slice(i, i + 200));
-        (m.data || []).forEach(function(x) { counts[x.category] = (counts[x.category] || 0) + 1; });
+        (m.data || []).forEach(function(x) { catById[x.id] = x.category; });
       }
+      var counts = {}, seen = {};
+      r.data.forEach(function(x) {
+        if (seen[x.media_item_id]) return;
+        seen[x.media_item_id] = 1;
+        var cat = catById[x.media_item_id];
+        if (!cat) return;
+        counts[cat] = (counts[cat] || 0) + 1;
+        if (cat === 'Juegos') counts._horas = Math.round(((counts._horas || 0) + (Number(x.playtime_hours) || 0)) * 10) / 10;
+      });
       return counts;
     }
 
@@ -3242,16 +3294,20 @@
       return ch[chYear()] || {};
     }
 
-    function nexusChallengesRow(cat, done, goal, idx) {
+    function nexusChallengesRow(cat, done, goal, idx, meta) {
       var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
       var ok = goal > 0 && done >= goal;
-      var cfg = CAT_CONFIG[cat] || {};
+      var cfg = meta || CAT_CONFIG[cat] || {};
+      var label = meta ? meta.label : catText(cat, 'label');
+      var numTxt = meta && meta.unit ? (Math.round(done * 10) / 10) + meta.unit + '/' + goal + meta.unit : done + '/' + goal;
       return '<div class="ch-row">' +
-        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(cat, 'label')) + '</span></span>' +
+        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
         '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></span>' +
-        '<span class="ch-num">' + done + '/' + goal + '</span>' +
+        '<span class="ch-num">' + numTxt + '</span>' +
       '</div>';
     }
+
+    var CH_HORAS = '_horas'; // pseudo-meta: horas jugadas en Juegos completados del año
 
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
@@ -3264,6 +3320,7 @@
         var goals = nexusChallengesGoals();
         var counts = await nexusChallengesCounts();
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        var hasHoras = (goals[CH_HORAS] || 0) > 0;
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
         var tot = document.getElementById('ch-total');
@@ -3282,13 +3339,14 @@
             try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
           });
         }
-        if (!active.length) {
+        if (!active.length && !hasHoras) {
           body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
           return;
         }
         body.innerHTML = active.map(function(c, i) {
           return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
-        }).join('');
+        }).join('') +
+        (hasHoras ? nexusChallengesRow(CH_HORAS, counts[CH_HORAS] || 0, goals[CH_HORAS], active.length, { icon: 'i-clock', label: t('ch.horas'), unit: 'h' }) : '');
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
@@ -3312,6 +3370,13 @@
             '</span>' +
           '</label>';
         }).join('') +
+        '<label class="ch-editrow">' +
+          '<span class="ch-cat">' + svgIcon('i-clock', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(t('ch.horas')) + '</span></span>' +
+          '<span class="ch-edit-r">' +
+            '<input type="number" min="0" max="99999" step="1" class="na-in ch-input" data-chcat="' + CH_HORAS + '" value="' + (goals[CH_HORAS] || '') + '" placeholder="0">' +
+            '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[CH_HORAS] || 0) + ' h') + '</span>' +
+          '</span>' +
+        '</label>' +
         '<div class="bk-btns ch-edit-btns">' +
           '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
           '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
@@ -3376,7 +3441,7 @@
 
       let totalElementos = 0;
       var stats = {};
-      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0 }; });
+      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0, horasComp: 0, compHoras: 0 }; });
       let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
 
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(cat => {
@@ -3398,7 +3463,9 @@
             if (est === 'En proceso') st.proc++;
             if (it['deseado' + s]) st.wish++;
             if (nota > 0) { st.suma += nota; st.cuenta++; }
-            st.horas += Number(it['horas' + s]) || 0;
+            var hs = Number(it['horas' + s]) || 0;
+            st.horas += hs;
+            if (cat === 'Juegos' && est === 'Completado' && hs > 0) { st.horasComp += hs; st.compHoras++; }
           });
         });
       });
@@ -3562,9 +3629,11 @@
     function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo) {
       if (catsToProcess.indexOf('Juegos') === -1) return '';
       var lineasHoras = selPers.map(function(p) {
-        var h = Math.round(stats[p.suffix].horas * 10) / 10;
+        var st = stats[p.suffix];
+        var h = Math.round(st.horas * 10) / 10;
+        var avg = st.compHoras > 0 ? ' <span class="txt-muted">' + tf('st.havg', { h: Math.round(st.horasComp / st.compHoras * 10) / 10 }) + '</span>' : '';
         return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
-          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong></div>';
+          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</div>';
       }).join('');
       return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras);
     }

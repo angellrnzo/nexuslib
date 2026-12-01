@@ -41,6 +41,7 @@ interface NtfPrefs {
   releases?: boolean;
   reminders?: boolean;
   partner?: boolean;
+  prices?: boolean;
   discord_webhook?: string | null;
 }
 
@@ -101,7 +102,7 @@ const SITE_ICON = 'https://angellrnzo.github.io/nexuslib/icons/icon-192.png';
 
 // Colores decimales por tipo de seccion (diseno Gemini):
 // cyan NexusLib = novedades, violeta = recordatorios, coral = actividad social
-const EMBED_COLORS = { release: 6734068, reminder: 12028927, partner: 16747683 };
+const EMBED_COLORS = { release: 6734068, reminder: 12028927, partner: 16747683, price: 5763719 };
 
 interface DiscordEmbed {
   title: string;
@@ -211,6 +212,7 @@ Deno.serve(async (req: Request) => {
   let nameByProfile = new Map<string, string>();
   let actsByProfile = new Map<string, Array<Record<string, unknown>>>();
   let titles = new Map<string, string>();
+  let wishMetaById = new Map<string, Record<string, unknown>>();
   try {
     trackingRows = await fetchByIds('user_media_tracking',
       'profile_id, media_item_id, status, is_wishlisted, is_private, shared_with, updated_at', 'profile_id', uidList);
@@ -257,8 +259,8 @@ Deno.serve(async (req: Request) => {
       ? await fetchByIds('user_media_tracking',
           'profile_id, media_item_id, status, rating, is_private, shared_with, updated_at',
           'profile_id', partnerIdsAll,
-          q => (q as { gte: (c: string, v: string) => unknown; eq: (c: string, v: unknown) => unknown })
-            .gte('updated_at', partnerSince).eq('is_private', false))
+          // deno-lint-ignore no-explicit-any
+          (q: any) => q.gte('updated_at', partnerSince).eq('is_private', false))
       : [];
     actsByProfile = groupByKey(actsRows, r => r.profile_id as string);
 
@@ -268,6 +270,18 @@ Deno.serve(async (req: Request) => {
       ...actsRows.map(r => r.media_item_id as string),
     ])];
     titles = await itemTitles(admin, allMediaIds);
+
+    // metadata de items en wishlist (alerta de precio: solo Juegos)
+    const wishIds = [...new Set(trackingRows
+      .filter(r => r.is_wishlisted)
+      .map(r => r.media_item_id as string))];
+    const wishRows = wishIds.length
+      ? await fetchByIds('media_items', 'id, category, metadata', 'id', wishIds)
+      : [];
+    wishMetaById = new Map(
+      wishRows.filter(r => r.category === 'Juegos')
+        .map(r => [r.id as string, (r.metadata || {}) as Record<string, unknown>])
+    );
   } catch (e) {
     return json({ error: `prefetch: ${(e as Error).message}` }, 500);
   }
@@ -328,6 +342,40 @@ Deno.serve(async (req: Request) => {
             description: hits.join('\n').slice(0, 3900),
             color: EMBED_COLORS.release,
             footer: { text: 'Revisa tu lista de deseos en NexusLib' },
+          });
+        }
+      }
+
+      // ---- prices: wishlist Juegos en su minimo historico ----
+      // condition: precio actual (Steam USD) <= minimo historico ITAD y el
+      // minimo supuso un descuento real (cut >= 15%) — evita alertar juegos
+      // cuyo "minimo" es simplemente su precio de lanzamiento
+      if (ntf.prices !== false) {
+        const wishlistJ = myItems.filter(r =>
+          r.is_wishlisted && wishMetaById.has(r.media_item_id as string));
+        const hits: string[] = [];
+        const hitKeys = new Set<string>();
+        for (const w of wishlistJ) {
+          if (hits.length >= MAX_LINES) break;
+          const mid = w.media_item_id as string;
+          const md = wishMetaById.get(mid) || {};
+          const cur = Number(md.price_amount);
+          const lowAmt = Number(md.price_low_amount);
+          const cut = Number(md.price_low_cut) || 0;
+          if (!(cur > 0) || !(lowAmt > 0) || cut < 15 || cur > lowAmt + 0.005) continue;
+          const key = `low:${mid}:${md.price_low_date || ''}:${lowAmt}`;
+          if (sentKeys.has(`pricedrop|${key}`) || hitKeys.has(key)) continue;
+          hitKeys.add(key);
+          hits.push(`• **${itemTitle(w)}** — ${md.price_low || ''} (−${cut}% · mín. histórico${md.price_low_shop ? ' · ' + md.price_low_shop : ''})`);
+          pendingLogs.push({ profile_id: uid, kind: 'pricedrop', dedup_key: key });
+        }
+        if (hits.length) {
+          sections.push(`**En su mínimo histórico**\n${hits.join('\n')}`);
+          embeds.push({
+            title: '🏷️ En su mínimo histórico',
+            description: hits.join('\n').slice(0, 3900),
+            color: EMBED_COLORS.price,
+            footer: { text: 'Ofertas en tu lista de deseos — NexusLib' },
           });
         }
       }

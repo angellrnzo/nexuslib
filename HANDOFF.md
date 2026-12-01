@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último trabajo: **deploy 5** (ver abajo) — **beta y main sincronizados**.
+Estado actual para la próxima sesión. Último trabajo: **fase 2 de los epics precios+playtime en `beta`** (SW v135, standby desplegado — pendiente merge a main y deploy prod de functions).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
