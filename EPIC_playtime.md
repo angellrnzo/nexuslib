@@ -14,12 +14,11 @@ Estado: **IMPLEMENTADO** (2026-12-01, commit `2015b06`, migración
   persona (visible cuando el filtro incluye Juegos)
 - i18n ES/EN, icono `i-clock` nuevo en el sprite
 
-## Fase 2 pendiente (no implementada)
+## Fase 2 — COMPLETA (EN PROD)
 
-- Promedio de horas por juego completado.
-- Comparativa con `time_to_beat` de IGDB ("lo completaste en Xh vs
-  estimado Yh") — IGDB_CLIENT_* ya configurados.
-- Reto anual "100 horas en 2026" en la card de retos.
+- Promedio de horas por juego completado (stat-card).
+- Comparativa con `time_to_beat` de IGDB — creds nuevas OK (POST token + schema real).
+- Reto anual de horas en la card de retos (`_horas`).
 
 ## Objetivo
 
@@ -85,17 +84,13 @@ ficha + Estadísticas (total del año, promedio, top por horas).
 - **Fase 2a — promedio: HECHO.** `st.horasComp`/`compHoras` en
   `renderizarEstadisticas`; tarjeta muestra "Ø X h por completado"
   (`st.havg`, ES+EN).
-- **Fase 2b — time_to_beat IGDB: CÓDIGO HECHO, BLOQUEADO POR CREDS.**
+- **Fase 2b — time_to_beat IGDB: EN PROD (creds regeneradas 2026-12-01).**
   `igdbTtbForTitle` en providers.ts busca el juego en IGDB
   (`game_time_to_beats.normtimes` → horas) y lo guarda como
   `ttbMain`/`ttbCompletionist` → metadata `time_to_beat_*` → RPC
   emite `ttbMain`/`ttbCompletionist` (migración 25). La ficha muestra
   "est. IGDB: Xh principal · Yh completista · llevas Zh (P%)" vía
-  `ttb-hint-*`. **Problema:** los `IGDB_CLIENT_ID/SECRET` almacenados
-  (api_keys_pendientes.env) devuelven `invalid client` en
-  id.twitch.tv — hay que regenerar el Twitch app y re-setear los
-  secrets en standby+prod. Mientras tanto devuelve null (best-effort,
-  no rompe nada).
+  `ttb-hint-*`. **Verificado:** GoW Ragnarök → ttbMain 38.43h / ttbCompletionist 58.74h; BG3 → 132h/5650h. Token POST + schema `game_time_to_beats` reales.
 - **Fase 2c — reto anual de horas: HECHO.** pseudo-categoría
   `_horas` en metas anuales (`nexusChallengesCounts` suma
   `playtime_hours` de Juegos completados del año;
