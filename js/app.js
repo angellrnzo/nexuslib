@@ -874,25 +874,19 @@
     }
 
     window.onload = function() {
-      if (NEXUS_MODE) { nexusBoot(nexusInitApp); return; }
-      nexusInitApp();
+      nexusBoot(nexusInitApp);
     };
 
     function nexusInitApp() {
       nexusHideBoot();
-      if (NEXUS_MODE) {
-        var fab = document.getElementById('touch-fab');
-        if (fab) fab.title = t('touch.title');
-        nexusRefreshSocialBadges();
-        setInterval(nexusRefreshSocialBadges, 30000);
-        document.addEventListener('visibilitychange', function() {
-          if (!document.hidden) nexusRefreshSocialBadges();
-        });
-        window.addEventListener('focus', nexusRefreshSocialBadges);
-      } else {
-        var fabOff = document.getElementById('touch-fab');
-        if (fabOff) fabOff.style.display = 'none';
-      }
+      var fab = document.getElementById('touch-fab');
+      if (fab) fab.title = t('touch.title');
+      nexusRefreshSocialBadges();
+      setInterval(nexusRefreshSocialBadges, 30000);
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) nexusRefreshSocialBadges();
+      });
+      window.addEventListener('focus', nexusRefreshSocialBadges);
       configurarFiltrosCategoria('Juegos');
       applyStaticI18n();
       cargarCategoria('Juegos', false);
@@ -1940,9 +1934,9 @@
             '<svg class="ico ico-sm pa-chev"><use href="#i-chevron-down"/></svg>' +
           '</div>' +
         '</div>';
-      return '<div class="player-accordion' + (NEXUS_MODE && !p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
+      return '<div class="player-accordion' + (!p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
         summaryHTML +
-        '<div class="player-details"' + (NEXUS_MODE && !p.mine ? ' inert' : '') + '><div class="pd-inner">' +
+        '<div class="player-details"' + (!p.mine ? ' inert' : '') + '><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
@@ -2395,11 +2389,11 @@
       }
 
       var updBar = document.getElementById('m-updates-bar');
-      var esJuegoNexus = (NEXUS_MODE && currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
+      var esJuegoNexus = (currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
       updBar.style.display = esJuegoNexus ? 'block' : 'none';
 
       var edBar = document.getElementById('m-editions-bar');
-      edBar.style.display = (NEXUS_MODE && currentCategory === 'Libros') ? 'block' : 'none';
+      edBar.style.display = (currentCategory === 'Libros') ? 'block' : 'none';
       if (edBar.style.display === 'block') {
         var ebox = document.getElementById('m-editions-box');
         ebox.style.display = 'none'; ebox.classList.remove('active'); ebox.innerHTML = '';
@@ -2510,7 +2504,7 @@
       nexusRefreshItemPrivacy(it);
 
       var modsAcc = document.getElementById('mods-accordion');
-      modsAcc.style.display = (NEXUS_MODE && currentCategory === 'Juegos') ? '' : 'none';
+      modsAcc.style.display = (currentCategory === 'Juegos') ? '' : 'none';
       modsAcc.classList.remove('open');
       _modsCtx = null;
       _modsList = [];
@@ -2549,7 +2543,7 @@
     }
 
     async function toggleModsPanel() {
-      if (!NEXUS_MODE || currentCategory !== 'Juegos') return;
+      if (currentCategory !== 'Juegos') return;
       var acc = document.getElementById('mods-accordion');
       if (!acc.classList.contains('open')) {
         if (acc.classList.contains('mods-busy')) return;
@@ -3224,7 +3218,7 @@
 
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
-      if (!card || !NEXUS_MODE) return;
+      if (!card) return;
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
@@ -3265,7 +3259,7 @@
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (!body || !editor) return;
-      if (!NEXUS_MODE || !_nexusUser || !_nexusProfile) return;
+      if (!_nexusUser || !_nexusProfile) return;
       var goals = nexusChallengesGoals();
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}

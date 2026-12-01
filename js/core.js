@@ -1,7 +1,6 @@
 
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
-    const NEXUS_MODE = true; // false = Apps Script/Sheets (v1)
     const NEXUS_ENVS = {
       prod:    { url: 'https://vkmgnwnlceycauleluwl.supabase.co',        key: 'sb_publishable_nLhtLiQ7uZ0I2noqeZMNcg_c0sKq9nO' },
       standby: { url: 'https://uxixiwrvobkulkjkicjm.supabase.co',        key: 'sb_publishable_LcupPbgAVA6KuWTItC52IA_Qe12q9Ja' }
@@ -268,7 +267,6 @@
     // ---- auth gate ----
     // ---- PERFIL (modal) ----
     async function togglePerfilEdit(btn) {
-      if (!NEXUS_MODE) return;
       var panel = document.getElementById('perfil-edit');
       if (!panel) return;
       if (panel.classList.contains('open')) { panel.classList.remove('open'); if (btn) btn.classList.remove('open'); return; }
@@ -1060,7 +1058,7 @@
           return x.direction === 'incoming' && x.status === 'pending';
         }).length;
         var vb = document.getElementById('vinc-badge');
-        if (vb && NEXUS_MODE) {
+        if (vb) {
           vb.style.display = pending > 0 ? 'block' : 'none';
           vb.textContent = pending > 9 ? '9+' : String(pending);
         }
@@ -1073,14 +1071,14 @@
       if (seq !== _socialBadgeSeq) return; // un refresh mas nuevo ya corre
       var n = pending + unread;
       var b = document.getElementById('touch-fab-badge');
-      if (b && NEXUS_MODE) {
+      if (b) {
         b.style.display = n > 0 ? 'flex' : 'none';
         b.textContent = n > 9 ? '9+' : String(n);
       }
       // badge del icono de la PWA instalada (Badging API, como Gmail/Drive)
       try {
         if (navigator.setAppBadge) {
-          if (n > 0 && NEXUS_MODE) navigator.setAppBadge(n).catch(function(){});
+          if (n > 0) navigator.setAppBadge(n).catch(function(){});
           else navigator.clearAppBadge().catch(function(){});
         }
       } catch (e) {}
@@ -1275,7 +1273,7 @@
     // muestra el botón "Compartir" solo en la sección del usuario logueado
     var _shareUiSeq = 0;
     async function nexusSyncShareUI(it) {
-      if (!NEXUS_MODE || !it) return;
+      if (!it) return;
       var seq = ++_shareUiSeq;
       // sin perfil cargado nexusPersona() devuelve 'Yo' -> todas las secciones
       // quedarian como solo-lectura; esperar a que cargue primero
@@ -1325,7 +1323,7 @@
     function nexusSharePanel(k) { return document.getElementById('share-panel-' + k); }
 
     async function toggleSharePanel(k) {
-      if (!NEXUS_MODE || !currentItemId) return;
+      if (!currentItemId) return;
       var panel = nexusSharePanel(k);
       if (!panel) return;
       var sendPanel = nexusSendPanel(k);
@@ -1474,7 +1472,7 @@
     // refresca campos de personas/privacidad del item desde la DB al abrir el
     // modal — el cache local puede tener visible{Persona} viejo (TTL 12h)
     async function nexusRefreshItemPrivacy(it) {
-      if (!NEXUS_MODE || !it) return;
+      if (!it) return;
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('get_item_merged', {
@@ -1509,7 +1507,7 @@
     function nexusSendPanel(k) { return document.getElementById('send-panel-' + k); }
 
     async function toggleSendPanel(k) {
-      if (!NEXUS_MODE || !currentItemId) return;
+      if (!currentItemId) return;
       var panel = nexusSendPanel(k);
       var sharePanel = nexusSharePanel(k);
       if (sharePanel) sharePanel.style.display = 'none';
@@ -1598,7 +1596,7 @@
     function nexusTouchPanel(k) { return document.getElementById('touch-panel-' + k); }
 
     async function toggleTouchPanel(k) {
-      if (!NEXUS_MODE || !currentItemId) return;
+      if (!currentItemId) return;
       var panel = nexusTouchPanel(k);
       if (!panel) return;
       var sp1 = nexusSharePanel(k), sp2 = nexusSendPanel(k);
@@ -1705,7 +1703,7 @@
 
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
-      if (!box || !NEXUS_MODE) return;
+      if (!box) return;
       _touchInboxOpen = !_touchInboxOpen;
       box.style.display = _touchInboxOpen ? 'flex' : 'none';
       if (!_touchInboxOpen) return;
