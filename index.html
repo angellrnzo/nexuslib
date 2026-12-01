@@ -330,6 +330,53 @@
             <div id="bk-panel" class="bk-panel"></div>
           </div>
           <div class="pf-sep"></div>
+          <div class="nt-group">
+            <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
+            <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
+            <label class="nt-row nt-master">
+              <input type="checkbox" id="nt-enabled" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.enabled">Activar notificaciones</span>
+                <span class="nt-hint" data-i18n="nt.enabledhint">Apagado = no se envía nada, aunque tengas webhook o push configurados.</span>
+              </span>
+            </label>
+            <label class="nt-row">
+              <input type="checkbox" id="nt-releases" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</span>
+                <span class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</span>
+              </span>
+            </label>
+            <label class="nt-row">
+              <input type="checkbox" id="nt-reminders" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.reminders">Recordatorios</span>
+                <span class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</span>
+              </span>
+            </label>
+            <label class="nt-row">
+              <input type="checkbox" id="nt-partner" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</span>
+                <span class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</span>
+              </span>
+            </label>
+            <label class="nt-row">
+              <input type="checkbox" id="nt-push" class="nt-check">
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.push">Notificaciones del navegador</span>
+                <span class="nt-hint" id="nt-push-hint" data-i18n="nt.pushhint">Avisos push en este dispositivo. Requiere permiso del navegador y service worker.</span>
+              </span>
+            </label>
+            <div class="nt-row">
+              <span class="nt-body nt-full">
+                <span class="nt-name" data-i18n="nt.discord">Webhook de Discord</span>
+                <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph">
+                <span class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</span>
+              </span>
+            </div>
+          </div>
+          <div class="pf-sep"></div>
           <div>
             <a class="pf-btn pf-btn-ghost" href="privacy.html" target="_blank" rel="noopener noreferrer" style="width:100%;">
               <svg class="ico ico-sm"><use href="#i-note"/></svg> <span data-i18n="menu.privacy">Privacidad</span>
@@ -346,6 +393,26 @@
         </div>
       </div>
       </div>
+      <details class="ch-card" id="ch-card">
+        <summary class="ch-head">
+          <span class="ch-head-l">
+            <svg class="ico ico-sm"><use href="#i-trophy"/></svg>
+            <span class="pf-sub" data-i18n="ch.title">Retos anuales</span>
+            <span class="ch-year" id="ch-year"></span>
+          </span>
+          <span class="ch-head-r">
+            <span class="ch-total" id="ch-total"></span>
+            <svg class="ico ico-sm ch-chev"><use href="#i-chevron-down"/></svg>
+          </span>
+        </summary>
+        <div class="ch-inner">
+          <div class="ch-toolbar">
+            <button type="button" class="ch-edit" data-act="nexusChallengesEdit"><svg class="ico ico-sm"><use href="#i-edit"/></svg><span data-i18n="ch.edit">Editar metas</span></button>
+          </div>
+          <div id="ch-body"></div>
+          <div id="ch-editor" style="display:none;"></div>
+        </div>
+      </details>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
       <div class="stats-selectors-row">
         <button class="stats-cat-btn active" data-statcat="todas" data-act="cambiarCategoriaStats" data-args='["todas"]'>
@@ -520,6 +587,19 @@
       <button class="modal-close" data-act="cerrarPapelera"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--accent);"><use href="#i-trash"/></svg> <span data-i18n="modal.papelera">Papelera de Reciclaje</span></h2>
       <div id="lista-papelera" class="papelera-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRM genérico (reemplaza confirm() nativo) -->
+  <div id="modal-confirm" role="presentation" data-act="cerrarConfirmModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:380px;">
+      <button class="modal-close" data-act="cerrarConfirmModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title" id="confirm-title"></h2>
+      <p id="confirm-msg"></p>
+      <div class="bk-btns">
+        <button type="button" class="pf-btn pf-btn-save bk-btn" id="confirm-yes" data-act="confirmAccept"></button>
+        <button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="cerrarConfirmModal" data-i18n="confirm.cancel">Cancelar</button>
+      </div>
     </div>
   </div>
 

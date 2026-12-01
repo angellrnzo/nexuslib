@@ -49,7 +49,7 @@
         _nexusUser = u.data.user;
       }
       if (!_nexusProfile && _nexusUser) {
-        var p = await sb.from('profiles').select('id,display_name,username').eq('id', _nexusUser.id).single();
+        var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', _nexusUser.id).single();
         _nexusProfile = p.data;
         var lm = await sb.from('library_members').select('library_id').eq('profile_id', _nexusUser.id).limit(1);
         _nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
@@ -293,8 +293,111 @@
         var sb = await nexusSb();
         var lib = await sb.from('libraries').select('invite_code').eq('created_by', _nexusUser.id).eq('kind', 'personal').maybeSingle();
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
+        // notificaciones: preferencias persistidas en profiles.preferences.notifications
+        var ntf = (p.preferences && p.preferences.notifications) || {};
+        document.getElementById('nt-enabled').checked = ntf.enabled !== false;
+        document.getElementById('nt-releases').checked = ntf.releases !== false;
+        document.getElementById('nt-reminders').checked = ntf.reminders !== false;
+        document.getElementById('nt-partner').checked = ntf.partner !== false;
+        document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
+        var ntp = document.getElementById('nt-push');
+        if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
+        var nte = document.getElementById('nt-enabled');
+        if (nte && !nte._bound) { nte._bound = true; nte.addEventListener('change', nexusNtSync); }
+        nexusNtSync();
+        nexusPushRefresh();
       } catch (e) {
         document.getElementById('pf-invite').value = '';
+      }
+    }
+
+    function nexusNtSync() {
+      var nte = document.getElementById('nt-enabled');
+      var on = !nte || nte.checked;
+      var grp = document.querySelector('.nt-group');
+      if (grp) grp.classList.toggle('nt-off', !on);
+      ['nt-releases', 'nt-reminders', 'nt-partner', 'nt-webhook'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.disabled = !on;
+      });
+      var ntp = document.getElementById('nt-push');
+      if (ntp) { if (!on) ntp.disabled = true; else nexusPushRefresh(); }
+    }
+    // ---- Web Push (notificaciones del navegador) ----
+    function nexusPushSupported() {
+      return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    }
+    function nexusB64uToUint8(buf) {
+      var pad = '='.repeat((4 - buf.length % 4) % 4);
+      var raw = atob((buf + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from(raw, function(c) { return c.charCodeAt(0); });
+    }
+    async function nexusPushSub() {
+      if (!nexusPushSupported()) return null;
+      var reg = await navigator.serviceWorker.ready;
+      return reg.pushManager.getSubscription();
+    }
+    async function nexusPushRefresh() {
+      var cb = document.getElementById('nt-push');
+      var hint = document.getElementById('nt-push-hint');
+      if (!cb) return;
+      cb.checked = false;
+      if (hint) {
+        hint.textContent = t('nt.pushhint');
+        hint.removeAttribute('data-i18n');
+      }
+      if (!nexusPushSupported()) {
+        cb.disabled = true;
+        if (hint) hint.textContent = t('nt.pushunsupported');
+        return;
+      }
+      cb.disabled = false;
+      try {
+        var sub = await nexusPushSub();
+        cb.checked = !!sub;
+        if (sub && hint) hint.textContent = t('nt.pushon');
+      } catch (e) {}
+    }
+    async function nexusPushToggle() {
+      var cb = document.getElementById('nt-push');
+      if (!cb) return;
+      var hint = document.getElementById('nt-push-hint');
+      var sb = await nexusSb();
+      if (cb.checked) {
+        // activar: permiso -> subscribe -> registrar en push-subscribe
+        try {
+          var perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            cb.checked = false;
+            if (hint) { hint.textContent = t('nt.pushdenied'); hint.removeAttribute('data-i18n'); }
+            return;
+          }
+          var reg = await navigator.serviceWorker.ready;
+          var cfg = await sb.functions.invoke('push-subscribe', { method: 'GET' });
+          var vapid = cfg && cfg.data && cfg.data.vapid_public_key;
+          if (!vapid) throw new Error('no vapid key');
+          var sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: nexusB64uToUint8(vapid)
+          });
+          var r = await sb.functions.invoke('push-subscribe', { body: sub.toJSON() });
+          if (r.error) throw new Error(r.error.message || 'subscribe failed');
+          if (hint) { hint.textContent = t('nt.pushon'); hint.removeAttribute('data-i18n'); }
+          showToast && showToast(t('nt.pushok'), 'success');
+        } catch (e) {
+          cb.checked = false;
+          if (hint) { hint.textContent = t('nt.pushfail'); hint.removeAttribute('data-i18n'); }
+        }
+      } else {
+        // desactivar: borrar suscripcion local + servidor
+        try {
+          var sub2 = await nexusPushSub();
+          if (sub2) {
+            var ep = sub2.endpoint;
+            await sub2.unsubscribe();
+            await sb.functions.invoke('push-subscribe', { body: { action: 'remove', endpoint: ep } });
+          }
+        } catch (e) {}
+        if (hint) { hint.textContent = t('nt.pushhint'); hint.setAttribute('data-i18n', 'nt.pushhint'); }
       }
     }
     function cerrarPerfilEdit(btn) {
@@ -313,7 +416,16 @@
           .replace(/[^a-z0-9_]/g, '').slice(0, 30);
         if (!uname) { showToast && showToast(t('err.nouser'), 'error'); return; }
         var sb = await nexusSb();
-        var r = await sb.from('profiles').update({ display_name: nombre, username: uname }).eq('id', _nexusUser.id);
+        // notificaciones: merge sobre preferences existente (no pisa otras claves)
+        var ntf = {
+          enabled: document.getElementById('nt-enabled').checked,
+          releases: document.getElementById('nt-releases').checked,
+          reminders: document.getElementById('nt-reminders').checked,
+          partner: document.getElementById('nt-partner').checked,
+          discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
+        };
+        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {}, { notifications: ntf });
+        var r = await sb.from('profiles').update({ display_name: nombre, username: uname, preferences: prefs }).eq('id', _nexusUser.id);
         if (r.error) {
           if (/duplicate|unique|already/i.test(r.error.message || '')) {
             showToast && showToast(t('prof.userused'), 'error'); return;
@@ -322,6 +434,7 @@
         }
         _nexusProfile.display_name = nombre;
         _nexusProfile.username = uname;
+        _nexusProfile.preferences = prefs;
         nexusRenderProfileHeader();
         // el username genera los sufijos persona{Sufijo} del RPC — si cambio,
         // los items cacheados en localStorage llevan sufijos viejos: limpiar y recargar

@@ -266,6 +266,8 @@
         'err.noname': 'El nombre no puede estar vacío.', 'err.nouser': 'El usuario no puede estar vacío (solo a-z, 0-9 y _).',
         'toast.copied': 'Código copiado.', 'toast.profile': 'Perfil guardado.', 'toast.savefail': 'No se pudo guardar el cambio.',
         'toast.movido': 'Movido a la papelera.', 'toast.noelim': 'No se pudo eliminar', 'confirm.papelera': '¿Mover a la Papelera?',
+        'confirm.title': 'Mover a la papelera', 'confirm.msg': '«{title}» irá a la papelera. Podrás restaurarlo cuando quieras.',
+        'confirm.move': 'Mover', 'confirm.cancel': 'Cancelar', 'confirm.yes': 'Aceptar',
         'toast.actualizada': 'Ficha actualizada.', 'toast.errupd': 'Error al actualizar', 'toast.actualizando': 'Actualizando...',
         'toast.repair': 'Reparar / Actualizar Metadata', 'toast.conn': 'Conexión restablecida.',
         'toast.offline': 'Sin conexión — modo solo lectura.', 'toast.offupd': 'Sin conexión para actualizar — mostrando datos guardados.',
@@ -384,6 +386,22 @@
         'fl.tipo': 'Tipo', 'fl.plataforma': 'Plataforma', 'fl.estado': 'Estado', 'fl.demog': 'Demografía',
         'pf.display': 'Nombre público', 'pf.username': 'Usuario', 'pf.invite': 'Código de vinculación',
         'pf.logout': 'Cerrar sesión', 'pf.save': 'Guardar cambios', 'pf.copy': 'Copiar', 'prof.reload': 'Usuario actualizado — recargando…',
+        'nt.title': 'Notificaciones', 'nt.desc': 'Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.',
+        'nt.enabled': 'Activar notificaciones', 'nt.enabledhint': 'Apagado = no se envía nada, aunque tengas webhook o push configurados.',
+        'nt.releases': 'Lanzamientos próximos', 'nt.releaseshint': 'Juegos, series, libros y cómics que estrenan pronto en tus listas.',
+        'nt.reminders': 'Recordatorios', 'nt.remindershint': 'Resumen semanal de items que llevas tiempo sin tocar.',
+        'nt.partner': 'Actividad de tu pareja', 'nt.partnerhint': 'Cuando un usuario vinculado avance en items que comparten.',
+        'nt.discord': 'Webhook de Discord', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
+        'nt.webhookhint': 'En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.',
+        'nt.push': 'Notificaciones del navegador', 'nt.pushhint': 'Avisos push en este dispositivo. Requiere permiso del navegador y service worker.',
+        'nt.pushunsupported': 'Este navegador no soporta notificaciones push.',
+        'nt.pushon': 'Activadas en este dispositivo.',
+        'nt.pushdenied': 'Permiso denegado — actívalo en los ajustes del navegador.',
+        'nt.pushok': 'Notificaciones push activadas',
+        'nt.pushfail': 'No se pudo activar. Inténtalo de nuevo.',
+        'ch.title': 'Retos anuales', 'ch.edit': 'Editar metas', 'ch.save': 'Guardar', 'ch.cancel': 'Cancelar',
+        'ch.nogoal': 'Aún no tienes metas para {year}. Pulsa "Editar metas" para definir cuántos items quieres completar por categoría.',
+        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}',
         'mods.nameph': 'Nombre del mod', 'mods.verph': 'Versión del juego (ej. v1.7.9b)', 'mods.urlph': 'URL del mod',
         'mods.notesph': 'Notas (load order, dependencias...)', 'mods.save': 'Guardar mod', 'mods.noversion': 'Sin versión',
         'mods.noname': 'Ponle nombre al mod.', 'btn.cerrar': 'Cerrar', 'btn.guardar': 'Guardar',
@@ -474,6 +492,8 @@
         'err.noname': 'Name cannot be empty.', 'err.nouser': 'Username cannot be empty (a-z, 0-9 and _ only).',
         'toast.copied': 'Code copied.', 'toast.profile': 'Profile saved.', 'toast.savefail': 'Could not save the change.',
         'toast.movido': 'Moved to trash.', 'toast.noelim': 'Could not delete', 'confirm.papelera': 'Move to Trash?',
+        'confirm.title': 'Move to trash', 'confirm.msg': '"{title}" will go to the trash. You can restore it anytime.',
+        'confirm.move': 'Move', 'confirm.cancel': 'Cancel', 'confirm.yes': 'OK',
         'toast.actualizada': 'Entry updated.', 'toast.errupd': 'Error updating', 'toast.actualizando': 'Updating...',
         'toast.repair': 'Repair / Update Metadata', 'toast.conn': 'Connection restored.',
         'toast.offline': 'Offline — read-only mode.', 'toast.offupd': 'Offline — showing saved data.',
@@ -592,6 +612,22 @@
         'fl.tipo': 'Type', 'fl.plataforma': 'Platform', 'fl.estado': 'Status', 'fl.demog': 'Demographics',
         'pf.display': 'Display name', 'pf.username': 'Username', 'pf.invite': 'Link code',
         'pf.logout': 'Log out', 'pf.save': 'Save changes', 'pf.copy': 'Copy', 'prof.reload': 'Username updated — reloading…',
+        'nt.title': 'Notifications', 'nt.desc': 'Release alerts and reminders. Sent via Discord if you set a webhook.',
+        'nt.enabled': 'Enable notifications', 'nt.enabledhint': 'Off = nothing is sent, even with a webhook or push configured.',
+        'nt.releases': 'Upcoming releases', 'nt.releaseshint': 'Games, shows, books and comics releasing soon in your lists.',
+        'nt.reminders': 'Reminders', 'nt.remindershint': 'Weekly digest of items you have not touched in a while.',
+        'nt.partner': 'Partner activity', 'nt.partnerhint': 'When a linked user makes progress on items you share.',
+        'nt.discord': 'Discord webhook', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
+        'nt.webhookhint': 'In Discord: Channel settings → Integrations → Webhooks → Copy URL. Empty = no alerts.',
+        'nt.push': 'Browser notifications', 'nt.pushhint': 'Push alerts on this device. Requires browser permission and service worker.',
+        'nt.pushunsupported': 'This browser does not support push notifications.',
+        'nt.pushon': 'Enabled on this device.',
+        'nt.pushdenied': 'Permission denied — enable it in browser settings.',
+        'nt.pushok': 'Push notifications enabled',
+        'nt.pushfail': 'Could not enable. Try again.',
+        'ch.title': 'Annual challenges', 'ch.edit': 'Edit goals', 'ch.save': 'Save', 'ch.cancel': 'Cancel',
+        'ch.nogoal': 'No goals set for {year} yet. Tap "Edit goals" to define how many items you want to complete per category.',
+        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done',
         'mods.nameph': 'Mod name', 'mods.verph': 'Game version (e.g. v1.7.9b)', 'mods.urlph': 'Mod URL',
         'mods.notesph': 'Notes (load order, dependencies...)', 'mods.save': 'Save mod', 'mods.noversion': 'No version',
         'mods.noname': 'Name the mod.', 'btn.cerrar': 'Close', 'btn.guardar': 'Save',
@@ -800,6 +836,7 @@
           document.getElementById('modal-import').style.display === 'flex' ||
           document.getElementById('modal-collectible-manual').style.display === 'flex' ||
           document.getElementById('modal-install').style.display === 'flex' ||
+          document.getElementById('modal-confirm').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -883,9 +920,11 @@
         var modalImport = document.getElementById('modal-import');
         var modalManual = document.getElementById('modal-collectible-manual');
         var modalInstall = document.getElementById('modal-install');
+        var modalConfirm = document.getElementById('modal-confirm');
         var lbEl = document.getElementById('nexus-lightbox');
 
         if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
+        else if (modalConfirm && modalConfirm.style.display === 'flex') { cerrarConfirmModal(); history.pushState(null, '', window.location.href); }
         else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
         else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
         else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
@@ -2982,8 +3021,45 @@
       }
     }
 
-    function eliminarItemActual() {
-      if (!confirm(t('confirm.papelera'))) return;
+    // ---- Confirm modal genérico (reemplaza confirm() nativo) ----
+    var _confirmResolve = null;
+    function nexusConfirm(opts) {
+      opts = opts || {};
+      return new Promise(function(resolve) {
+        if (_confirmResolve) { var prev = _confirmResolve; _confirmResolve = null; prev(false); }
+        _confirmResolve = resolve;
+        var m = document.getElementById('modal-confirm');
+        if (!m) { resolve(!!opts.defaultYes); return; }
+        document.getElementById('confirm-title').textContent = opts.title || '';
+        document.getElementById('confirm-msg').textContent = opts.message || '';
+        var yes = document.getElementById('confirm-yes');
+        yes.textContent = opts.confirmText || t('confirm.yes');
+        yes.className = 'pf-btn bk-btn ' + (opts.danger ? 'pf-btn-danger' : 'pf-btn-save');
+        m.style.display = 'flex';
+        requestAnimationFrame(function() { requestAnimationFrame(function() { m.style.opacity = '1'; }); });
+        history.pushState(null, '', window.location.href);
+      });
+    }
+    function confirmAccept() {
+      var cb = _confirmResolve; _confirmResolve = null;
+      cerrarConfirmModal();
+      if (cb) cb(true);
+    }
+    function cerrarConfirmModal() {
+      var m = document.getElementById('modal-confirm');
+      if (m) { m.style.opacity = '0'; setTimeout(function() { m.style.display = 'none'; }, 220); }
+      if (_confirmResolve) { var cb = _confirmResolve; _confirmResolve = null; cb(false); }
+    }
+
+    async function eliminarItemActual() {
+      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var ok = await nexusConfirm({
+        title: t('confirm.title'),
+        message: t('confirm.msg').replace('{title}', it ? it.titulo : ''),
+        confirmText: t('confirm.move'),
+        danger: true
+      });
+      if (!ok) return;
       nexusApi
         .withSuccessHandler(function(res) {
           if (res.success) {
@@ -3056,10 +3132,155 @@
       } catch (e) { card.innerHTML = ''; }
     }
 
+    // ---- Retos anuales ----
+    var CH_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+    var _chYear = new Date().getFullYear();
+
+    async function nexusChallengesCounts() {
+      // completados en el año en curso, por categoria (tracking propio)
+      var sb = await nexusSb();
+      var yearStart = _chYear + '-01-01T00:00:00Z';
+      var r = await sb.from('user_media_tracking')
+        .select('media_item_id')
+        .eq('profile_id', _nexusUser.id)
+        .eq('status', 'completed')
+        .gte('updated_at', yearStart);
+      if (r.error || !r.data || !r.data.length) return {};
+      var ids = [...new Set(r.data.map(function(x) { return x.media_item_id; }))];
+      var counts = {};
+      // por lotes de 200 por si la biblioteca crece
+      for (var i = 0; i < ids.length; i += 200) {
+        var m = await sb.from('media_items').select('id,category').in('id', ids.slice(i, i + 200));
+        (m.data || []).forEach(function(x) { counts[x.category] = (counts[x.category] || 0) + 1; });
+      }
+      return counts;
+    }
+
+    function nexusChallengesGoals() {
+      var p = _nexusProfile || {};
+      var ch = (p.preferences && p.preferences.challenges) || {};
+      return ch[_chYear] || {};
+    }
+
+    function nexusChallengesRow(cat, done, goal, idx) {
+      var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
+      var ok = goal > 0 && done >= goal;
+      var cfg = CAT_CONFIG[cat] || {};
+      return '<div class="ch-row">' +
+        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(cat, 'label')) + '</span></span>' +
+        '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></span>' +
+        '<span class="ch-num">' + done + '/' + goal + '</span>' +
+      '</div>';
+    }
+
+    async function nexusRenderChallenges() {
+      var card = document.getElementById('ch-card');
+      if (!card || !NEXUS_MODE) return;
+      try {
+        await nexusEnsureProfile();
+        var goals = nexusChallengesGoals();
+        var counts = await nexusChallengesCounts();
+        var body = document.getElementById('ch-body');
+        var editor = document.getElementById('ch-editor');
+        if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
+        var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        var yr = document.getElementById('ch-year');
+        if (yr) yr.textContent = _chYear;
+        var tot = document.getElementById('ch-total');
+        if (tot) {
+          var td = 0, tg = 0;
+          active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
+          tot.textContent = tg > 0 ? td + '/' + tg : '';
+        }
+        if (!card._chBound) {
+          card._chBound = true;
+          try {
+            if (localStorage.getItem('nexus_ch_open') === '0') card.removeAttribute('open');
+            else card.setAttribute('open', '');
+          } catch (e) {}
+          card.addEventListener('toggle', function() {
+            try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
+          });
+        }
+        if (!active.length) {
+          body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', _chYear)) + '</div>';
+          return;
+        }
+        body.innerHTML = active.map(function(c, i) {
+          return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
+        }).join('');
+      } catch (e) { /* silencioso: los retos no bloquean stats */ }
+    }
+
+    async function nexusChallengesEdit() {
+      var body = document.getElementById('ch-body');
+      var editor = document.getElementById('ch-editor');
+      if (!body || !editor) return;
+      var goals = nexusChallengesGoals();
+      var counts = {};
+      try { counts = await nexusChallengesCounts(); } catch (e) {}
+      editor.innerHTML =
+        '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', _chYear)) + '</div>' +
+        CH_CATS.map(function(c) {
+          var cfg = CAT_CONFIG[c] || {};
+          return '<label class="ch-editrow">' +
+            '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(c, 'label')) + '</span></span>' +
+            '<span class="ch-edit-r">' +
+              '<input type="number" min="0" max="999" class="na-in ch-input" data-chcat="' + c + '" value="' + (goals[c] || '') + '" placeholder="0">' +
+              '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[c] || 0)) + '</span>' +
+            '</span>' +
+          '</label>';
+        }).join('') +
+        '<div class="bk-btns ch-edit-btns">' +
+          '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
+          '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
+        '</div>';
+      body.style.display = 'none';
+      var tool = document.querySelector('#ch-card .ch-toolbar');
+      if (tool) tool.style.display = 'none';
+      editor.style.display = 'block';
+    }
+
+    async function nexusChallengesSave() {
+      var editor = document.getElementById('ch-editor');
+      if (!editor) return;
+      var goals = {};
+      editor.querySelectorAll('.ch-input').forEach(function(inp) {
+        var v = parseInt(inp.value, 10);
+        if (v > 0) goals[inp.dataset.chcat] = v;
+      });
+      try {
+        var sb = await nexusSb();
+        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {});
+        var ch = Object.assign({}, prefs.challenges || {});
+        if (Object.keys(goals).length) ch[_chYear] = goals; else delete ch[_chYear];
+        prefs.challenges = ch;
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', _nexusUser.id);
+        if (r.error) throw new Error(r.error.message);
+        _nexusProfile.preferences = prefs;
+        showToast && showToast(t('toast.profile'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+        return;
+      }
+      nexusChallengesCancel();
+      nexusRenderChallenges();
+    }
+
+    function nexusChallengesCancel() {
+      var body = document.getElementById('ch-body');
+      var editor = document.getElementById('ch-editor');
+      if (body) body.style.display = '';
+      var tool = document.querySelector('#ch-card .ch-toolbar');
+      if (tool) tool.style.display = '';
+      if (editor) { editor.style.display = 'none'; editor.innerHTML = ''; }
+    }
+
     function renderizarEstadisticas() {
       var container = document.getElementById('stats-cards-container');
       nexusRenderStatsProfButtons();
       nexusRenderProfileHeader();
+      nexusRenderChallenges();
       var pers = (_personas || []).slice();
       if (currentStatsProfile !== 'ambos' && !pers.some(function(p) { return p.key === currentStatsProfile; })) {
         currentStatsProfile = 'ambos';
@@ -3881,7 +4102,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -3915,6 +4136,7 @@
       ['modal-import', function() { cerrarModalImport(); }],
       ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
       ['modal-install', cerrarModalInstall],
+      ['modal-confirm', cerrarConfirmModal],
       ['modal', cerrarModal]
     ];
     document.addEventListener('keydown', function(e) {
@@ -3929,7 +4151,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -3940,7 +4162,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -3957,7 +4179,7 @@
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
         'modal-vinculos': cerrarVinculosModal, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
         'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-        'modal-install': cerrarModalInstall
+        'modal-install': cerrarModalInstall, 'modal-confirm': cerrarConfirmModal
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -4406,13 +4628,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v114';
+const CACHE_NAME = 'nexuslib-cache-v119';
 const urlsToCache = [
   './index.html',
   './css/app.css',
@@ -52,4 +52,34 @@ self.addEventListener('fetch', event => {
   }
   // CDN/APIs externas: nunca cachear — siempre red.
   event.respondWith(fetch(request));
+});
+
+// ---- Web Push (notify-users cron) ----
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  const title = data.title || 'NexusLib';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: data.icon || './icons/icon-192.png',
+      badge: data.badge || './icons/icon-192.png',
+      tag: data.tag || 'nexuslib',
+      renotify: false,
+      data: { url: data.url || './' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) {
+        if ('focus' in c) { c.navigate(target); return c.focus(); }
+      }
+      return clients.openWindow(target);
+    })
+  );
 });
