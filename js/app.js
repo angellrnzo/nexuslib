@@ -1499,6 +1499,26 @@
       return s;
     }
 
+    // puntuacion de catalogo limpia (metacritic/catalog_score) o ''
+    function nexusPuntLimpia(it) {
+      if (!it) return '';
+      return formatearPuntuacionBadge_(it.puntuacion)
+        || formatearPuntuacionBadge_(nexusIT(it, 'catalog_score'))
+        || formatearPuntuacionBadge_(it.meta && it.meta.catalog_score);
+    }
+
+    // catalog_lang ('es'/'en'/'ja'...) -> nombre visible segun idioma UI
+    var LANG_NAME = {
+      es: ['Español', 'Spanish'], en: ['English', 'Inglés'], ja: ['Japonés', 'Japanese'],
+      pt: ['Portugués', 'Portuguese'], fr: ['Francés', 'French'], de: ['Alemán', 'German'],
+      it: ['Italiano', 'Italian'], ko: ['Coreano', 'Korean'], zh: ['Chino', 'Chinese']
+    };
+    function nexusLangName(code) {
+      if (!code) return '';
+      var e = LANG_NAME[String(code).toLowerCase()];
+      return e ? (NEXUS_LANG === 'en' ? e[1] : e[0]) : String(code).toUpperCase();
+    }
+
     // HTML de una sección de persona en el modal (dinámico multi-vínculo)
     // sinSummary=true en modo tabs: el resumen (sum-*) vive en el tab, no aqui
     function nexusPersonaAccordionHTML(p, esLectura, showProg, sinSummary) {
@@ -1985,9 +2005,7 @@
       document.getElementById('m-titulo').innerText = it.titulo || t('md.sintitulo');
       document.getElementById('m-dev').innerText = autorTexto;
       // Bloque financiero: precio actual + mínimo histórico + sparkline
-      var puntLimpia = formatearPuntuacionBadge_(it.puntuacion)
-        || formatearPuntuacionBadge_(nexusIT(it, 'catalog_score'))
-        || formatearPuntuacionBadge_(it.meta && it.meta.catalog_score);
+      var puntLimpia = nexusPuntLimpia(it);
       if (NEXUS.state.currentCategory === 'Juegos') {
         document.getElementById('m-price').innerHTML = escaparHTML(nexusIT(it, 'precio') || '');
         var priceLow = document.getElementById('m-price-low');
@@ -2045,8 +2063,13 @@
       return { autorTexto: autorTexto, puntLimpia: puntLimpia };
     }
 
+    // badges superiores: lo esencial de un vistazo por categoria.
+    // El detalle exhaustivo etiquetado vive en la ficha tecnica.
     function nexusModalBadges(it) {
-      if (NEXUS.state.currentCategory === 'Juegos') {
+      var punt = nexusPuntLimpia(it);
+      var bScore = punt ? `<div class="badge-ver badge-score">★ ${escaparHTML(punt)}</div>` : '';
+      var cat = NEXUS.state.currentCategory;
+      if (cat === 'Juegos') {
         var rawBuild = String(it.buildEstable || it.versionEstable || 'N/A').trim();
         var buildTexto = /^estable:/i.test(rawBuild) ? rawBuild : ('Build: ' + rawBuild);
         var badgeBuild = `<div class="badge-ver badge-estable">${escaparHTML(buildTexto)}</div>`;
@@ -2056,19 +2079,34 @@
         var badgeBeta = (it.beta && it.beta !== 'N/A' && it.beta !== '-')
           ? `<div class="badge-ver badge-beta">${t('md.beta')}: ${escaparHTML(it.beta)}</div>`
           : '';
-        return badgeBuild + badgeFecha + badgeBeta;
+        return badgeBuild + badgeFecha + badgeBeta + bScore;
       }
-      if (NEXUS.state.currentCategory === 'Libros') {
-        var bBook1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
-        var bBook2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : `<div class="badge-ver badge-patch">N/A</div>`;
-        var bBook3 = (it.fecha && it.fecha !== 'N/A') ? `<div class="badge-ver badge-beta">${escaparHTML(it.fecha)}</div>` : '';
-        var bBook4 = (it.isbn && it.isbn !== 'N/A') ? `<div class="badge-ver badge-patch">ISBN: ${escaparHTML(it.isbn)}</div>` : '';
-        return bBook1 + bBook2 + bBook3 + bBook4;
+      if (cat === 'Peliculas_Series') {
+        var badges = '';
+        if (it.tipo) badges += `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.tipo))}</div>`;
+        if (it.estadoEmision && it.estadoEmision !== 'N/A') badges += `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>`;
+        var extVal = nexusIT(it, 'extension');
+        if (extVal) {
+          var extTxt = String(it.tipo) === 'Película' && /^\d+$/.test(String(extVal).trim())
+            ? extVal + ' min' : extVal;
+          badges += `<div class="badge-ver badge-beta">${escaparHTML(metaTr(extTxt))}</div>`;
+        }
+        var plats = nexusIT(it, 'plataformas');
+        if (plats) badges += `<div class="badge-ver badge-patch">${escaparHTML(metaTrList(plats))}</div>`;
+        return badges + bScore;
       }
-      var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
-      var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
-      var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
-      return b1 + b2 + b3;
+      if (cat === 'Mangas') {
+        var bM = '';
+        if (it.demografia) bM += `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.demografia))}</div>`;
+        if (it.estadoEmision && it.estadoEmision !== 'N/A') bM += `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>`;
+        if (it.extension && it.extension !== 'N/A') bM += `<div class="badge-ver badge-beta">${escaparHTML(it.extension)}</div>`;
+        return bM + bScore;
+      }
+      // Libros
+      var b1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
+      var b2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
+      var b3 = (it.isbn && it.isbn !== 'N/A') ? `<div class="badge-ver badge-beta">ISBN: ${escaparHTML(it.isbn)}</div>` : '';
+      return b1 + b2 + b3 + bScore;
     }
 
     // barras trailer/ediciones/resenas/updates + reseteo de sus paneles;
@@ -2137,7 +2175,8 @@
           [t('md.modos'), metaTrList(nexusIT(it, 'modos'))],
           [t('md.steamdeck'), metaTr(it.steamdeck)],
           [t('md.dlcs'), it.dlcs],
-          [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
+          [t('md.tags'), metaTrList(nexusIT(it, 'tags'))],
+          [t('md.puntuacion'), puntLimpia || 'N/A']
         );
       }
       else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
@@ -2155,13 +2194,16 @@
           var mins = parseInt(it.extension, 10);
           rows.push([t('md.duracion'), isFinite(mins) ? mins + ' min' : metaTr(nexusIT(it, 'extension'))]);
         }
-        rows.push([t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))], [t('md.puntuacion'), puntLimpia || 'N/A']);
+        rows.push([t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))], [t('md.idioma'), nexusLangName(it.catalogLang)], [t('md.puntuacion'), puntLimpia || 'N/A']);
       }
       else if (NEXUS.state.currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
-        rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);
+        rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.estatus'), metaTr(it.estadoEmision)], [t('md.idioma'), nexusLangName(it.catalogLang)], [t('md.puntuacion'), puntLimpia || 'N/A']);
       }
-      else if (NEXUS.state.currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)], [t('md.puntuacion'), puntLimpia || 'N/A']); }
+      else if (NEXUS.state.currentCategory === 'Mangas') {
+        var capsManga = obtenerTotalCapitulosItem(it);
+        rows.push([t('md.tomos'), it.extension], [t('md.capstot'), capsManga > 0 ? capsManga : 'N/A'], [t('md.demografia'), metaTr(it.demografia)], [t('md.estatus'), metaTr(it.estadoEmision)], [t('md.idioma'), nexusLangName(it.catalogLang)], [t('md.puntuacion'), puntLimpia || 'N/A']);
+      }
 
       if (NEXUS.state.currentCategory === 'Coleccionables') {
         document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
