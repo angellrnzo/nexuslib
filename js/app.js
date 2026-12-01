@@ -3189,7 +3189,7 @@
         .select('media_item_id')
         .eq('profile_id', _nexusUser.id)
         .eq('status', 'completed')
-        .gte('updated_at', yearStart);
+        .gte('completed_at', yearStart);
       if (r.error || !r.data || !r.data.length) return {};
       var ids = [...new Set(r.data.map(function(x) { return x.media_item_id; }))];
       var counts = {};

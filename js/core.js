@@ -1514,7 +1514,14 @@
           }
         });
         if (changed) {
-          nexusSetAccordionVisibility(it);
+          // re-render completo del bloque de personas: los inputs del modal
+          // mostraban valores viejos y un guardado posterior los pisaba
+          var wrapEl = document.getElementById('tracking-personas');
+          if (wrapEl && wrapEl._paArgs && typeof nexusRenderPersonasModal === 'function') {
+            nexusRenderPersonasModal(it, wrapEl._paArgs[1], wrapEl._paArgs[2]);
+          } else {
+            nexusSetAccordionVisibility(it);
+          }
           try {
             localStorage.setItem(nexusMediaKey(currentCategory),
               JSON.stringify(itemsByCategory[currentCategory]));
