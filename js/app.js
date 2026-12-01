@@ -2351,7 +2351,7 @@
         return [Date.parse(p[0]), Number(p[1])];
       }).filter(function(p) { return isFinite(p[0]) && isFinite(p[1]); });
       if (pts.length < 2) return '';
-      var W = 120, H = 30, P = 2;
+      var W = 200, H = 50, P = 2;
       var xs = pts.map(function(p) { return p[0]; });
       var ys = pts.map(function(p) { return p[1]; });
       var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);

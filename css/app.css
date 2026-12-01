@@ -1353,17 +1353,22 @@
 
     /* Bloque financiero reorganizado */
     .modal-financial-block {
-      display: flex; align-items: flex-start; gap: 12px; margin: 8px 0;
-      padding: 8px 10px; background: color-mix(in srgb, var(--ink) 15%, transparent);
+      position: relative; margin: 8px 0;
+      padding: 12px 14px; background: color-mix(in srgb, var(--ink) 15%, transparent);
       border-radius: 8px; border: 1px solid color-mix(in srgb, var(--bright) 8%, transparent);
+      overflow: hidden; min-height: 60px;
     }
-    .modal-financial-main {
-      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+    .modal-sparkline-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0.25; pointer-events: none; z-index: 0;
     }
-    .modal-sparkline {
-      flex: none; width: 80px; height: 40px; min-width: 80px;
+    .modal-sparkline-bg .price-spark {
+      width: 100%; height: 100%; margin: 0;
     }
-    .modal-sparkline .price-spark { width: 100%; height: 100%; margin-top: 0; }
+    .modal-financial-content {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; gap: 3px;
+    }
 
     .version-badges { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
     .badge-ver { padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; }
