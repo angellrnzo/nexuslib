@@ -1118,7 +1118,7 @@
         controlsBox.style.display = 'none';
         statsView.style.display = 'flex';
         document.body.classList.add('view-stats');
-        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(c => precargarCategoriaSilenciosa(c));
+        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
         return;
@@ -1225,7 +1225,7 @@
 
     function forzarSincronizacion() {
       if (currentCategory === 'Estadisticas') {
-        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(c => cargarCategoria(c, true));
+        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => cargarCategoria(c, true));
         showToast(t('toast.statsupd'), 'success');
       } else {
         cargarCategoria(currentCategory, true);
@@ -1928,7 +1928,7 @@
         '</div>';
       return '<div class="player-accordion' + (NEXUS_MODE && !p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
         summaryHTML +
-        '<div class="player-details"><div class="pd-inner">' +
+        '<div class="player-details"' + (NEXUS_MODE && !p.mine ? ' inert' : '') + '><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
@@ -2929,7 +2929,13 @@
       const total = Math.max(0, parseInt(document.getElementById('chap-tot-' + k).value, 10) || 0);
       refrescarPorcentajeUI(k, actual, total);
 
-      document.getElementById('prog-' + k).value = actual > 0 ? `Cap. ${actual}` : '';
+      // solo reescribe progreso si tiene formato "Cap. N" o esta vacio —
+      // un formato libre ("Vol. 2", "25%") se respeta para no corromperlo
+      var progEl = document.getElementById('prog-' + k);
+      var progCur = (progEl.value || '').trim();
+      progEl.value = (!progCur || /^cap\.?\s*\d*$/i.test(progCur))
+        ? (actual > 0 ? `Cap. ${actual}` : '')
+        : progCur;
       if (actual > 0 && (!document.getElementById('select-estado-' + k).value || document.getElementById('select-estado-' + k).value === 'No jugado')) {
         var _se = document.getElementById('select-estado-' + k);
         _se.value = (total > 0 && actual >= total) ? 'Completado' : 'En proceso';
@@ -3330,17 +3336,17 @@
       var profTitulo = currentStatsProfile === 'ambos' ? t('st.todos') :
         (selPers[0] ? nexusPersonaDisplay(selPers[0].label || selPers[0].suffix) : t('st.todos'));
 
-      var catsToProcess = currentStatsCategory === 'todas' ? ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'] : [currentStatsCategory];
+      var catsToProcess = currentStatsCategory === 'todas' ? ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'] : [currentStatsCategory];
       var catTitulo = currentStatsCategory === 'todas' ? 'Global' : catText(currentStatsCategory, 'label');
 
       let totalElementos = 0;
       var stats = {};
       pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0 }; });
-      let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0 };
+      let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
 
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(cat => {
+      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(cat => {
         var lista = itemsByCategory[cat] || [];
-        distribucion[cat === 'Peliculas_Series' ? 'Cine/Series' : (cat === 'Mangas' ? 'Mangas' : (cat === 'Libros' ? 'Libros' : 'Juegos'))] = lista.length;
+        distribucion[cat === 'Peliculas_Series' ? 'Cine/Series' : (cat === 'Mangas' ? 'Mangas' : (cat === 'Libros' ? 'Libros' : (cat === 'Coleccionables' ? 'Coleccionables' : 'Juegos')))] = lista.length;
       });
 
       catsToProcess.forEach(cat => {
@@ -3412,7 +3418,7 @@
       var ahora35 = new Date();
       var limite35 = new Date(ahora35.getTime() + 90 * 86400000);
       var proximos35 = [], sinFecha35 = 0;
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(function(cat) {
+      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(function(cat) {
         (itemsByCategory[cat] || []).forEach(function(it) {
           var enWishlist = selPers.some(function(p) { return it['deseado' + p.suffix]; });
           if (!enWishlist) return;
@@ -3422,7 +3428,7 @@
         });
       });
       proximos35.sort(function(a, b) { return a.d - b.d; });
-      var iconoCat = { Juegos: 'i-gamepad', Peliculas_Series: 'i-film', Libros: 'i-book', Mangas: 'i-manga' };
+      var iconoCat = { Juegos: 'i-gamepad', Peliculas_Series: 'i-film', Libros: 'i-book', Mangas: 'i-manga', Coleccionables: 'i-star' };
       var listaEstrenos = proximos35.slice(0, 12).map(function(x) {
         return '<div class="stat-detail-line">' + svgIcon(iconoCat[x.cat], 'ico-sm') + ' ' +
           '<strong>' + x.d.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' }) + '</strong> — ' +
@@ -3500,6 +3506,7 @@
             <div class="stat-detail-line">${svgIcon('i-film', 'ico-sm')} Cine/Series: <strong>${distribucion['Cine/Series']}</strong></div>
             <div class="stat-detail-line">${svgIcon('i-book', 'ico-sm')} Libros: <strong>${distribucion.Libros}</strong></div>
             <div class="stat-detail-line">${svgIcon('i-manga', 'ico-sm')} Mangas: <strong>${distribucion.Mangas}</strong></div>
+            <div class="stat-detail-line">${svgIcon('i-star', 'ico-sm')} Coleccionables: <strong>${distribucion.Coleccionables}</strong></div>
           </div></div>
         </div>
 
@@ -3590,7 +3597,7 @@
 
     var currentMatchCategory = 'Juegos';
     function abrirMatchModal() {
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas'].forEach(c => precargarCategoriaSilenciosa(c));
+      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
       var modal = document.getElementById('modal-match');
       modal.style.display = 'flex';
       requestAnimationFrame(() => requestAnimationFrame(() => modal.style.opacity = '1'));
@@ -3628,7 +3635,9 @@
         var set = {};
         nexusScanItemPersonas(it, set);
         var sufs = Object.keys(set).filter(function(s) { return it['visible' + s] !== false; });
-        if (sufs.length === 0) return false;
+        // match = "ambos lo tienen": hace falta al menos un vinculo visible
+        // (yo + >=1 persona compartiendo datos reales)
+        if (sufs.length < 2) return false;
         var allPend = true, allDeseado = true;
         sufs.forEach(s => {
           var est = it['estado' + s] || 'No jugado';
