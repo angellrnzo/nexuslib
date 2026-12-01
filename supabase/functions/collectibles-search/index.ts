@@ -7,7 +7,6 @@ import { json, options, requireUser, rateLimit, errMsg } from '../_shared/http.t
 
 const REBRICKABLE_KEY = (Deno.env.get('REBRICKABLE_API_KEY') || '').trim();
 const BGG_TOKEN = (Deno.env.get('BGG_TOKEN') || '').trim();
-const COMICVINE_KEY = (Deno.env.get('COMICVINE_API_KEY') || '').trim();
 const VT_KEY = (Deno.env.get('VENDOR_TOOLS_KEY') || '').trim();
 const VT_SECRET = (Deno.env.get('VENDOR_TOOLS_SECRET') || '').trim();
 const DISCOGS_KEY = (Deno.env.get('DISCOGS_CONSUMER_KEY') || '').trim();
@@ -126,25 +125,6 @@ async function buscarPokemonTCG(query: string): Promise<any[]> {
     year: c.set?.releaseDate ? Number(String(c.set.releaseDate).slice(0, 4)) : undefined,
     pieces: undefined,
     theme: c.set?.name || c.setSeries
-  }));
-}
-
-// Comic Vine — figuras, funko, comics (key requerida)
-async function buscarComicVine(query: string): Promise<any[]> {
-  if (!COMICVINE_KEY) return [];
-  const url = `https://comicvine.gamespot.com/api/search/?api_key=${encodeURIComponent(COMICVINE_KEY)}&format=json&resources=volume&query=${encodeURIComponent(query)}&limit=20`;
-  const res = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(8000) });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.results || []).map((r: any) => ({
-    provider: 'comicvine',
-    external_id: String(r.id),
-    title: r.name,
-    cover_url: r.cover_image?.super_url || r.image?.super_url || null,
-    subtype: 'figura',
-    year: r.start_year ? Number(r.start_year) : undefined,
-    pieces: undefined,
-    theme: undefined
   }));
 }
 
@@ -273,7 +253,8 @@ Deno.serve(async (req: Request) => {
     }
     if (want('tcg') || want('pokemon')) results.push(...await buscarPokemonTCG(query));
     if (want('figura') || want('funko')) {
-      results.push(...await buscarComicVine(query));
+      // ComicVine devuelve volumenes de comic (resources=volume), no figuras
+      // — VendorTools funko-pop ya cubre figuras con datos correctos
       results.push(...await buscarVendorTools('funko-pop', query, 'funko'));
     }
     if (want('figura') || want('comic')) results.push(...await buscarVendorTools('comic-books', query, 'figura'));
