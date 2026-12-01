@@ -3943,6 +3943,17 @@
       wrap.appendChild(dec);
       wrap.appendChild(input);
       wrap.appendChild(inc);
+      // transferir margenes del input al wrap: si quedan dentro, el
+      // align-items:stretch estira los botones incluyendo el margen
+      // y quedan mas altos que el input visible
+      var cs = getComputedStyle(input);
+      ['Top','Right','Bottom','Left'].forEach(function(side) {
+        var v = parseFloat(cs['margin' + side]) || 0;
+        if (v) {
+          wrap.style['margin' + side] = v + 'px';
+          input.style['margin' + side] = '0px';
+        }
+      });
     }
     function nexusInitSteppers(root) {
       (root || document).querySelectorAll('input[type="number"]').forEach(nexusStepperWrap);
