@@ -3194,11 +3194,11 @@
       ['modal-vinculos', cerrarVinculosModal],
       ['modal-match', cerrarMatchModal],
       ['modal-papelera', cerrarPapelera],
-      ['modal-calendario', cerrarCalendario],
+      ['modal-calendario', function() { cerrarCalendario(); }],
       // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
       ['modal-import', function() { cerrarModalImport(); }],
       ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
-      ['modal-install', cerrarModalInstall],
+      ['modal-install', function() { cerrarModalInstall(); }],
       ['modal-confirm', cerrarConfirmModal],
       ['modal', cerrarModal]
     ];
@@ -3240,9 +3240,9 @@
       if (!mq.matches) return;
       var CLOSERS = {
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
-        'modal-vinculos': cerrarVinculosModal, 'modal-calendario': cerrarCalendario, 'perfil-edit': cerrarPerfilEdit,
+        'modal-vinculos': cerrarVinculosModal, 'modal-calendario': function() { cerrarCalendario(); }, 'perfil-edit': cerrarPerfilEdit,
         'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-        'modal-install': cerrarModalInstall, 'modal-confirm': cerrarConfirmModal
+        'modal-install': function() { cerrarModalInstall(); }, 'modal-confirm': cerrarConfirmModal
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;

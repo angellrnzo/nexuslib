@@ -56,6 +56,7 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 | sesión 12-01 | bajo | `nexusPriceSpark` crasheaba con elementos no-array en `precioHistory` | auditoría agentes | filter defensivo |
 | sesión 12-01 | bajo | ComicVine en search de figuras devolvía volúmenes de cómic, no figuras | revisión providers | provider eliminado del search de figuras (VendorTools ya cubre) |
 | sesión 12-01 | bajo | Bloque financiero del modal quedaba como caja vacía visible sin precio/mínimo/sparkline | auditoría visual | JS oculta el bloque si no hay datos |
+| sesión 12-01 | **crítico** | **Prod roto: biblioteca y vínculos vacíos** — `_modalCloseMap`/`CLOSERS` referenciaban `cerrarCalendario`/`cerrarModalInstall` eager en eval; al moverse a `calendar.js` (carga después de app.js) → `ReferenceError` en eval → todo el código posterior no corría (`_nexusCSCallbacks` undefined → initCustomSelect crasheaba → init abortado) | reporte usuario (móvil) + client_errors + repro con página de test | wrappers lazy `function() { cerrarX(); }` en ambos mapas |
 | sesión 12-01 | bajo | Steppers 24px < touch target móvil; inputs <16px → auto-zoom iOS; `.grid-2` sin colapso ≤560px | auditoría visual | 34px en `pointer:coarse`, 16px inputs móvil, grid 1 col |
 
 ## Patrones que ya nos mordieron (lecciones)
@@ -76,6 +77,13 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 - **CHECK constraints en tablas de log**: un `kind` nuevo en el código sin
   migración que amplíe el CHECK rompe el upsert y, si está en el mismo
   statement que el dedup, tumba el dedup de TODOS los tipos.
+- **Split de módulos con refs eager en top-level**: las function
+  declarations se hoistean DENTRO de su archivo, no entre archivos.
+  Cualquier literal/array/mapa evaluado en eval-time que referencie una
+  función de un `<script>` posterior → `ReferenceError` → TODO el código
+  top-level posterior muere en silencio (las funciones siguen "existiendo"
+  por hoisting — los síntomas aparecen lejos del fallo). Regla: en mapas
+  de callbacks usar SIEMPRE wrappers `function() { fn(); }`.
   SELECT amplio + UPDATE/DELETE por rol, nunca ambos lados.
 - **Vars CSS auto-referenciadas**: una custom property que se referencia a si misma
   (--x: var(--x)) es circular = invalida -> el color cae a unset (texto negro
