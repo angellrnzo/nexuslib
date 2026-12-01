@@ -2269,3 +2269,5 @@
     .vinc-slot { flex: 1; min-width: 110px; }
     .vinc-field-label { display: none; width: 100%; margin-top: 8px; }
     .vinc-msg { font-size: 12px; margin-top: 6px; min-height: 14px; }
+    .spinner-center { margin: 20px auto; }
+    .detail-row-col { flex-direction: column; align-items: flex-start; }
