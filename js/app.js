@@ -2934,8 +2934,9 @@
         if (!card._chBound) {
           card._chBound = true;
           try {
-            if (localStorage.getItem('nexus_ch_open') === '0') card.removeAttribute('open');
-            else card.setAttribute('open', '');
+            // cerrada por defecto — solo abierta si el usuario la abrio
+            if (localStorage.getItem('nexus_ch_open') === '1') card.setAttribute('open', '');
+            else card.removeAttribute('open');
           } catch (e) {}
           card.addEventListener('toggle', function() {
             try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
