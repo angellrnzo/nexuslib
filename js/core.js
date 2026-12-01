@@ -875,7 +875,7 @@
       });
       if (!changed) return;
       nexusRenderFilterPersonas();
-      if (typeof currentCategory !== 'undefined' && currentCategory !== 'Estadisticas') filtrarItems();
+      if (typeof NEXUS.state.currentCategory !== 'undefined' && NEXUS.state.currentCategory !== 'Estadisticas') filtrarItems();
     }
 
     // nombre visible de un vínculo: username (handle) > display_name > t('vinc.user')
@@ -1296,7 +1296,7 @@
         var accS = document.getElementById('acc-' + k);
         if (accS) accS.classList.remove('is-remote');
         btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + t('sh.links');
-        nexusFetchMyPrivacy(currentCategory, it.id).then(function(st) {
+        nexusFetchMyPrivacy(NEXUS.state.currentCategory, it.id).then(function(st) {
           if (seq !== NEXUS.state._shareUiSeq) return;
           var sw = st.shared_with;
           var n = Array.isArray(sw) ? sw.length : 0;
@@ -1324,7 +1324,7 @@
     function nexusSharePanel(k) { return document.getElementById('share-panel-' + k); }
 
     async function toggleSharePanel(k) {
-      if (!currentItemId) return;
+      if (!NEXUS.state.currentItemId) return;
       var panel = nexusSharePanel(k);
       if (!panel) return;
       var sendPanel = nexusSendPanel(k);
@@ -1337,7 +1337,7 @@
       }
       panel.style.display = 'block';
       panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
-      NEXUS.state._shareCtx = { cat: currentCategory, id: currentItemId, k: k };
+      NEXUS.state._shareCtx = { cat: NEXUS.state.currentCategory, id: NEXUS.state.currentItemId, k: k };
       try {
         var d = await nexusMisVinculos();
         if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k) return; // usuario cambió de sección
@@ -1477,7 +1477,7 @@
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('get_item_merged', {
-          p_category: currentCategory, p_external_id: String(it.id)
+          p_category: NEXUS.state.currentCategory, p_external_id: String(it.id)
         });
         if (r.error || !r.data || typeof r.data !== 'object') return;
         var fresh = r.data;
@@ -1497,8 +1497,8 @@
             nexusSetAccordionVisibility(it);
           }
           try {
-            localStorage.setItem(nexusMediaKey(currentCategory),
-              JSON.stringify(itemsByCategory[currentCategory]));
+            localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory),
+              JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory]));
           } catch (e) {}
         }
       } catch (e) {}
@@ -1508,7 +1508,7 @@
     function nexusSendPanel(k) { return document.getElementById('send-panel-' + k); }
 
     async function toggleSendPanel(k) {
-      if (!currentItemId) return;
+      if (!NEXUS.state.currentItemId) return;
       var panel = nexusSendPanel(k);
       var sharePanel = nexusSharePanel(k);
       if (sharePanel) sharePanel.style.display = 'none';
@@ -1559,8 +1559,8 @@
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('send_item_share', {
-          p_category: currentCategory,
-          p_external_id: String(currentItemId),
+          p_category: NEXUS.state.currentCategory,
+          p_external_id: String(NEXUS.state.currentItemId),
           p_to_profile_id: profileId
         });
         if (r.error) throw new Error(r.error.message);
@@ -1597,7 +1597,7 @@
     function nexusTouchPanel(k) { return document.getElementById('touch-panel-' + k); }
 
     async function toggleTouchPanel(k) {
-      if (!currentItemId) return;
+      if (!NEXUS.state.currentItemId) return;
       var panel = nexusTouchPanel(k);
       if (!panel) return;
       var sp1 = nexusSharePanel(k), sp2 = nexusSendPanel(k);
@@ -1659,7 +1659,7 @@
 
     async function nexusSendTouch(k, pid, tt) {
       var d = TOUCH_TYPES[tt];
-      if (!d || !currentItemId) return;
+      if (!d || !NEXUS.state.currentItemId) return;
       var note = null;
       if (d.needNote) {
         var inp = document.getElementById('touch-note-' + k + '-' + pid);
@@ -1675,8 +1675,8 @@
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('send_item_touch', {
-          p_category: currentCategory,
-          p_external_id: String(currentItemId),
+          p_category: NEXUS.state.currentCategory,
+          p_external_id: String(NEXUS.state.currentItemId),
           p_to_profile_id: pid,
           p_touch_type: tt,
           p_note: note
@@ -1872,11 +1872,11 @@
         showToast && showToast(t('touch.noitem'), 'warning');
         return;
       }
-      if (currentCategory !== cat) cambiarCategoria(cat);
+      if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
       var tries = 0;
       var iv = setInterval(function() {
         tries++;
-        var arr = itemsByCategory[cat] || [];
+        var arr = NEXUS.state.itemsByCategory[cat] || [];
         var it = arr.find(function(x) { return String(x.id) === String(extId); });
         if (it) {
           clearInterval(iv);
@@ -1889,7 +1889,7 @@
     }
 
     async function guardarSharePanel(k, persona) {
-      if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k || !currentItemId) return;
+      if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k || !NEXUS.state.currentItemId) return;
       var priv = document.getElementById('share-privado-' + k);
       var isPrivate = priv && priv.checked;
       var sw = [];
@@ -1904,7 +1904,7 @@
         var ctx = NEXUS.state._shareCtx;
         // actualizar el modelo en memoria + persistencia ANTES de refrescar la UI
         // (nexusSyncShareUI necesita las personas reales del item para ubicar las secciones)
-        var arr = itemsByCategory[ctx.cat] || [];
+        var arr = NEXUS.state.itemsByCategory[ctx.cat] || [];
         var realIt = arr.filter(function(x) { return String(x.id) === String(ctx.id); })[0];
         if (realIt) {
           realIt.is_private = isPrivate;

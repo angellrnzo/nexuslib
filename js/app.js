@@ -1,11 +1,11 @@
 
     const CATEGORY_ORDER = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
-    var currentCategory = 'Juegos';
-    var elementosPorPagina = 36;
-    var paginaActual = 1;
-    var observer = null;
-    var itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [] };
-    var filteredItems = [];
+    NEXUS.state.currentCategory = 'Juegos';
+    NEXUS.state.elementosPorPagina = 36;
+    NEXUS.state.paginaActual = 1;
+    NEXUS.state.observer = null;
+    NEXUS.state.itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [] };
+    NEXUS.state.filteredItems = [];
 
     // ---- personas dinámicas (Phase 5: multi-vínculo) ----
     // get_items_merged emite campos sufijados por persona: estado{Sufijo},
@@ -25,8 +25,8 @@
 
     function nexusRebuildPersonas() {
       var set = {}, labels = {};
-      Object.keys(itemsByCategory).forEach(function(c) {
-        var arr = itemsByCategory[c] || [];
+      Object.keys(NEXUS.state.itemsByCategory).forEach(function(c) {
+        var arr = NEXUS.state.itemsByCategory[c] || [];
         // escaneo íntegro: una persona puede aparecer solo en items tardíos
         for (var i = 0; i < arr.length; i++) {
           var it = arr[i];
@@ -171,10 +171,10 @@
       oopts.push({ v: 'puntuacion', text: t('sort.puntuacion') });
       nexusCSRebuildMenu('filter-orden', oopts);
     }
-    var currentItemId = '';
-    var currentTrailerUrl = '';
-    var busquedaFiltroActiva = false;
-    var hlsInstance = null;
+    NEXUS.state.currentItemId = '';
+    NEXUS.state.currentTrailerUrl = '';
+    NEXUS.state.busquedaFiltroActiva = false;
+    NEXUS.state.hlsInstance = null;
     var MAX_CACHE_AGE = 12 * 60 * 60 * 1000;
     const CACHE_VERSION = 'v25';
     // Cache namespaced por usuario: sin el uid, dos cuentas en el mismo
@@ -862,7 +862,7 @@
         const dt = Date.now() - touchStartTime;
 
         if (dt < 550 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-          const idx = CATEGORY_ORDER.indexOf(currentCategory);
+          const idx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
           if (idx === -1) return;
           if (dx < 0 && idx < CATEGORY_ORDER.length - 1) {
             cambiarCategoria(CATEGORY_ORDER[idx + 1]);
@@ -897,8 +897,8 @@
       if (inputBuscarEl) {
         inputBuscarEl.addEventListener('focus', function() {
           cerrarBusquedaAgregar();
-          if (!busquedaFiltroActiva) {
-            busquedaFiltroActiva = true;
+          if (!NEXUS.state.busquedaFiltroActiva) {
+            NEXUS.state.busquedaFiltroActiva = true;
             history.pushState({ sf: true }, '', window.location.href);
           }
         });
@@ -971,8 +971,8 @@
           document.getElementById('btn-toggle-filtros').classList.remove('active');
           history.pushState(null, '', window.location.href);
         }
-        else if (busquedaFiltroActiva || document.activeElement === document.getElementById('inputBuscar')) {
-          busquedaFiltroActiva = false;
+        else if (NEXUS.state.busquedaFiltroActiva || document.activeElement === document.getElementById('inputBuscar')) {
+          NEXUS.state.busquedaFiltroActiva = false;
           document.getElementById('inputBuscar').blur();
           history.pushState(null, '', window.location.href);
         }
@@ -1022,19 +1022,19 @@
         var raw = localStorage.getItem(nexusMediaKey(cat));
         var ts = localStorage.getItem(nexusMediaTimeKey(cat));
         if (raw && ts) {
-          itemsByCategory[cat] = JSON.parse(raw);
+          NEXUS.state.itemsByCategory[cat] = JSON.parse(raw);
           _hasFresh = (Date.now() - Number(ts) < MAX_CACHE_AGE);
           if (_hasFresh) return;
         }
       } catch (e) {}
 
       nexusApi.getItems(cat).then(function(lista) {
-        itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
-          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
           localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
         } catch (e) {}
-        if (currentCategory === 'Estadisticas') renderizarEstadisticas();
+        if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       }).catch(function(e) { console.error(e); });
     }
 
@@ -1105,12 +1105,12 @@
     }
 
     function cambiarCategoria(cat) {
-      if (cat === currentCategory) return;
-      var _prevIdx = CATEGORY_ORDER.indexOf(currentCategory);
+      if (cat === NEXUS.state.currentCategory) return;
+      var _prevIdx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
       var _newIdx = CATEGORY_ORDER.indexOf(cat);
       var _dir = (_prevIdx !== -1 && _newIdx > _prevIdx) ? 'next' : (_prevIdx !== -1 ? 'prev' : '');
-      currentCategory = cat;
-      paginaActual = 1;
+      NEXUS.state.currentCategory = cat;
+      NEXUS.state.paginaActual = 1;
       window._pendingGridDir = _dir;
       window.scrollTo(0, 0);
 
@@ -1184,7 +1184,7 @@
           var ts = localStorage.getItem(nexusMediaTimeKey(cat));
           if (raw && ts) {
             var cached = JSON.parse(raw);
-            itemsByCategory[cat] = cached;
+            NEXUS.state.itemsByCategory[cat] = cached;
             if (Date.now() - Number(ts) < MAX_CACHE_AGE) {
               nexusRebuildPersonas();
               nexusRenderFilterPersonas();
@@ -1195,27 +1195,27 @@
           }
         } catch (e) {}
       }
-      if (_stale && currentCategory === cat) {
+      if (_stale && NEXUS.state.currentCategory === cat) {
         nexusRebuildPersonas();
         nexusRenderFilterPersonas();
         filtrarItems();
       }
 
       var grid = document.getElementById('grid');
-      if (currentCategory === cat) {
+      if (NEXUS.state.currentCategory === cat) {
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
       nexusApi.getItems(cat).then(function(lista) {
-        itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
-          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
           localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
         } catch (e) {}
         nexusRebuildPersonas();
         nexusRenderFilterPersonas();
-        if (currentCategory === cat) filtrarItems();
-        else if (currentCategory === 'Estadisticas') renderizarEstadisticas();
+        if (NEXUS.state.currentCategory === cat) filtrarItems();
+        else if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       }).catch(function(err) {
         // Supabase free-tier pause: el proyecto duerme tras ~7d sin uso y el
         // primer request tarda ~30s en despertar. Detectar y reintentar una vez.
@@ -1223,7 +1223,7 @@
         var paused = !off && /pause|timed?\s*out|timeout|failed to fetch|network|503|502/i.test(String(err && err.message || ''));
         var descTxt = off ? t('toast.offline') : (paused ? t('err.pause') : (err.message || ''));
         // si habia cache stale, el grid ya tiene datos — solo avisar
-        if (currentCategory === cat && !(itemsByCategory[cat] && itemsByCategory[cat].length)) {
+        if (NEXUS.state.currentCategory === cat && !(NEXUS.state.itemsByCategory[cat] && NEXUS.state.itemsByCategory[cat].length)) {
           if (paused && !window._nexusWakeRetry) {
             window._nexusWakeRetry = true;
             grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
@@ -1231,18 +1231,18 @@
           } else {
             grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
           }
-        } else if (currentCategory === cat) {
+        } else if (NEXUS.state.currentCategory === cat) {
           showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
         }
       });
     }
 
     function forzarSincronizacion() {
-      if (currentCategory === 'Estadisticas') {
+      if (NEXUS.state.currentCategory === 'Estadisticas') {
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => cargarCategoria(c, true));
         showToast(t('toast.statsupd'), 'success');
       } else {
-        cargarCategoria(currentCategory, true);
+        cargarCategoria(NEXUS.state.currentCategory, true);
       }
     }
 
@@ -1296,7 +1296,7 @@
         var wrapEl = document.getElementById(id + '-dropdown');
         if (!wrapEl) return;
         var cb = (cat === 'Peliculas_Series' && id === 'f-extra-1')
-          ? function(val) { fSubcat = val; filtrarItems(); }
+          ? function(val) { NEXUS.state.fSubcat = val; filtrarItems(); }
           : filtrarItems;
         initCustomSelect(id + '-dropdown', cb);
       });
@@ -1458,7 +1458,7 @@
       });
       document.getElementById('filter-deseado').value = 'todos';
       document.getElementById('filter-orden').value = 'az';
-      fSubcat = 'todos';
+      NEXUS.state.fSubcat = 'todos';
       ['f-extra-1', 'f-extra-2', 'f-extra-3'].forEach(id => {
         var el = document.getElementById(id);
         if (el) el.value = 'todos';
@@ -1467,7 +1467,7 @@
       if (!noRender) filtrarItems();
     }
 
-    var fSubcat = 'todos'; // sub-filtro Cine y Series: todos|pelicula|serie|anime
+    NEXUS.state.fSubcat = 'todos'; // sub-filtro Cine y Series: todos|pelicula|serie|anime
 
     // mapa canónico de estadoEmision: variantes ES/EN -> clave interna estable
     var NEXUS_EMISION_MAP = {
@@ -1489,8 +1489,8 @@
     }
 
     function filtrarItems() {
-      paginaActual = 1;
-      var lista = itemsByCategory[currentCategory] || [];
+      NEXUS.state.paginaActual = 1;
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
       var q = document.getElementById('inputBuscar').value.toLowerCase().trim();
       var fDeseado = document.getElementById('filter-deseado').value;
       var fOrden = document.getElementById('filter-orden').value;
@@ -1514,13 +1514,13 @@
       document.getElementById('btn-toggle-filtros').classList.toggle('has-filters', hayFiltros);
 
       // sub-filtro superior solo para Peliculas_Series
-      if (currentCategory === 'Peliculas_Series' && fSubcat !== 'todos') {
+      if (NEXUS.state.currentCategory === 'Peliculas_Series' && NEXUS.state.fSubcat !== 'todos') {
         lista = lista.filter(function(it) {
           var tipo = String(it.tipo || '');
           var esAnime = tipo === 'Serie' && /animaci/i.test(String(it.generos || ''));
-          if (fSubcat === 'pelicula') return tipo === 'Película';
-          if (fSubcat === 'serie') return tipo === 'Serie' && !esAnime;
-          if (fSubcat === 'anime') return esAnime;
+          if (NEXUS.state.fSubcat === 'pelicula') return tipo === 'Película';
+          if (NEXUS.state.fSubcat === 'serie') return tipo === 'Serie' && !esAnime;
+          if (NEXUS.state.fSubcat === 'anime') return esAnime;
           return true;
         });
       }
@@ -1555,7 +1555,7 @@
           if (sp && !it['deseado' + sp.suffix]) return false;
         }
 
-        if (currentCategory === 'Juegos') {
+        if (NEXUS.state.currentCategory === 'Juegos') {
           var modos = String(it.modos || '').toLowerCase();
           if (e1 === 'coop' && !(modos.includes('co-op') || modos.includes('cooperativo') || modos.includes('remote play'))) return false;
           if (e1 !== 'todos' && e1 !== 'coop' && !modos.includes(e1.toLowerCase())) return false;
@@ -1564,16 +1564,16 @@
           var gratis = pr.includes('gratis') || pr.includes('free');
           if (e3 === 'gratis' && !gratis) return false;
           if (e3 === 'pago' && (gratis || !pr || pr === 'n/a')) return false;
-        } else if (currentCategory === 'Peliculas_Series') {
-          // e1 (Tipo) lo maneja el sub-filtro fSubcat — evita doble filtro
+        } else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
+          // e1 (Tipo) lo maneja el sub-filtro NEXUS.state.fSubcat — evita doble filtro
           if (e2 !== 'todos' && !String(it.plataformas || '').toLowerCase().includes(e2.toLowerCase())) return false;
           if (e3 !== 'todos' && !nexusEmisionMatch(it.estadoEmision, e3)) return false;
-        } else if (currentCategory === 'Libros') {
+        } else if (NEXUS.state.currentCategory === 'Libros') {
           var pags = parseInt(String(it.extension || '').replace(/\D/g, ''), 10) || 0;
           if (e1 === 'corto' && (pags === 0 || pags >= 250)) return false;
           if (e1 === 'medio' && (pags < 250 || pags > 500)) return false;
           if (e1 === 'largo' && pags <= 500) return false;
-        } else if (currentCategory === 'Mangas') {
+        } else if (NEXUS.state.currentCategory === 'Mangas') {
           if (e1 !== 'todos' && !nexusEmisionMatch(it.estadoEmision, e1)) return false;
           if (e2 !== 'todos' && !String(it.demografia || '').toLowerCase().includes(e2.toLowerCase())) return false;
         }
@@ -1590,7 +1590,7 @@
         return num;
       }
 
-      filteredItems = [].concat(filtrados).sort(function(a, b) {
+      NEXUS.state.filteredItems = [].concat(filtrados).sort(function(a, b) {
         if (fOrden === 'za') return String(b.titulo).localeCompare(String(a.titulo));
         if (fOrden === 'recientes') return (b.index || 0) - (a.index || 0);
         if (fOrden.indexOf('nota:') === 0) {
@@ -1602,14 +1602,14 @@
         return String(a.titulo).localeCompare(String(b.titulo));
       });
 
-      actualizarStats(lista.length, filteredItems.length);
-      renderGrid(filteredItems);
+      actualizarStats(lista.length, NEXUS.state.filteredItems.length);
+      renderGrid(NEXUS.state.filteredItems);
     }
 
     function actualizarStats(total, mostrados) {
       var bar = document.getElementById('stats-bar');
       if (!total) { bar.style.display = 'none'; return; }
-      var lista = itemsByCategory[currentCategory] || [];
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
       var pills = '';
       nexusPersonasOrdered().forEach(function(p) {
         var cN = lista.filter(function(x) {
@@ -1684,9 +1684,9 @@
       var suf = me.suffix;
       var nuevo = !Boolean(it['deseado' + suf]);
       it['deseado' + suf] = nuevo;
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
-      nexusApi.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, it.id, suf, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
@@ -1697,16 +1697,16 @@
       _scrollPauseT = setTimeout(function() { document.documentElement.classList.remove('scrolling'); }, 150);
     }, { passive: true });
 
-    var _gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
+    NEXUS.state._gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
     function renderGrid(items) {
       var grid = document.getElementById('grid');
       if (!items || items.length === 0) {
-        _gridRendered = null;
+        NEXUS.state._gridRendered = null;
         grid.innerHTML = nexusStateBox('empty', 'i-search', t('grid.empty'), t('grid.emptydesc'));
         return;
       }
-      var itemsVisibles = items.slice(0, paginaActual * elementosPorPagina);
-      var prev = _gridRendered;
+      var itemsVisibles = items.slice(0, NEXUS.state.paginaActual * NEXUS.state.elementosPorPagina);
+      var prev = NEXUS.state._gridRendered;
       var appendOnly = prev && prev.items === items && itemsVisibles.length > prev.count;
       var frag = document.createDocumentFragment();
 
@@ -1759,14 +1759,14 @@
         });
 
         var topBadgeHTML = '';
-        if (currentCategory === 'Juegos') {
+        if (NEXUS.state.currentCategory === 'Juegos') {
           var m = String(nexusIT(it, 'modos') || '').toLowerCase();
           if (m.includes('co-op') || m.includes('cooperativo')) topBadgeHTML = `<div class="top-badge">${svgIcon('i-users', 'ico-sm')} Co-op</div>`;
-        } else if (currentCategory === 'Peliculas_Series' && it.tipo) {
+        } else if (NEXUS.state.currentCategory === 'Peliculas_Series' && it.tipo) {
           topBadgeHTML = `<div class="top-badge">${it.tipo === 'Serie' ? svgIcon('i-tv', 'ico-sm') + ' ' + t('grid.serie') : svgIcon('i-film', 'ico-sm') + ' ' + t('grid.pelicula')}</div>`;
-        } else if (currentCategory === 'Libros' && it.extension && it.extension !== 'N/A') {
+        } else if (NEXUS.state.currentCategory === 'Libros' && it.extension && it.extension !== 'N/A') {
           topBadgeHTML = `<div class="top-badge">${svgIcon('i-book', 'ico-sm')} ${escaparHTML(metaTr(it.extension))}</div>`;
-        } else if (currentCategory === 'Mangas' && it.demografia) {
+        } else if (NEXUS.state.currentCategory === 'Mangas' && it.demografia) {
           topBadgeHTML = `<div class="top-badge">${svgIcon('i-manga', 'ico-sm')} ${escaparHTML(it.demografia)}</div>`;
         }
 
@@ -1795,7 +1795,7 @@
       } else {
         grid.replaceChildren(frag);
       }
-      _gridRendered = { items: items, count: itemsVisibles.length };
+      NEXUS.state._gridRendered = { items: items, count: itemsVisibles.length };
 
       var sentinel = document.getElementById('scroll-sentinel');
       if (itemsVisibles.length < items.length) {
@@ -1809,18 +1809,18 @@
         configurarObserver();
       } else if (sentinel) {
         sentinel.remove();
-        if (observer) { observer.disconnect(); observer = null; }
+        if (NEXUS.state.observer) { NEXUS.state.observer.disconnect(); NEXUS.state.observer = null; }
       }
     }
 
     function configurarObserver() {
-      if (observer) observer.disconnect();
+      if (NEXUS.state.observer) NEXUS.state.observer.disconnect();
       var sentinel = document.getElementById('scroll-sentinel');
       if (!sentinel) return;
-      observer = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting) { paginaActual++; renderGrid(filteredItems); }
+      NEXUS.state.observer = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) { NEXUS.state.paginaActual++; renderGrid(NEXUS.state.filteredItems); }
       }, { rootMargin: '500px' });
-      observer.observe(sentinel);
+      NEXUS.state.observer.observe(sentinel);
     }
 
     function manejarAgregar(silencioso) {
@@ -1828,10 +1828,10 @@
       if (!val) { if (!silencioso) showToast(t('toast.addreq'), 'warning'); return; }
 
       var esDirecto = false;
-      if (currentCategory === 'Juegos' && (/^\d+$/.test(val) || val.includes('steampowered.com/app/'))) esDirecto = true;
-      if (currentCategory === 'Peliculas_Series' && (/^(movie|tv)-\d+$/i.test(val) || val.includes('themoviedb.org/'))) esDirecto = true;
-      if (currentCategory === 'Libros' && (/^OL\d+[WM]$/i.test(val) || /^(\d{10}|\d{13})$/.test(val.replace(/[-\s]/g, '')) || val.includes('openlibrary.org/'))) esDirecto = true;
-      if (currentCategory === 'Mangas' && (/^(al-)?\d+$/i.test(val) || val.includes('myanimelist.net/manga/') || val.includes('anilist.co/manga/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Juegos' && (/^\d+$/.test(val) || val.includes('steampowered.com/app/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Peliculas_Series' && (/^(movie|tv)-\d+$/i.test(val) || val.includes('themoviedb.org/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Libros' && (/^OL\d+[WM]$/i.test(val) || /^(\d{10}|\d{13})$/.test(val.replace(/[-\s]/g, '')) || val.includes('openlibrary.org/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Mangas' && (/^(al-)?\d+$/i.test(val) || val.includes('myanimelist.net/manga/') || val.includes('anilist.co/manga/'))) esDirecto = true;
 
       if (esDirecto) { ejecutarAgregarDirecto(val); return; }
 
@@ -1853,7 +1853,7 @@
         dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--danger-text);font-size:12px;"">' + t('toast.timeout') + '</div>';
       }, 12000);
 
-      nexusApi.buscarCatalogoExterno(currentCategory, val).then(function(resultados) {
+      nexusApi.buscarCatalogoExterno(NEXUS.state.currentCategory, val).then(function(resultados) {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
           btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
@@ -1885,7 +1885,7 @@
       document.getElementById('search-dropdown').classList.remove('open');
       btn.innerHTML = '...'; btn.disabled = true;
 
-      nexusApi.agregarItem(currentCategory, idOUrl).then(function(res) {
+      nexusApi.agregarItem(NEXUS.state.currentCategory, idOUrl).then(function(res) {
         btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
         if (res.success) {
           document.getElementById('inputAgregar').value = '';
@@ -1919,7 +1919,7 @@
       var chapDisp = esLectura ? 'block' : 'none';
       // horas jugadas: solo Juegos y solo la persona propia (las horas no
       // se comparten con vinculados — ver database/21_playtime.sql)
-      var horasDisp = (currentCategory === 'Juegos' && p.mine) ? 'block' : 'none';
+      var horasDisp = (NEXUS.state.currentCategory === 'Juegos' && p.mine) ? 'block' : 'none';
       var summaryHTML = sinSummary ? '' :
         '<div class="player-summary" data-act="togglePlayerAccordion" data-args="[&quot;' + k + '&quot;]">' +
           '<div class="ps-row ps-row-top">' +
@@ -2251,13 +2251,13 @@
     }
 
     function abrirModal(id) {
-      var lista = itemsByCategory[currentCategory] || [];
-      var indexEnFiltrados = filteredItems.findIndex(x => String(x.id) === String(id));
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
+      var indexEnFiltrados = NEXUS.state.filteredItems.findIndex(x => String(x.id) === String(id));
       if (indexEnFiltrados !== -1) {
-        var paginaRequerida = Math.floor(indexEnFiltrados / elementosPorPagina) + 1;
-        if (paginaRequerida > paginaActual) {
-          paginaActual = paginaRequerida;
-          renderGrid(filteredItems);
+        var paginaRequerida = Math.floor(indexEnFiltrados / NEXUS.state.elementosPorPagina) + 1;
+        if (paginaRequerida > NEXUS.state.paginaActual) {
+          NEXUS.state.paginaActual = paginaRequerida;
+          renderGrid(NEXUS.state.filteredItems);
         }
       }
 
@@ -2265,17 +2265,17 @@
       if (!it) return;
 
       document.querySelectorAll('.modal-content').forEach(function(el) { el.scrollTop = 0; });
-      currentItemId = it.id;
+      NEXUS.state.currentItemId = it.id;
       detenerTrailer();
 
       // Editar ficha: solo coleccionables de alta manual (provider 'manual')
       var btnEditManual = document.getElementById('btn-edit-manual');
       if (btnEditManual) {
-        btnEditManual.style.display = (currentCategory === 'Coleccionables' && it.provider === 'manual') ? '' : 'none';
+        btnEditManual.style.display = (NEXUS.state.currentCategory === 'Coleccionables' && it.provider === 'manual') ? '' : 'none';
       }
 
       var headerGrid = document.getElementById('m-header-grid');
-      headerGrid.className = 'modal-header-grid ' + (currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape'));
+      headerGrid.className = 'modal-header-grid ' + (NEXUS.state.currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[NEXUS.state.currentCategory].poster ? 'poster' : 'landscape'));
 
       var mImg = document.getElementById('m-img');
       nexusModalSetImagen(mImg, it);
@@ -2287,14 +2287,14 @@
       nexusModalSetCapturas(it);
       nexusModalSetEnlaces(it);
 
-      var esLectura = (currentCategory === 'Libros' || currentCategory === 'Mangas');
-      var showProg = (currentCategory === 'Peliculas_Series');
+      var esLectura = (NEXUS.state.currentCategory === 'Libros' || NEXUS.state.currentCategory === 'Mangas');
+      var showProg = (NEXUS.state.currentCategory === 'Peliculas_Series');
       nexusRenderPersonasModal(it, esLectura, showProg);
       nexusSyncShareUI(it);
       nexusRefreshItemPrivacy(it);
 
       var modsAcc = document.getElementById('mods-accordion');
-      modsAcc.style.display = (currentCategory === 'Juegos') ? '' : 'none';
+      modsAcc.style.display = (NEXUS.state.currentCategory === 'Juegos') ? '' : 'none';
       modsAcc.classList.remove('open');
       _modsCtx = null;
       _modsList = [];
@@ -2311,7 +2311,7 @@
       mImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
       // coleccionables: marco dinamico segun la proporcion real de la imagen
       // (cartas verticales, vinilos square, cajas horizontales) — clamp 1:2 a 2:1
-      mImg.onload = (currentCategory === 'Coleccionables') ? function() {
+      mImg.onload = (NEXUS.state.currentCategory === 'Coleccionables') ? function() {
         var nw = this.naturalWidth, nh = this.naturalHeight;
         if (nw > 0 && nh > 0) {
           var ar = Math.min(Math.max(nw / nh, 0.5), 2);
@@ -2350,7 +2350,7 @@
       document.getElementById('m-titulo').innerText = it.titulo || t('md.sintitulo');
       document.getElementById('m-dev').innerText = autorTexto;
       var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
-      document.getElementById('m-price').innerHTML = currentCategory === 'Juegos'
+      document.getElementById('m-price').innerHTML = NEXUS.state.currentCategory === 'Juegos'
         ? escaparHTML(nexusIT(it, 'precio') || '') +
           (it.precioMin ? '<div class="m-price-low">' + svgIcon('i-tag', 'ico-sm') + ' ' +
             escaparHTML(tf('md.pricelow', {
@@ -2366,7 +2366,7 @@
       document.getElementById('m-desc').innerText = (descTxt && String(descTxt).toLowerCase() !== 'undefined') ? descTxt : t('md.sindesc');
       var langHint = document.getElementById('m-lang-hint');
       var i18nObj = it.i18n || null;
-      var canI18n = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
+      var canI18n = (NEXUS.state.currentCategory === 'Juegos' || NEXUS.state.currentCategory === 'Peliculas_Series');
       var hintKey = '';
       if (canI18n) {
         if (i18nObj) {
@@ -2388,7 +2388,7 @@
     }
 
     function nexusModalBadges(it) {
-      if (currentCategory === 'Juegos') {
+      if (NEXUS.state.currentCategory === 'Juegos') {
         var rawBuild = String(it.buildEstable || it.versionEstable || 'N/A').trim();
         var buildTexto = /^estable:/i.test(rawBuild) ? rawBuild : ('Build: ' + rawBuild);
         var badgeBuild = `<div class="badge-ver badge-estable">${escaparHTML(buildTexto)}</div>`;
@@ -2400,7 +2400,7 @@
           : '';
         return badgeBuild + badgeFecha + badgeBeta;
       }
-      if (currentCategory === 'Libros') {
+      if (NEXUS.state.currentCategory === 'Libros') {
         var bBook1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
         var bBook2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : `<div class="badge-ver badge-patch">N/A</div>`;
         var bBook3 = (it.fecha && it.fecha !== 'N/A') ? `<div class="badge-ver badge-beta">${escaparHTML(it.fecha)}</div>` : '';
@@ -2417,23 +2417,23 @@
     // devuelve si el item es juego Nexus (updates+resenas aplican)
     function nexusModalSetBarras(it) {
       var trBar = document.getElementById('m-trailer-bar');
-      var admiteTrailer = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
+      var admiteTrailer = (NEXUS.state.currentCategory === 'Juegos' || NEXUS.state.currentCategory === 'Peliculas_Series');
       var rawTr = String(it.trailer || '').trim();
       if (admiteTrailer && rawTr.startsWith('http')) {
-        currentTrailerUrl = rawTr;
+        NEXUS.state.currentTrailerUrl = rawTr;
         trBar.style.display = 'block';
         document.getElementById('btn-toggle-trailer').innerHTML = `${svgIcon('i-play', 'ico-sm')} ${t('trail.show')}`;
       } else {
-        currentTrailerUrl = '';
+        NEXUS.state.currentTrailerUrl = '';
         trBar.style.display = 'none';
       }
 
       var updBar = document.getElementById('m-updates-bar');
-      var esJuegoNexus = (currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
+      var esJuegoNexus = (NEXUS.state.currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
       updBar.style.display = esJuegoNexus ? 'block' : 'none';
 
       var edBar = document.getElementById('m-editions-bar');
-      edBar.style.display = (currentCategory === 'Libros') ? 'block' : 'none';
+      edBar.style.display = (NEXUS.state.currentCategory === 'Libros') ? 'block' : 'none';
       if (edBar.style.display === 'block') {
         var ebox = document.getElementById('m-editions-box');
         ebox.style.display = 'none'; ebox.classList.remove('active'); ebox.innerHTML = '';
@@ -2470,7 +2470,7 @@
     function nexusModalSetDetalles(it, meta, esJuegoNexus) {
       var puntLimpia = meta.puntLimpia;
       var rows = [[t('md.id'), it.id], [t('md.autor'), meta.autorTexto], [t('md.lanz'), it.fecha], [t('md.editorial'), it.editorial]];
-      if (currentCategory === 'Juegos') {
+      if (NEXUS.state.currentCategory === 'Juegos') {
         rows.push(
           [t('md.build'), it.buildEstable],
           [t('md.fechabuild'), it.fechaEstable],
@@ -2482,14 +2482,14 @@
           [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
         );
       }
-      else if (currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
-      else if (currentCategory === 'Libros') {
+      else if (NEXUS.state.currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
+      else if (NEXUS.state.currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
         rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);
       }
-      else if (currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
+      else if (NEXUS.state.currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
 
-      if (currentCategory === 'Coleccionables') {
+      if (NEXUS.state.currentCategory === 'Coleccionables') {
         document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
       } else {
         document.getElementById('m-details-list').innerHTML = rows
@@ -2504,7 +2504,7 @@
       var carWrap = document.getElementById('m-screenshots-container');
       var car = document.getElementById('m-screenshots');
       car.innerHTML = '';
-      if (currentCategory === 'Juegos' && it.capturas) {
+      if (NEXUS.state.currentCategory === 'Juegos' && it.capturas) {
         var urls = it.capturas.split(',').map(u => u.trim()).filter(u => u.startsWith('http'));
         if (urls.length > 0) {
           carWrap.style.display = 'block';
@@ -2523,14 +2523,14 @@
     function nexusModalSetEnlaces(it) {
       var b1El = document.getElementById('btn-ext-1');
       var b2El = document.getElementById('btn-ext-2');
-      if (currentCategory === 'Juegos') {
+      if (NEXUS.state.currentCategory === 'Juegos') {
         b1El.innerText = t('ext.steam'); b1El.href = `https://store.steampowered.com/app/${it.id}/?l=spanish`;
         b2El.innerText = 'SteamDB'; b2El.href = `https://steamdb.info/app/${it.id}/`;
-      } else if (currentCategory === 'Peliculas_Series') {
+      } else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
         var p = String(it.id).split('-');
         b1El.innerText = t('ext.tmdb'); b1El.href = `https://www.themoviedb.org/${p[0]}/${p[1] || p[0]}`;
         b2El.innerText = 'JustWatch'; b2El.href = `https://www.justwatch.com/${NEXUS_LANG === 'en' ? 'en' : 'es'}/buscar?q=${encodeURIComponent(it.titulo)}`;
-      } else if (currentCategory === 'Libros') {
+      } else if (NEXUS.state.currentCategory === 'Libros') {
         var bookId = String(it.id || '').trim();
         b1El.innerText = 'Open Library';
         if (/^OL\d+M$/i.test(bookId)) {
@@ -2541,7 +2541,7 @@
           b1El.href = `https://openlibrary.org/search?q=${encodeURIComponent(it.titulo)}`;
         }
         b2El.innerText = 'Goodreads'; b2El.href = `https://www.goodreads.com/search?q=${encodeURIComponent(it.titulo)}`;
-      } else if (currentCategory === 'Mangas') {
+      } else if (NEXUS.state.currentCategory === 'Mangas') {
         var isAL = String(it.id).startsWith('al-');
         b1El.innerText = isAL ? t('ext.anilist') : 'MyAnimeList';
         b1El.href = isAL ? `https://anilist.co/manga/${String(it.id).replace('al-', '')}` : `https://myanimelist.net/manga/${it.id}`;
@@ -2556,11 +2556,11 @@
     var MODS_SOURCE_LABEL = { nexus_mods: 'Nexus Mods', steam_workshop: 'Steam Workshop', curseforge: 'CurseForge', otra_url: 'mods.src_otra' };
 
     async function nexusModsMediaId() {
-      if (_modsCtx && _modsCtx.cat === currentCategory && String(_modsCtx.extId) === String(currentItemId)) {
+      if (_modsCtx && _modsCtx.cat === NEXUS.state.currentCategory && String(_modsCtx.extId) === String(NEXUS.state.currentItemId)) {
         return _modsCtx.mediaId;
       }
-      var mediaId = await nexusMediaId(currentCategory, currentItemId);
-      _modsCtx = { cat: currentCategory, extId: currentItemId, mediaId: mediaId };
+      var mediaId = await nexusMediaId(NEXUS.state.currentCategory, NEXUS.state.currentItemId);
+      _modsCtx = { cat: NEXUS.state.currentCategory, extId: NEXUS.state.currentItemId, mediaId: mediaId };
       return mediaId;
     }
 
@@ -2577,7 +2577,7 @@
     }
 
     async function toggleModsPanel() {
-      if (currentCategory !== 'Juegos') return;
+      if (NEXUS.state.currentCategory !== 'Juegos') return;
       var acc = document.getElementById('mods-accordion');
       if (!acc.classList.contains('open')) {
         if (acc.classList.contains('mods-busy')) return;
@@ -2597,8 +2597,8 @@
         var slowTimer = setTimeout(openNow, 300);
         acc.classList.add('mods-busy');
         try {
-          var cached = _modsCtx && _modsCtx.cat === currentCategory
-            && String(_modsCtx.extId) === String(currentItemId) && _modsCtx.loaded;
+          var cached = _modsCtx && _modsCtx.cat === NEXUS.state.currentCategory
+            && String(_modsCtx.extId) === String(NEXUS.state.currentItemId) && _modsCtx.loaded;
           if (cached) {
             nexusRenderMods();
             nexusRenderModsSearch();
@@ -2713,7 +2713,7 @@
     }
 
     function nexusRenderModsSearch() {
-      var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
       var title = it ? (it.titulo || '') : '';
       var q = encodeURIComponent(title);
       var appid = it ? String(it.id) : '';
@@ -2837,7 +2837,7 @@
 
     function nexusStarPick(containerId, persona, idx) {
       // clicar la misma estrella limpia la valoracion (patron allowClear de Mantine/W3C)
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       var cur = it ? (Number(it['estrellas' + persona]) || 0) : 0;
       var v = (idx === cur) ? 0 : idx;
       renderEstrellas(containerId, v, persona);
@@ -2919,7 +2919,7 @@
     }
 
     function generarBarraLecturaCard(it) {
-      if (currentCategory !== 'Libros' && currentCategory !== 'Mangas') return '';
+      if (NEXUS.state.currentCategory !== 'Libros' && NEXUS.state.currentCategory !== 'Mangas') return '';
       const total = obtenerTotalCapitulosItem(it);
       const pers = nexusItemPersonas(it);
       let html = '';
@@ -2945,7 +2945,7 @@
       curEl.value = actual > 0 ? actual : '';
       totEl.value = total > 0 ? total : '';
 
-      if (currentCategory === 'Mangas') {
+      if (NEXUS.state.currentCategory === 'Mangas') {
         totEl.disabled = true;
         totEl.placeholder = t('chap.auto');
         hintEl.innerText = t('chap.autoapi');
@@ -2986,7 +2986,7 @@
     }
 
     function guardarTotalCapsDesdeModal(persona) {
-      if (currentCategory === 'Mangas') return;
+      if (NEXUS.state.currentCategory === 'Mangas') return;
       const k = persona.toLowerCase();
       const total = Math.max(0, parseInt(document.getElementById('chap-tot-' + k).value, 10) || 0);
       // sincroniza el total con TODAS las demás secciones de persona del modal
@@ -3001,17 +3001,17 @@
         refrescarPorcentajeUI(kk, act, total);
       });
 
-      const it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      const it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (it) {
         it.capitulosTotales = total;
-        try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+        try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
         filtrarItems();
       }
-      nexusApi.guardarTotalCapitulos(currentCategory, currentItemId, total).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarTotalCapitulos(NEXUS.state.currentCategory, NEXUS.state.currentItemId, total).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarTracking(persona, estrellasOverride) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var est = document.getElementById('select-estado-' + k).value || 'No jugado';
@@ -3023,14 +3023,14 @@
       it['progreso' + persona] = prog;
 
       actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + persona]), it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarHoras(persona) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var inp = document.getElementById('horas-' + k);
@@ -3041,46 +3041,46 @@
       if (v !== null && v > 9999) v = 9999;
       inp.value = v === null ? '' : v;
       it['horas' + persona] = v;
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-      nexusApi.guardarHorasItem(currentCategory, currentItemId, persona, v)
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
+      nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
         .catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function toggleDeseado(persona) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var nuevo = !Boolean(it['deseado' + persona]);
       it['deseado' + persona] = nuevo;
 
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, nuevo, it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarNotaJugador(persona, valor) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      nexusApi.guardarNotaItem(currentCategory, currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      nexusApi.guardarNotaItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function repararItemActual() {
       var btn = document.getElementById('btn-repair');
       btn.disabled = true; btn.innerText = t('toast.actualizando');
-      nexusApi.repararItemIndividual(currentCategory, currentItemId).then(function(res) {
+      nexusApi.repararItemIndividual(NEXUS.state.currentCategory, NEXUS.state.currentItemId).then(function(res) {
         btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
         if (res.success && res.data) {
-          var lista = itemsByCategory[currentCategory];
-          var idx = lista.findIndex(x => String(x.id) === String(currentItemId));
+          var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory];
+          var idx = lista.findIndex(x => String(x.id) === String(NEXUS.state.currentItemId));
           if (idx !== -1) lista[idx] = res.data;
-          try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(lista)); } catch (e) {}
+          try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(lista)); } catch (e) {}
           abrirModal(res.data.id);
           filtrarItems();
           showToast(t('toast.actualizada'), 'success');
@@ -3094,7 +3094,7 @@
     // Abre el modal de alta manual en modo edición para el item actual
     // (solo visible en coleccionables provider='manual' — ver btn-edit-manual)
     function abrirEdicionCollectibleManual() {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it || it.provider !== 'manual') return;
       cerrarModal();
       if (typeof window.abrirModalCollectibleManual === 'function') {
@@ -3131,7 +3131,7 @@
     }
 
     async function eliminarItemActual() {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       var ok = await nexusConfirm({
         title: t('confirm.title'),
         message: t('confirm.msg').replace('{title}', it ? it.titulo : ''),
@@ -3139,7 +3139,7 @@
         danger: true
       });
       if (!ok) return;
-      nexusApi.eliminarItem(currentCategory, currentItemId).then(function(res) {
+      nexusApi.eliminarItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId).then(function(res) {
         if (res.success) {
           showToast(t('toast.movido'), 'warning');
           cerrarModal();
@@ -3377,12 +3377,12 @@
       let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
 
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(cat => {
-        var lista = itemsByCategory[cat] || [];
+        var lista = NEXUS.state.itemsByCategory[cat] || [];
         distribucion[cat === 'Peliculas_Series' ? 'Cine/Series' : (cat === 'Mangas' ? 'Mangas' : (cat === 'Libros' ? 'Libros' : (cat === 'Coleccionables' ? 'Coleccionables' : 'Juegos')))] = lista.length;
       });
 
       catsToProcess.forEach(cat => {
-        var lista = itemsByCategory[cat] || [];
+        var lista = NEXUS.state.itemsByCategory[cat] || [];
         totalElementos += lista.length;
 
         lista.forEach(it => {
@@ -3502,7 +3502,7 @@
       var limite35 = new Date(ahora35.getTime() + 90 * 86400000);
       var proximos35 = [], sinFecha35 = 0;
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(function(cat) {
-        (itemsByCategory[cat] || []).forEach(function(it) {
+        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
           var enWishlist = selPers.some(function(p) { return it['deseado' + p.suffix]; });
           if (!enWishlist) return;
           var d = nexusParseFecha(it.fecha);
@@ -3590,7 +3590,7 @@
 
     function seleccionarMatchItem(cat, id) {
       cerrarMatchModal();
-      if (currentCategory !== cat) {
+      if (NEXUS.state.currentCategory !== cat) {
         cambiarCategoria(cat);
       }
       abrirModal(id);
@@ -3598,7 +3598,7 @@
 
     function renderMatchGrid(cat) {
       var gridEl = document.getElementById('match-grid');
-      var lista = itemsByCategory[cat] || [];
+      var lista = NEXUS.state.itemsByCategory[cat] || [];
 
       var matches = lista.filter(it => {
         var set = {};
@@ -3683,7 +3683,7 @@
       var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
       var out = [];
       CAL_CATS.forEach(function(cat) {
-        (itemsByCategory[cat] || []).forEach(function(it) {
+        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
           var d = _calParseFecha(it.fecha);
           if (!d || d < hoy) return;
           var wish = Object.keys(it).some(function(k) { return k.indexOf('deseado') === 0 && it[k]; });
@@ -3699,7 +3699,7 @@
 
     function abrirItemCalendario(cat, id) {
       cerrarCalendario();
-      if (currentCategory !== cat) cambiarCategoria(cat);
+      if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
       setTimeout(function() { abrirModal(id); }, 400);
     }
 
@@ -3710,7 +3710,7 @@
       nexusOverlayOpen('modal-calendario');
 
       // asegurar que todas las categorías estén cargadas (cache o red)
-      var missing = CAL_CATS.filter(function(c) { return !itemsByCategory[c]; });
+      var missing = CAL_CATS.filter(function(c) { return !NEXUS.state.itemsByCategory[c]; });
       if (!missing.length) { renderCalendarioView(); return; }
       var pending = missing.length, finished = false;
       var to = setTimeout(finish, 12000);
@@ -3721,7 +3721,7 @@
       }
       missing.forEach(function(c) {
         var poll = setInterval(function() {
-          if (itemsByCategory[c]) {
+          if (NEXUS.state.itemsByCategory[c]) {
             clearInterval(poll);
             if (--pending <= 0) finish();
           }
@@ -4108,7 +4108,7 @@
     }
 
     function elegirAleatorio() {
-      var pool = filteredItems.length > 0 ? filteredItems : (itemsByCategory[currentCategory] || []);
+      var pool = NEXUS.state.filteredItems.length > 0 ? NEXUS.state.filteredItems : (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []);
       if (pool.length === 0) return showToast(t('pb.none'), 'warning');
       var el = pool[Math.floor(Math.random() * pool.length)];
       showToast(tf('pb.picked', { t: el.titulo }), 'success');
@@ -4287,7 +4287,7 @@
       box.innerHTML = '<div class="upd-empty">' + t('upd.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var appid = it ? String(it.id) : '';
         var r = await sb.functions.invoke('steam-updates', { body: { appid: appid, lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en steam-updates');
@@ -4396,13 +4396,13 @@
       box.innerHTML = '<div class="upd-empty">' + t('ed.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var r = await sb.functions.invoke('book-editions', { body: { id: it ? String(it.id) : '', lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en book-editions');
         var editions = (r.data && r.data.editions) || [];
         _editionsLoaded = true;
         if (!editions.length) { box.innerHTML = '<div class="upd-empty">' + escaparHTML((r.data && r.data.error) || t('ed.none')) + '</div>'; return; }
-        var myEdition = it ? await nexusFetchMyEdition(currentCategory, it.id) : null;
+        var myEdition = it ? await nexusFetchMyEdition(NEXUS.state.currentCategory, it.id) : null;
         // ediciones de vinculados visibles via matriz (edicion{Suf} del merge)
         var pedHtml = '';
         if (it) {
@@ -4431,7 +4431,7 @@
         }).join('')
         + '<div class="ed-custom"><input id="ed-custom-in" type="text" placeholder="' + escaparHTML(t('ed.customph')) + '" maxlength="160">'
         + '<button id="ed-custom-btn">' + escaparHTML(t('ed.custombtn')) + '</button></div>';
-        nexusRenderEditionMine(box, currentCategory, it ? it.id : currentItemId, myEdition);
+        nexusRenderEditionMine(box, NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, myEdition);
         var cbtn = document.getElementById('ed-custom-btn');
         cbtn.onclick = async function() {
           var inp = document.getElementById('ed-custom-in');
@@ -4439,9 +4439,9 @@
           if (!v) return;
           if (cbtn.disabled) return;
           cbtn.disabled = true;
-          var ok = await nexusSetMyEdition(currentCategory, it ? it.id : currentItemId, v);
+          var ok = await nexusSetMyEdition(NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, v);
           cbtn.disabled = false;
-          if (ok) { inp.value = ''; nexusRenderEditionMine(box, currentCategory, it ? it.id : currentItemId, v); }
+          if (ok) { inp.value = ''; nexusRenderEditionMine(box, NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, v); }
         };
       } catch (e) {
         box.innerHTML = '<div class="upd-empty">' + escaparHTML(t('err.prefix') + (e.message || '')) + '</div>';
@@ -4499,7 +4499,7 @@
       box.innerHTML = '<div class="upd-empty">' + t('rv.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var appid = it ? String(it.id) : '';
         var r = await sb.functions.invoke('steam-reviews', { body: { appid: appid, lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en steam-reviews');
@@ -4683,7 +4683,7 @@
       btn.classList.add('active');
       btn.innerHTML = `${svgIcon('i-x', 'ico-sm')} ${t('trail.hide')}`;
 
-      var ytId = extraerYouTubeId(currentTrailerUrl);
+      var ytId = extraerYouTubeId(NEXUS.state.currentTrailerUrl);
       if (ytId) {
         var iframe = document.createElement('iframe');
         iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
@@ -4697,28 +4697,28 @@
       video.controls = true; video.playsInline = true; video.autoplay = true;
       box.appendChild(video);
 
-      if (currentTrailerUrl.includes('.m3u8')) {
+      if (NEXUS.state.currentTrailerUrl.includes('.m3u8')) {
         const iniciarHls = () => {
           if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-            hlsInstance = new Hls();
-            hlsInstance.loadSource(currentTrailerUrl);
-            hlsInstance.attachMedia(video);
-          } else { video.src = currentTrailerUrl; }
+            NEXUS.state.hlsInstance = new Hls();
+            NEXUS.state.hlsInstance.loadSource(NEXUS.state.currentTrailerUrl);
+            NEXUS.state.hlsInstance.attachMedia(video);
+          } else { video.src = NEXUS.state.currentTrailerUrl; }
         };
         if (typeof Hls === 'undefined') {
           const s = document.createElement('script');
           s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
           s.onload = iniciarHls;
-          s.onerror = function() { video.src = currentTrailerUrl; };
+          s.onerror = function() { video.src = NEXUS.state.currentTrailerUrl; };
           document.head.appendChild(s);
         } else { iniciarHls(); }
-      } else { video.src = currentTrailerUrl; }
+      } else { video.src = NEXUS.state.currentTrailerUrl; }
     }
 
     function detenerTrailer() {
       var box = document.getElementById('m-trailer-box');
       var btn = document.getElementById('btn-toggle-trailer');
-      if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+      if (NEXUS.state.hlsInstance) { try { NEXUS.state.hlsInstance.destroy(); } catch (e) {} NEXUS.state.hlsInstance = null; }
       if (box) { box.innerHTML = ''; box.style.display = 'none'; }
       if (btn) { btn.classList.remove('active'); btn.innerHTML = `${svgIcon('i-play', 'ico-sm')} ${t('trail.show')}`; }
     }
