@@ -1360,7 +1360,7 @@
     }
     .modal-sparkline-bg {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      opacity: 0.25; pointer-events: none; z-index: 0;
+      opacity: 0.05; pointer-events: none; z-index: 0;
     }
     .modal-sparkline-bg .price-spark {
       width: 100%; height: 100%; margin: 0;
