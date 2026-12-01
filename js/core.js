@@ -92,41 +92,18 @@
 
     var NEXUS_STATUS_MAP = { 'No jugado': 'backlog', 'En proceso': 'in_progress', 'Completado': 'completed' };
 
+    // API de datos: promesas puras. Cada metodo resuelve el dato o rechaza
+    // con Error. {success:false,msg} (edge functions/RPCs) se convierte en
+    // excepcion para que .catch lo capture igual que un fallo de red.
+    // Uso: nexusApi.metodo(args).then(ok).catch(err) — sin handlers globales.
     var nexusApi = {
-      _ok: null, _fail: null,
-      withSuccessHandler: function(f) { this._ok = f; return this; },
-      withFailureHandler: function(f) { this._fail = f; return this; },
       _exec: function(p) {
-        // capturar handlers al llamar: el singleton compartia _ok/_fail y una
-        // llamada posterior podia secuestrar el callback de una promesa pendiente.
-        // Retorna promesa encadenable: permite nexusApi.metodo(...).withFailureHandler(fn)
-        // (antes _exec devolvia undefined -> TypeError y el toast de error nunca corria).
-        var ok = this._ok, fail = this._fail;
-        this._ok = null; this._fail = null;
-        // {success:false,msg} resuelto por edge functions/RPCs ES un fallo:
-        // sin esto los withFailureHandler nunca corrían (guardado silencioso).
-        var pr = Promise.resolve(p).then(function(r) {
+        return Promise.resolve(p).then(function(r) {
           if (r && typeof r === 'object' && r.success === false) {
             throw new Error(r.msg || r.message || 'error');
           }
           return r;
         });
-        pr.then(function(r) {
-          try { if (ok) ok(r); } catch (e) { console.error(e); }
-        }, function() {});
-        pr.catch(function(e) {
-          try { if (fail) fail(e); else console.error(e); } catch (_) {}
-        });
-        var out = pr.then(function(r) { return { ok: true, data: r }; }, function(e) { return { ok: false, err: e }; });
-        out.withSuccessHandler = function(f) {
-          pr.then(function(r) { try { if (f) f(r); } catch (e) { console.error(e); } }, function() {});
-          return out;
-        };
-        out.withFailureHandler = function(f) {
-          pr.catch(function(e) { try { if (f) f(e); else console.error(e); } catch (_) {} });
-          return out;
-        };
-        return out;
       },
       getItems: function(cat) {
         return this._exec((async function() {

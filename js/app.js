@@ -1009,16 +1009,14 @@
         }
       } catch (e) {}
 
-      nexusApi
-        .withSuccessHandler(function(lista) {
-          itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
-          try {
-            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
-          } catch (e) {}
-          if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-        })
-        .getItems(cat);
+      nexusApi.getItems(cat).then(function(lista) {
+        itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        try {
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+        } catch (e) {}
+        if (currentCategory === 'Estadisticas') renderizarEstadisticas();
+      }).catch(function(e) { console.error(e); });
     }
 
     function activarModoBusquedaAgregar(activar) {
@@ -1189,38 +1187,35 @@
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
-      nexusApi
-        .withSuccessHandler(function(lista) {
-          itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
-          try {
-            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
-          } catch (e) {}
-          nexusRebuildPersonas();
-          nexusRenderFilterPersonas();
-          if (currentCategory === cat) filtrarItems();
-          else if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-        })
-        .withFailureHandler(function(err) {
-          // Supabase free-tier pause: el proyecto duerme tras ~7d sin uso y el
-          // primer request tarda ~30s en despertar. Detectar y reintentar una vez.
-          var off = !navigator.onLine;
-          var paused = !off && /pause|timed?\s*out|timeout|failed to fetch|network|503|502/i.test(String(err && err.message || ''));
-          var descTxt = off ? t('toast.offline') : (paused ? t('err.pause') : (err.message || ''));
-          // si habia cache stale, el grid ya tiene datos — solo avisar
-          if (currentCategory === cat && !(itemsByCategory[cat] && itemsByCategory[cat].length)) {
-            if (paused && !window._nexusWakeRetry) {
-              window._nexusWakeRetry = true;
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
-              setTimeout(function() { window._nexusWakeRetry = false; cargarCategoria(cat, true); }, 35000);
-            } else {
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
-            }
-          } else if (currentCategory === cat) {
-            showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
+      nexusApi.getItems(cat).then(function(lista) {
+        itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        try {
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+        } catch (e) {}
+        nexusRebuildPersonas();
+        nexusRenderFilterPersonas();
+        if (currentCategory === cat) filtrarItems();
+        else if (currentCategory === 'Estadisticas') renderizarEstadisticas();
+      }).catch(function(err) {
+        // Supabase free-tier pause: el proyecto duerme tras ~7d sin uso y el
+        // primer request tarda ~30s en despertar. Detectar y reintentar una vez.
+        var off = !navigator.onLine;
+        var paused = !off && /pause|timed?\s*out|timeout|failed to fetch|network|503|502/i.test(String(err && err.message || ''));
+        var descTxt = off ? t('toast.offline') : (paused ? t('err.pause') : (err.message || ''));
+        // si habia cache stale, el grid ya tiene datos — solo avisar
+        if (currentCategory === cat && !(itemsByCategory[cat] && itemsByCategory[cat].length)) {
+          if (paused && !window._nexusWakeRetry) {
+            window._nexusWakeRetry = true;
+            grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
+            setTimeout(function() { window._nexusWakeRetry = false; cargarCategoria(cat, true); }, 35000);
+          } else {
+            grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
           }
-        })
-        .getItems(cat);
+        } else if (currentCategory === cat) {
+          showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
+        }
+      });
     }
 
     function forzarSincronizacion() {
@@ -1672,7 +1667,7 @@
       it['deseado' + suf] = nuevo;
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
-      nexusApi.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
@@ -1839,9 +1834,8 @@
         dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--danger-text);font-size:12px;"">' + t('toast.timeout') + '</div>';
       }, 12000);
 
-      nexusApi
-        .withSuccessHandler(function(resultados) {
-          if (finalizado || mySeq !== window._nexusSearchSeq) return;
+      nexusApi.buscarCatalogoExterno(currentCategory, val).then(function(resultados) {
+        if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
           btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
           if (!resultados || resultados.length === 0) {
@@ -1858,15 +1852,13 @@
               <span class="search-result-badge">${t('toast.addbtn')}</span>
             </div>
           `).join('');
-        })
-        .withFailureHandler(function(err) {
-          if (finalizado || mySeq !== window._nexusSearchSeq) return;
-          finalizado = true; clearTimeout(timer);
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          dd.classList.remove('open');
-          showToast(err.message, 'error');
-        })
-        .buscarCatalogoExterno(currentCategory, val);
+      }).catch(function(err) {
+        if (finalizado || mySeq !== window._nexusSearchSeq) return;
+        finalizado = true; clearTimeout(timer);
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        dd.classList.remove('open');
+        showToast(err.message, 'error');
+      });
     }
 
     function ejecutarAgregarDirecto(idOUrl) {
@@ -1874,23 +1866,20 @@
       document.getElementById('search-dropdown').classList.remove('open');
       btn.innerHTML = '...'; btn.disabled = true;
 
-      nexusApi
-        .withSuccessHandler(function(res) {
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          if (res.success) {
-            document.getElementById('inputAgregar').value = '';
-            cerrarBusquedaAgregar();
-            showToast(res.msg, 'success');
-            forzarSincronizacion();
-          } else {
-            showToast(res.msg || t('toast.noadd'), 'warning');
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .agregarItem(currentCategory, idOUrl);
+      nexusApi.agregarItem(currentCategory, idOUrl).then(function(res) {
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (res.success) {
+          document.getElementById('inputAgregar').value = '';
+          cerrarBusquedaAgregar();
+          showToast(res.msg, 'success');
+          forzarSincronizacion();
+        } else {
+          showToast(res.msg || t('toast.noadd'), 'warning');
+        }
+      }).catch(function(err) {
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function formatearPuntuacionBadge_(val) {
@@ -2967,7 +2956,7 @@
         try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
         filtrarItems();
       }
-      nexusApi.guardarTotalCapitulos(currentCategory, currentItemId, total).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarTotalCapitulos(currentCategory, currentItemId, total).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarTracking(persona, estrellasOverride) {
@@ -2986,7 +2975,7 @@
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarHoras(persona) {
@@ -3004,7 +2993,7 @@
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       if (currentCategory === 'Estadisticas') renderizarEstadisticas();
       nexusApi.guardarHorasItem(currentCategory, currentItemId, persona, v)
-        .withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+        .catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function toggleDeseado(persona) {
@@ -3018,7 +3007,7 @@
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarNotaJugador(persona, valor) {
@@ -3028,30 +3017,27 @@
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
       try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      nexusApi.guardarNotaItem(currentCategory, currentItemId, persona, valor).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarNotaItem(currentCategory, currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function repararItemActual() {
       var btn = document.getElementById('btn-repair');
       btn.disabled = true; btn.innerText = t('toast.actualizando');
-      nexusApi
-        .withSuccessHandler(function(res) {
-          btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
-          if (res.success && res.data) {
-            var lista = itemsByCategory[currentCategory];
-            var idx = lista.findIndex(x => String(x.id) === String(currentItemId));
-            if (idx !== -1) lista[idx] = res.data;
-            try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(lista)); } catch (e) {}
-            abrirModal(res.data.id);
-            filtrarItems();
-            showToast(t('toast.actualizada'), 'success');
-          } else showToast(res.msg || t('toast.errupd'), 'error');
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .repararItemIndividual(currentCategory, currentItemId);
+      nexusApi.repararItemIndividual(currentCategory, currentItemId).then(function(res) {
+        btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
+        if (res.success && res.data) {
+          var lista = itemsByCategory[currentCategory];
+          var idx = lista.findIndex(x => String(x.id) === String(currentItemId));
+          if (idx !== -1) lista[idx] = res.data;
+          try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(lista)); } catch (e) {}
+          abrirModal(res.data.id);
+          filtrarItems();
+          showToast(t('toast.actualizada'), 'success');
+        } else showToast(res.msg || t('toast.errupd'), 'error');
+      }).catch(function(err) {
+        btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     // Abre el modal de alta manual en modo edición para el item actual
@@ -3104,20 +3090,17 @@
         danger: true
       });
       if (!ok) return;
-      nexusApi
-        .withSuccessHandler(function(res) {
-          if (res.success) {
-            showToast(t('toast.movido'), 'warning');
-            cerrarModal();
-            forzarSincronizacion();
-          } else {
-            showToast(res.msg || t('toast.noelim'), 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .eliminarItem(currentCategory, currentItemId);
+      nexusApi.eliminarItem(currentCategory, currentItemId).then(function(res) {
+        if (res.success) {
+          showToast(t('toast.movido'), 'warning');
+          cerrarModal();
+          forzarSincronizacion();
+        } else {
+          showToast(res.msg || t('toast.noelim'), 'error');
+        }
+      }).catch(function(err) {
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function cambiarPerfilStats(prof) {
@@ -3671,8 +3654,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
       history.pushState(null, '', window.location.href);
 
-      nexusApi
-        .withSuccessHandler(function(items) {
+      nexusApi.getItemsEliminados().then(function(items) {
           if (!items || items.length === 0) {
             l.innerHTML = nexusStateBox('empty', 'i-trash', t('pb.empty'), t('pb.desc'));
             return;
@@ -3686,11 +3668,9 @@
               <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" data-act="restaurarDesdePapelera" data-args='[${nexusJQ(it.categoria)},${nexusJQ(it.id)}]'>${t('pb.restore')}</button>
             </div>
           `).join('');
-        })
-        .withFailureHandler(function(err) {
-          l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" data-act="abrirPapelera">' + t('toast.reintentar') + '</button>');
-        })
-        .getItemsEliminados();
+      }).catch(function(err) {
+        l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" data-act="abrirPapelera">' + t('toast.reintentar') + '</button>');
+      });
     }
 
     function cerrarPapelera() {
@@ -4134,20 +4114,17 @@
     });
 
     function restaurarDesdePapelera(cat, id) {
-      nexusApi
-        .withSuccessHandler(function(res) {
-          if (res.success) {
-            showToast(tf('pb.restored', { c: cat }), 'success');
-            cerrarPapelera();
-            cargarCategoria(cat, true);
-          } else {
-            showToast(t('pb.errrestore'), 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .restaurarItem(cat, id);
+      nexusApi.restaurarItem(cat, id).then(function(res) {
+        if (res.success) {
+          showToast(tf('pb.restored', { c: cat }), 'success');
+          cerrarPapelera();
+          cargarCategoria(cat, true);
+        } else {
+          showToast(t('pb.errrestore'), 'error');
+        }
+      }).catch(function(err) {
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function elegirAleatorio() {
