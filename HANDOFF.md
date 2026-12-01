@@ -314,15 +314,16 @@ categoría/año en `preferences.challenges[YYYY]`; progreso = items
 - Playtime estimado (IGDB `time_to_beat`): 4 capas (provider→flatMetaToRow→
   RPC→ficha) → pospuesto.
 
-**Pendiente para producción:**
-1. Merge beta→main cuando el usuario valide.
-2. Aplicar `18`+`20` en prod; deploy `notify-users`+`push-subscribe` a prod.
-3. Secrets prod: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
-   (mismos valores que standby — la pública también la sirve push-subscribe).
-4. Vault prod: `notify_users_url` → correr `19_notify_users_cron.sql`.
-5. **Aviso:** `notify-users` lee `profiles`+`user_media_tracking`+`library_links`
-   con service role — revisar que `notification_log` no crezca sin bound
-   (sin cron de purga; volumen bajo, OK por ahora).
+**Deploy a producción (2026-12-01, `926f1ae`):** merge beta→main + migraciones
+`18`+`20` en prod + deploy `notify-users`+`push-subscribe` + secrets VAPID prod
+(**par NUEVO generado para prod**, distinto de standby — correcto, son
+por-proyecto) + vault `notify_users_url` + cron `19` programado (diario 14:00 UTC).
+Smoke test prod OK (`notified:0` — nadie tiene webhook/push aún en prod).
+**Pendiente usuario:** pegar su webhook Discord en el perfil de PROD
+(las preferences no se comparten standby↔prod) y/o activar push ahí.
+Además en beta→main entró: modal-confirm estilizado, retos rediseñados
+(details colapsable + editor ordenado + embeds Discord en notify-users),
+interruptor maestro `nt.enabled`, fixes nt-row/ch-* de la review.
 
 ## Tareas pendientes
 
