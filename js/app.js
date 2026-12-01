@@ -414,6 +414,7 @@
         'upd.hide': 'Ocultar Updates', 'ed.hide': 'Ocultar Ediciones', 'rv.hide': 'Ocultar Reseñas',
         'md.singenres': 'Sin géneros', 'md.sindesc': 'Sin descripción.', 'md.sintitulo': 'Sin título',
         'md.pricelow': 'mín. histórico: {p}{d} · {s} · {f}',
+        'st.dec': 'Disminuir', 'st.inc': 'Aumentar',
         'md.tipo': 'Tipo', 'md.duracion': 'Duración / Temporadas', 'md.plataformas': 'Plataformas',
         'md.autor': 'Autor', 'md.lanz': 'Lanzamiento / Fecha', 'md.editorial': 'Editorial / Estudio',
         'md.build': 'Build Estable', 'md.fechabuild': 'Fecha Build', 'md.beta': 'Beta',
@@ -642,6 +643,7 @@
         'upd.hide': 'Hide Updates', 'ed.hide': 'Hide Editions', 'rv.hide': 'Hide Reviews',
         'md.singenres': 'No genres', 'md.sindesc': 'No description.', 'md.sintitulo': 'Untitled',
         'md.pricelow': 'all-time low: {p}{d} · {s} · {f}',
+        'st.dec': 'Decrease', 'st.inc': 'Increase',
         'md.tipo': 'Type', 'md.duracion': 'Runtime / Seasons', 'md.plataformas': 'Platforms',
         'md.autor': 'Author', 'md.lanz': 'Release / Date', 'md.editorial': 'Publisher / Studio',
         'md.build': 'Stable Build', 'md.fechabuild': 'Build Date', 'md.beta': 'Beta',
@@ -4910,3 +4912,57 @@
 
     }
   
+    // ---- steppers +/- para input[type=number] (diseno Gemini) ----
+    // Envuelse cada input numerico en .ns-wrap con botones discretos que
+    // respetan min/max/step y disparan change (los handlers data-change
+    // existentes siguen funcionando). MutationObserver cubre los inputs
+    // que se renderizan despues (acordeones, editores, modales dinamicos).
+    function nexusStepperBump(input, dir) {
+      var step = parseFloat(input.step) || 1;
+      var min = input.min !== '' && input.min != null ? parseFloat(input.min) : -Infinity;
+      var max = input.max !== '' && input.max != null ? parseFloat(input.max) : Infinity;
+      var v = parseFloat(input.value);
+      if (isNaN(v)) v = dir > 0 ? (min > -Infinity ? min : 0) : (max < Infinity ? max : 0);
+      v += dir * step;
+      if (v < min) v = min;
+      if (v > max) v = max;
+      // respetar decimales del step (0.5 horas, 0.01 precio...)
+      var dec = (String(step).split('.')[1] || '').length;
+      input.value = dec ? v.toFixed(dec) : String(Math.round(v * 1000) / 1000);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function nexusStepperWrap(input) {
+      if (input.dataset.nsInit || input.closest('.ns-wrap')) return;
+      input.dataset.nsInit = '1';
+      var wrap = document.createElement('div');
+      wrap.className = 'ns-wrap';
+      var dec = document.createElement('button');
+      dec.type = 'button'; dec.className = 'ns-btn ns-dec'; dec.textContent = '−';
+      dec.setAttribute('aria-label', t('st.dec'));
+      var inc = document.createElement('button');
+      inc.type = 'button'; inc.className = 'ns-btn ns-inc'; inc.textContent = '+';
+      inc.setAttribute('aria-label', t('st.inc'));
+      dec.addEventListener('click', function() { nexusStepperBump(input, -1); });
+      inc.addEventListener('click', function() { nexusStepperBump(input, 1); });
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(dec);
+      wrap.appendChild(input);
+      wrap.appendChild(inc);
+    }
+    function nexusInitSteppers(root) {
+      (root || document).querySelectorAll('input[type="number"]').forEach(nexusStepperWrap);
+    }
+    nexusInitSteppers(document);
+    if ('MutationObserver' in window) {
+      var _nsObs = new MutationObserver(function(muts) {
+        muts.forEach(function(m) {
+          m.addedNodes.forEach(function(n) {
+            if (n.nodeType !== 1) return;
+            if (n.matches && n.matches('input[type="number"]')) nexusStepperWrap(n);
+            if (n.querySelectorAll) nexusInitSteppers(n);
+          });
+        });
+      });
+      _nsObs.observe(document.body, { childList: true, subtree: true });
+    }
