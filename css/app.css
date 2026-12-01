@@ -278,6 +278,7 @@
       background: color-mix(in srgb, var(--bright) 6%, transparent); border: 1px solid var(--border);
       border-radius: 8px; color: var(--text); font-size: 13px;
       outline: none; transition: border-color var(--t-fast) var(--ease-out);
+      resize: vertical;
     }
     .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
     .btn-add-manual {
@@ -2188,3 +2189,21 @@
     .inst-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
     .inst-steps li { font-size: 12.5px; color: var(--text); line-height: 1.45; }
     .inst-note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+
+    /* ---- utilidades (reemplazan style= inline repetidos) ---- */
+    .fld-lbl { font-size: 11px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .txt-muted { color: var(--muted); }
+    .txt-muted-11 { color: var(--muted); font-size: 11px; }
+    .txt-accent { color: var(--accent); }
+    .txt-danger { color: var(--danger-text); }
+    .txt-links { color: var(--links); }
+    .txt-text { color: var(--text); }
+    .txt-12 { font-size: 12px; }
+    .pre-wrap { white-space: pre-wrap; }
+    .sec-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .sec-lbl-links { font-size: 11px; color: var(--links); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .sec-lbl-warn { font-size: 11px; color: #ffd479; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .btn-text-sm { padding: 6px 12px; font-size: 12px; }
+    .mb-6 { margin-bottom: 6px; }
+    .mb-14 { margin-bottom: 14px; }

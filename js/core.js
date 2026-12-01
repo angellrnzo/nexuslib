@@ -913,7 +913,7 @@
 
       // --- mi código ---
       h += '<div style="background:color-mix(in srgb, var(--bright) 4%, transparent);border:1px solid var(--border,color-mix(in srgb, var(--bright) 10%, transparent));border-radius:10px;padding:12px 14px;margin-bottom:14px;">';
-      h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.mycode') + '</div>';
+      h += '<div class="sec-lbl">' + t('vinc.mycode') + '</div>';
       if (d.invite_code) {
         h += '<div style="display:flex;align-items:center;gap:10px;">' +
              '<code style="font-size:18px;font-weight:700;color:var(--links);letter-spacing:2px;">' + vinculosEsc(d.invite_code) + '</code>' +
@@ -925,8 +925,8 @@
       h += '</div>';
 
       // --- solicitar vínculo ---
-      h += '<div style="margin-bottom:14px;">';
-      h += '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.addlink') + '</div>';
+      h += '<div class="mb-14">';
+      h += '<div class="sec-lbl">' + t('vinc.addlink') + '</div>';
       h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
            '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field" style="flex:1;min-width:110px;font-size:14px;text-transform:uppercase;">' +
            '<span id="vinc-tipo-slot" style="flex:1;min-width:110px;"></span>' +
@@ -962,31 +962,31 @@
 
       // --- pendientes entrantes ---
       if (pendientesIn.length) {
-        h += '<div style="margin-bottom:14px;"><div style="font-size:11px;color:#ffd479;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.requests') + '</div>';
+        h += '<div class="mb-14"><div class="sec-lbl-warn">' + t('vinc.requests') + '</div>';
         pendientesIn.forEach(function(x) {
           var nombre = vinculosNombre(x.other);
           h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--gold) 6%, transparent);border:1px solid color-mix(in srgb, var(--gold) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
                '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) +
-               ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
-               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
-               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+               ' <span class="txt-muted-11">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
+               '<button class="btn btn-text btn-text-sm" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle txt-danger" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
         });
         h += '</div>';
       }
 
       // --- pendientes salientes ---
       if (pendientesOut.length) {
-        h += '<div style="margin-bottom:14px;"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.sentwait') + '</div>';
+        h += '<div class="mb-14"><div class="sec-lbl">' + t('vinc.sentwait') + '</div>';
         pendientesOut.forEach(function(x) {
           var nombre = vinculosNombre(x.other);
           h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
-               vinculosEsc(nombre) + ' <span style="color:var(--muted);font-size:11px;">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></div>';
+               vinculosEsc(nombre) + ' <span class="txt-muted-11">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></div>';
         });
         h += '</div>';
       }
 
       // --- aceptados ---
-      h += '<div><div style="font-size:11px;color:var(--links);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.linked') + '</div>';
+      h += '<div><div class="sec-lbl-links">' + t('vinc.linked') + '</div>';
       if (!aceptados.length) {
         h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nolink') + '</div>';
       }
@@ -1009,19 +1009,19 @@
       var sharesIn = shares.filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
       var sharesOut = shares.filter(function(x) { return x.direction === 'outgoing' && x.status === 'pending'; });
       if (sharesIn.length || sharesOut.length) {
-        h += '<div style="margin-top:14px;"><div style="font-size:11px;color:var(--links);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">' + t('vinc.shared') + '</div>';
+        h += '<div style="margin-top:14px;"><div class="sec-lbl-links">' + t('vinc.shared') + '</div>';
         sharesIn.forEach(function(x) {
           var it = x.item || {};
           h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--links) 6%, transparent);border:1px solid color-mix(in srgb, var(--links) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
                '<span style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(it.titulo || t('vinc.item')) +
-               ' <span style="color:var(--muted);font-size:11px;">' + t('vinc.de') + ' ' + vinculosEsc(x.other_name || t('vinc.someone')) + '</span></span>' +
-               '<button class="btn btn-text" style="padding:6px 12px;font-size:12px;" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
-               '<button class="btn btn-circle" style="color:var(--danger-text);" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
+               ' <span class="txt-muted-11">' + t('vinc.de') + ' ' + vinculosEsc(x.other_name || t('vinc.someone')) + '</span></span>' +
+               '<button class="btn btn-text btn-text-sm" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
+               '<button class="btn btn-circle txt-danger" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
         });
         sharesOut.forEach(function(x) {
           var it = x.item || {};
           h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
-               vinculosEsc(it.titulo || 'Item') + ' <span style="color:var(--muted);font-size:11px;">→ ' + vinculosEsc(x.other_name || '') + ' ' + t('vinc.waiting') + '</span></div>';
+               vinculosEsc(it.titulo || 'Item') + ' <span class="txt-muted-11">→ ' + vinculosEsc(x.other_name || '') + ' ' + t('vinc.waiting') + '</span></div>';
         });
         h += '</div>';
       }
@@ -1195,7 +1195,7 @@
       var catVis = (row.visibility && row.visibility[sel.cat]) || {};
 
       var h = '<div class="sp-panel" style="padding:10px;">';
-      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.dir') + '</div>' +
+      h += '<div class="sp-label mb-6">' + t('vis.dir') + '</div>' +
            '<div style="display:flex;gap:6px;margin-bottom:10px;">';
       dirs.forEach(function(dd) {
         var on = dd.k === sel.dir;
@@ -1204,7 +1204,7 @@
              '" data-act="visSetDir" data-args="[&quot;' + pid + '&quot;,&quot;' + dd.k + '&quot;]">' + vinculosEsc(dd.label) + '</button>';
       });
       h += '</div>';
-      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.cat') + '</div>' +
+      h += '<div class="sp-label mb-6">' + t('vis.cat') + '</div>' +
            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">';
       VINCULOS_CATS.forEach(function(cc) {
         var on = cc[0] === sel.cat;
@@ -1216,13 +1216,13 @@
       // 'in' = la fila es del OTRO (el owner decide su exposicion) -> solo lectura.
       // El UPDATE de library_links ahora exige ser miembro del owner_library_id.
       var canEdit = sel.dir === 'out';
-      h += '<div class="sp-label" style="margin-bottom:6px;">' + t('vis.fields') + ' — ' +
+      h += '<div class="sp-label mb-6">' + t('vis.fields') + ' — ' +
            vinculosEsc(sel.dir === 'out' ? t('vis.you') : t('vis.them')) + '</div>';
       VINCULOS_FIELDS.forEach(function(f) {
         var on = catVis[f[0]] === true;
         h += '<label class="sp-row" style="padding:6px 10px;' + (canEdit ? '' : 'opacity:.55;') + '">' +
              '<input type="checkbox" class="sp-check" id="vis-f-' + pid + '-' + f[0] + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '> ' +
-             '<span class="sp-name" style="font-size:12px;">' + t(f[1]) + '</span></label>';
+             '<span class="sp-name txt-12">' + t(f[1]) + '</span></label>';
       });
       h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: vinculosEsc(info.name) })) + '</div>';
       if (canEdit) {
@@ -1344,7 +1344,7 @@
         var st = await nexusFetchMyPrivacy(NEXUS.state._shareCtx.cat, NEXUS.state._shareCtx.id);
         renderSharePanel(st, d.links || []);
       } catch (e) {
-        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+        panel.innerHTML = '<div class="sp-empty txt-danger">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
 
@@ -1391,25 +1391,25 @@
       var sw = Array.isArray(st.shared_with) ? st.shared_with : [];
       var h = '';
 
-      h += '<div class="sp-label" style="color:var(--danger-text);">' + svgIcon('i-lock', 'ico-sm') + ' ' + t('sh.privacy') + '</div>';
+      h += '<div class="sp-label txt-danger">' + svgIcon('i-lock', 'ico-sm') + ' ' + t('sh.privacy') + '</div>';
 
       // toggle privado
       h += '<label class="sp-row' + (st.is_private ? ' sp-row-danger' : '') + '">' +
            '<input type="checkbox" class="sp-check" id="share-privado-' + k + '"' + (st.is_private ? ' checked' : '') + '> ' +
-           svgIcon('i-lock', 'ico-sm') + ' <span class="sp-name" style="font-size:12px;">' + t('sh.private') + '</span></label>';
+           svgIcon('i-lock', 'ico-sm') + ' <span class="sp-name txt-12">' + t('sh.private') + '</span></label>';
 
       // audiencia (solo si no está privado)
       h += '<div id="share-aud-' + k + '" style="' + (st.is_private ? 'display:none;' : '') + 'margin-top:10px;">';
       h += '<div class="sp-label">' + t('sh.visible') + '</div>';
       h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" id="share-mode-all-' + k + '" name="share-mode-' + k + '"' + (sw.length === 0 ? ' checked' : '') + '> ' +
-           '<span class="sp-name" style="font-size:12px;">' + t('sh.all') + '</span></label>';
+           '<span class="sp-name txt-12">' + t('sh.all') + '</span></label>';
       personas.forEach(function(x) {
         var pid = x.other.profile_id;
         var sel = sw.indexOf(pid) !== -1;
         var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
         h += '<label class="sp-row" style="padding:8px 10px;"><input type="checkbox" class="sp-check share-person-' + k + '" value="' + pid + '"' + (sel ? ' checked' : '') + '> ' +
              nexusAvatar(vinculosNombre(x.other), col) +
-             '<span class="sp-name" style="font-size:12px;">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
+             '<span class="sp-name txt-12">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
              nexusLinkBadge(x.link_type, x.link_label) + '</label>';
       });
       if (!personas.length) {
@@ -1548,7 +1548,7 @@
         h += '<div id="send-msg-' + k + '" class="sp-msg"></div>';
         panel.innerHTML = h;
       } catch (e) {
-        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+        panel.innerHTML = '<div class="sp-empty txt-danger">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
 
@@ -1614,7 +1614,7 @@
         if (!nexusTouchPanel(k) || nexusTouchPanel(k).style.display === 'none') return;
         renderTouchPanel(k, d.links || []);
       } catch (e) {
-        panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+        panel.innerHTML = '<div class="sp-empty txt-danger">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
 
@@ -1735,7 +1735,7 @@
         renderTouchInboxTab();
       } catch (e) {
         NEXUS.state._touchInboxData = null;
-        list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
+        list.innerHTML = '<div class="touch-empty txt-danger">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
 

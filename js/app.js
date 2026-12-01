@@ -1803,7 +1803,7 @@
           sentinel = document.createElement('div');
           sentinel.id = 'scroll-sentinel';
           sentinel.style.gridColumn = '1 / -1'; sentinel.style.height = '35px'; sentinel.style.textAlign = 'center';
-          sentinel.innerHTML = '<span style="color:var(--muted);font-size:11px;">' + t('grid.more') + '</span>';
+          sentinel.innerHTML = '<span class="txt-muted-11">' + t('grid.more') + '</span>';
           grid.appendChild(sentinel);
         }
         configurarObserver();
@@ -1926,7 +1926,7 @@
             '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
             '<span class="pa-name">' + vinculosEsc(lbl) + '</span>' +
             '<span id="sum-wish-' + k + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
-            '<span id="sum-note-' + k + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
+            '<span id="sum-note-' + k + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>' +
           '</div>' +
           '<div class="ps-row ps-row-bottom">' +
             '<div class="status-chip status-none" id="sum-status-' + k + '">' + t('pa.pendiente') + '</div>' +
@@ -2002,7 +2002,7 @@
             '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '" style="' + nexusPersonaChipStyle(p) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
             '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
             '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
-            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
+            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>' +
           '</span>' +
         '</span></button>';
     }
@@ -2225,10 +2225,10 @@
         if (ids) attrRows += row(t('md.codigo'), ids);
       }
       if (meta.tracklist && meta.tracklist.length) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
       }
       if (meta.notes) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.notes) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.notes) + '</span></div>';
       }
       out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
 
@@ -3515,11 +3515,11 @@
       var listaEstrenos = proximos35.slice(0, 12).map(function(x) {
         return '<div class="stat-detail-line">' + svgIcon(iconoCat[x.cat], 'ico-sm') + ' ' +
           '<strong>' + x.d.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' }) + '</strong> — ' +
-          escaparHTML(x.it.titulo) + ' <span style="color:var(--muted);">(' + CAT_CONFIG[x.cat].label + ')</span></div>';
+          escaparHTML(x.it.titulo) + ' <span class="txt-muted">(' + CAT_CONFIG[x.cat].label + ')</span></div>';
       }).join('');
-      if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
+      if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line txt-muted">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
       if (sinFecha35 > 0) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);margin-top:4px;">' + svgIcon('i-note', 'ico-sm') + ' ' + tf('st.nofecha', { n: sinFecha35 }) + '</div>';
-      if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line" style="color:var(--muted);">' + t('st.noup') + '</div>';
+      if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line txt-muted">' + t('st.noup') + '</div>';
       return { count: proximos35.length, html: listaEstrenos };
     }
 
@@ -3537,7 +3537,7 @@
             '<span class="br-chip"><b>' + st.wish + '</b> wishlist</span>' +
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
-            '<span style="color:var(--muted);">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
+            '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
         '</div>';
       }).join('');
       var retosAuto = selPers.map(function(p) {
