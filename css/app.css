@@ -1492,11 +1492,12 @@
     input[type="number"]::-webkit-outer-spin-button,
     input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-    /* steppers +/- custom (js/app.js nexusStepperWrap) */
-    .ns-wrap { display: flex; align-items: center; gap: 2px; }
+    /* steppers +/- custom (js/app.js nexusStepperWrap) — botones estiran
+       a la altura real del input (modal-input ~40px, ch-input 34px, etc.) */
+    .ns-wrap { display: flex; align-items: stretch; gap: 2px; }
     .ns-wrap > input[type="number"] { flex: 1; min-width: 0; }
     .ns-btn {
-      flex: none; width: 24px; height: 24px; padding: 0;
+      flex: none; width: 24px; height: auto; min-height: 24px; padding: 0; align-self: stretch;
       display: inline-flex; align-items: center; justify-content: center;
       border-radius: 6px; border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent);
       background: color-mix(in srgb, var(--bright) 5%, transparent);
@@ -2004,7 +2005,7 @@
       .cal-chip { min-height: 44px; }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .chapter-num-input { min-height: 40px; font-size: 16px; }
-      .ns-btn { width: 34px; height: 34px; font-size: 15px; }
+      .ns-btn { width: 34px; height: auto; min-height: 34px; font-size: 15px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
