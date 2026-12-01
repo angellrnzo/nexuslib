@@ -825,14 +825,14 @@
       else out.links = r.data || [];
       var rs = await sb.rpc('get_my_item_shares');
       if (!rs.error) out.shares = rs.data || [];
-      _vinculosLinks = out.links || [];
+      NEXUS.state._vinculosLinks = out.links || [];
       nexusRecolorPersonasByLink();
       return out;
     }
 
     // vínculos aceptados cacheados — el color de cada persona se deriva
     // del vínculo + género (ver nexusPersonaColorFor)
-    var _vinculosLinks = [];
+    NEXUS.state._vinculosLinks = [];
     // color de persona: perfil principal y pareja aceptada toman color por
     // genero (hombre azul / mujer rojo); el resto siempre verde
     var PERSONA_GENDER_COLORS = { m: '#66c0f4', f: '#ff8fa3' };
@@ -841,8 +841,8 @@
     }
     function nexusPersonaIsPareja(key) {
       var k = String(key || '').toLowerCase();
-      for (var i = 0; i < _vinculosLinks.length; i++) {
-        var x = _vinculosLinks[i];
+      for (var i = 0; i < NEXUS.state._vinculosLinks.length; i++) {
+        var x = NEXUS.state._vinculosLinks[i];
         if (!x || x.status !== 'accepted' || x.link_type !== 'pareja') continue;
         var o = x.other || {};
         var names = [o.username, o.display_name, x.link_label]
@@ -1046,9 +1046,9 @@
     //  - vinc-badge (menu Vínculos) = solicitudes de vínculo + items
     //    compartidos pendientes de aceptar
     //  - FAB badge (inbox actividad) = lo anterior + toques no leidos
-    var _socialBadgeSeq = 0;
+    NEXUS.state._socialBadgeSeq = 0;
     async function nexusRefreshSocialBadges() {
-      var seq = ++_socialBadgeSeq;
+      var seq = ++NEXUS.state._socialBadgeSeq;
       var pending = 0, unread = 0;
       try {
         var d = await nexusMisVinculos();
@@ -1069,7 +1069,7 @@
         var r = await sb.rpc('get_unread_touches_count');
         if (!r.error && typeof r.data === 'number') unread = r.data;
       } catch (e) {}
-      if (seq !== _socialBadgeSeq) return; // un refresh mas nuevo ya corre
+      if (seq !== NEXUS.state._socialBadgeSeq) return; // un refresh mas nuevo ya corre
       var n = pending + unread;
       var b = document.getElementById('touch-fab-badge');
       if (b) {
@@ -1257,7 +1257,7 @@
     }
 
     // ---- compartir tracking por item (Phase 5: is_private + shared_with) ----
-    var _shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
+    NEXUS.state._shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
 
     async function nexusFetchMyPrivacy(category, externalId) {
       var sb = await nexusSb();
@@ -1272,14 +1272,14 @@
     }
 
     // muestra el botón "Compartir" solo en la sección del usuario logueado
-    var _shareUiSeq = 0;
+    NEXUS.state._shareUiSeq = 0;
     async function nexusSyncShareUI(it) {
       if (!it) return;
-      var seq = ++_shareUiSeq;
+      var seq = ++NEXUS.state._shareUiSeq;
       // sin perfil cargado nexusPersona() devuelve 'Yo' -> todas las secciones
       // quedarian como solo-lectura; esperar a que cargue primero
       try { await nexusEnsureProfile(); } catch (e) {}
-      if (seq !== _shareUiSeq) return; // se abrio otro item mientras cargaba
+      if (seq !== NEXUS.state._shareUiSeq) return; // se abrio otro item mientras cargaba
       nexusItemPersonas(it).forEach(function(p) {
         var k = p.key;
         var box = document.getElementById('share-box-' + k);
@@ -1297,7 +1297,7 @@
         if (accS) accS.classList.remove('is-remote');
         btn.innerHTML = svgIcon('i-users', 'ico-sm') + ' ' + t('sh.links');
         nexusFetchMyPrivacy(currentCategory, it.id).then(function(st) {
-          if (seq !== _shareUiSeq) return;
+          if (seq !== NEXUS.state._shareUiSeq) return;
           var sw = st.shared_with;
           var n = Array.isArray(sw) ? sw.length : 0;
           if (st.is_private) {
@@ -1337,11 +1337,11 @@
       }
       panel.style.display = 'block';
       panel.innerHTML = '<div class="sp-empty">' + t('vinc.loading') + '</div>';
-      _shareCtx = { cat: currentCategory, id: currentItemId, k: k };
+      NEXUS.state._shareCtx = { cat: currentCategory, id: currentItemId, k: k };
       try {
         var d = await nexusMisVinculos();
-        if (!_shareCtx || _shareCtx.k !== k) return; // usuario cambió de sección
-        var st = await nexusFetchMyPrivacy(_shareCtx.cat, _shareCtx.id);
+        if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k) return; // usuario cambió de sección
+        var st = await nexusFetchMyPrivacy(NEXUS.state._shareCtx.cat, NEXUS.state._shareCtx.id);
         renderSharePanel(st, d.links || []);
       } catch (e) {
         panel.innerHTML = '<div class="sp-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
@@ -1377,7 +1377,7 @@
     }
 
     function renderSharePanel(st, links) {
-      var k = _shareCtx.k;
+      var k = NEXUS.state._shareCtx.k;
       var panel = nexusSharePanel(k);
       var aceptados = (links || []).filter(function(x) {
         return x.status === 'accepted' && x.other && x.other.profile_id;
@@ -1692,22 +1692,22 @@
     }
 
     // ---- inbox global de actividad (FAB) ----
-    var _touchInboxOpen = false;
-    var _touchTab = 'act';
-    var _touchInboxData = null;
+    NEXUS.state._touchInboxOpen = false;
+    NEXUS.state._touchTab = 'act';
+    NEXUS.state._touchInboxData = null;
 
     function cerrarTouchInbox() {
       var box = document.getElementById('touch-inbox');
       if (box) box.style.display = 'none';
-      _touchInboxOpen = false;
+      NEXUS.state._touchInboxOpen = false;
     }
 
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
       if (!box) return;
-      _touchInboxOpen = !_touchInboxOpen;
-      box.style.display = _touchInboxOpen ? 'flex' : 'none';
-      if (!_touchInboxOpen) return;
+      NEXUS.state._touchInboxOpen = !NEXUS.state._touchInboxOpen;
+      box.style.display = NEXUS.state._touchInboxOpen ? 'flex' : 'none';
+      if (!NEXUS.state._touchInboxOpen) return;
       // reciproco: abrir notificaciones cierra los demas paneles
       cerrarMenuPanel();
       var fp = document.getElementById('panel-filtros');
@@ -1717,9 +1717,9 @@
       history.pushState(null, '', window.location.href);
     }
 
-    var _inboxSeq = 0;
+    NEXUS.state._inboxSeq = 0;
     async function nexusRefreshInbox() {
-      var seq = ++_inboxSeq;
+      var seq = ++NEXUS.state._inboxSeq;
       var list = document.getElementById('touch-inbox-list');
       list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
       try {
@@ -1729,27 +1729,27 @@
         var rt = await sb.rpc('get_my_touches');
         await sb.rpc('mark_touches_read');
         var d = await nexusMisVinculos();
-        if (!_touchInboxOpen || seq !== _inboxSeq) return;
-        _touchInboxData = { touches: rt.data || [], social: d };
+        if (!NEXUS.state._touchInboxOpen || seq !== NEXUS.state._inboxSeq) return;
+        NEXUS.state._touchInboxData = { touches: rt.data || [], social: d };
         nexusRefreshSocialBadges();
         renderTouchInboxTab();
       } catch (e) {
-        _touchInboxData = null;
+        NEXUS.state._touchInboxData = null;
         list.innerHTML = '<div class="touch-empty" style="color:var(--danger-text);">' + t('err.prefix') + vinculosEsc(e.message) + '</div>';
       }
     }
 
     function touchSetTab(tab) {
-      _touchTab = tab;
+      NEXUS.state._touchTab = tab;
       document.querySelectorAll('.touch-tab').forEach(function(b) {
         b.classList.toggle('active', b.getAttribute('data-args').indexOf('"' + tab + '"') !== -1);
       });
-      if (_touchInboxData) renderTouchInboxTab(); else nexusRefreshInbox();
+      if (NEXUS.state._touchInboxData) renderTouchInboxTab(); else nexusRefreshInbox();
     }
 
     function renderTouchInboxTab() {
-      var d = _touchInboxData || {};
-      if (_touchTab === 'vinc') renderTouchVinculos(d.social || {});
+      var d = NEXUS.state._touchInboxData || {};
+      if (NEXUS.state._touchTab === 'vinc') renderTouchVinculos(d.social || {});
       else renderTouchInbox(d.touches || []);
     }
 
@@ -1889,7 +1889,7 @@
     }
 
     async function guardarSharePanel(k, persona) {
-      if (!_shareCtx || _shareCtx.k !== k || !currentItemId) return;
+      if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k || !currentItemId) return;
       var priv = document.getElementById('share-privado-' + k);
       var isPrivate = priv && priv.checked;
       var sw = [];
@@ -1897,11 +1897,11 @@
         document.querySelectorAll('.share-person-' + k + ':checked').forEach(function(c) { sw.push(c.value); });
       }
       try {
-        await nexusTrackingUpsert(_shareCtx.cat, _shareCtx.id, {
+        await nexusTrackingUpsert(NEXUS.state._shareCtx.cat, NEXUS.state._shareCtx.id, {
           is_private: isPrivate,
           shared_with: (isPrivate || sw.length === 0) ? null : sw
         });
-        var ctx = _shareCtx;
+        var ctx = NEXUS.state._shareCtx;
         // actualizar el modelo en memoria + persistencia ANTES de refrescar la UI
         // (nexusSyncShareUI necesita las personas reales del item para ubicar las secciones)
         var arr = itemsByCategory[ctx.cat] || [];

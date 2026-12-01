@@ -958,7 +958,7 @@
       if (nexusOverlayCloseTop()) {
         history.pushState(null, '', window.location.href);
       }
-      else if (_touchInboxOpen) {
+      else if (NEXUS.state._touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
         }
@@ -997,7 +997,7 @@
         }
         var tBox = document.getElementById('touch-inbox');
         var tFab = document.getElementById('touch-fab');
-        if (_touchInboxOpen && tBox && !tBox.contains(e.target) && !(tFab && tFab.contains(e.target))) {
+        if (NEXUS.state._touchInboxOpen && tBox && !tBox.contains(e.target) && !(tFab && tFab.contains(e.target))) {
           cerrarTouchInbox();
         }
         var dd = document.getElementById('search-dropdown');
@@ -1013,7 +1013,7 @@
         if (e.key === 'Escape' && document.getElementById('add-wrapper-box').classList.contains('expanded')) {
           cerrarBusquedaAgregar();
         }
-        if (e.key === 'Escape' && _touchInboxOpen) cerrarTouchInbox();
+        if (e.key === 'Escape' && NEXUS.state._touchInboxOpen) cerrarTouchInbox();
       });
 
     function precargarCategoriaSilenciosa(cat) {
