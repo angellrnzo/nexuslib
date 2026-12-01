@@ -860,16 +860,16 @@
     // orden de personas: yo -> pareja -> resto (para barras/pills)
     function nexusPersonasOrdered() {
       var yo = String(nexusPersona() || '').toLowerCase();
-      return (_personas || []).slice().sort(function(a, b) {
+      return (NEXUS.state._personas || []).slice().sort(function(a, b) {
         var ra = a.key === yo ? 0 : (nexusPersonaIsPareja(a.key) ? 1 : 2);
         var rb = b.key === yo ? 0 : (nexusPersonaIsPareja(b.key) ? 1 : 2);
         return ra - rb;
       });
     }
     function nexusRecolorPersonasByLink() {
-      if (!(_personas || []).length) return;
+      if (!(NEXUS.state._personas || []).length) return;
       var changed = false;
-      _personas.forEach(function(p) {
+      NEXUS.state._personas.forEach(function(p) {
         var nc = nexusPersonaColorFor(p);
         if (p.color !== nc) { p.color = nc; changed = true; }
       });
@@ -1369,7 +1369,7 @@
       // resuelve persona por label/key para icono de genero; fallback neutro
       var p = null;
       var nm = (name || '').toLowerCase();
-      (_personas || []).forEach(function(x) {
+      (NEXUS.state._personas || []).forEach(function(x) {
         if (!p && ((x.label || '').toLowerCase() === nm || (x.key || '').toLowerCase() === nm)) p = x;
       });
       var gid = nexusProfGenderId(p || { key: nm });
