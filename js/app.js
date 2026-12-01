@@ -1803,10 +1803,10 @@
         if (ids) attrRows += row(t('md.codigo'), ids);
       }
       if (meta.tracklist && meta.tracklist.length) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+        attrRows += '<div class="detail-row detail-row-col"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
       }
       if (meta.notes) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.notes) + '</span></div>';
+        attrRows += '<div class="detail-row detail-row-col"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.notes) + '</span></div>';
       }
       out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
 
@@ -3094,7 +3094,7 @@
     function abrirPapelera() {
       var m = document.getElementById('modal-papelera');
       var l = document.getElementById('lista-papelera');
-      l.innerHTML = '<div class="spinner" style="margin:20px auto;"></div>';
+      l.innerHTML = '<div class="spinner spinner-center"></div>';
       nexusOverlayOpen('modal-papelera');
 
       nexusApi.getItemsEliminados().then(function(items) {
@@ -3174,7 +3174,7 @@
     function abrirCalendarioLanzamientos() {
       var m = document.getElementById('modal-calendario');
       var body = document.getElementById('calendario-body');
-      body.innerHTML = '<div class="spinner" style="margin:24px auto;"></div>';
+      body.innerHTML = '<div class="spinner spinner-center"></div>';
       nexusOverlayOpen('modal-calendario');
 
       // asegurar que todas las categorías estén cargadas (cache o red)
@@ -3372,7 +3372,7 @@
         return nexusStateBox('err', 'i-x', t('cal.err'), '', '<button class="sb-action" data-act="reintentarCalendarioSets">' + t('toast.reintentar') + '</button>');
       }
       if (NEXUS.state._calSets === null) {
-        return '<div class="spinner" style="margin:24px auto;"></div>';
+        return '<div class="spinner spinner-center"></div>';
       }
       var releases = NEXUS.state._calSets || [];
       if (!releases.length) {
