@@ -273,7 +273,7 @@
         'toast.repair': 'Reparar / Actualizar Metadata', 'toast.conn': 'Conexión restablecida.',
         'toast.offline': 'Sin conexión — modo solo lectura.', 'toast.offupd': 'Sin conexión para actualizar — mostrando datos guardados.',
         'toast.statsupd': 'Actualizando estadísticas...', 'toast.reintentar': 'Reintentar',
-        'toast.errload': 'No se pudieron cargar los elementos', 'toast.addreq': 'Escribe un nombre, ID o URL.',
+        'toast.errload': 'No se pudieron cargar los elementos', 'toast.addreq': 'Escribe un nombre, ID o URL.', 'toast.lsquota': 'Almacenamiento local lleno — los datos pueden no guardarse.',
         'toast.busy': 'Buscando coincidencias...', 'toast.timeout': 'Tiempo agotado. Intenta de nuevo.',
         'toast.noresults': 'Sin resultados.', 'toast.addbtn': '+ Añadir', 'toast.noadd': 'No se pudo añadir',
         'toast.vincacept': 'Vínculo aceptado.', 'toast.rechazada': 'Solicitud rechazada.',
@@ -503,7 +503,7 @@
         'toast.repair': 'Repair / Update Metadata', 'toast.conn': 'Connection restored.',
         'toast.offline': 'Offline — read-only mode.', 'toast.offupd': 'Offline — showing saved data.',
         'toast.statsupd': 'Updating stats...', 'toast.reintentar': 'Retry',
-        'toast.errload': 'Could not load items', 'toast.addreq': 'Enter a name, ID or URL.',
+        'toast.errload': 'Could not load items', 'toast.addreq': 'Enter a name, ID or URL.', 'toast.lsquota': 'Local storage full — data may not be saved.',
         'toast.busy': 'Searching...', 'toast.timeout': 'Timed out. Try again.',
         'toast.noresults': 'No results.', 'toast.addbtn': '+ Add', 'toast.noadd': 'Could not add',
         'toast.vincacept': 'Link accepted.', 'toast.rechazada': 'Request declined.',
@@ -815,6 +815,19 @@
     }
     const filtrarItemsDebounced = debounce(() => filtrarItems(), 220);
 
+    // wrapper de localStorage.setItem: avisa UNA vez si la cuota (~5MB)
+    // está llena en vez de fallar en silencio (try/catch vacíos)
+    var _nexusLsWarned = false;
+    function nexusLsSet(k, v) {
+      try { localStorage.setItem(k, v); }
+      catch (e) {
+        if (!_nexusLsWarned && e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+          _nexusLsWarned = true;
+          showToast(t('toast.lsquota'), 'warning');
+        }
+      }
+    }
+
     function showToast(msg, type) {
       var c = document.getElementById('toast-container');
       var t = document.createElement('div');
@@ -1033,8 +1046,8 @@
       nexusApi.getItems(cat).then(function(lista) {
         NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
-          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
-          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+          nexusLsSet(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
+          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()));
         } catch (e) {}
         if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       }).catch(function(e) { console.error(e); });
@@ -1211,8 +1224,8 @@
       nexusApi.getItems(cat).then(function(lista) {
         NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
-          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
-          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+          nexusLsSet(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
+          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()));
         } catch (e) {}
         nexusRebuildPersonas();
         nexusRenderFilterPersonas();
@@ -1689,7 +1702,7 @@
       var suf = me.suffix;
       var nuevo = !Boolean(it['deseado' + suf]);
       it['deseado' + suf] = nuevo;
-      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
       nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, it.id, suf, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
@@ -2041,6 +2054,24 @@
       var panels = document.querySelector('#tracking-personas .tracking-panels');
       if (panels) panels.style.setProperty('--active-index', Math.max(0, activoIdx));
     }
+
+    // navegacion por teclado del tablist de personas (patron APG tabs):
+    // flechas izquierda/derecha mueven el foco, Enter/Espacio ya activan
+    // via click nativo del boton
+    function nexusPersonaTabsKeydown(e) {
+      var bar = document.getElementById('personas-tabbar');
+      if (!bar || !bar.contains(e.target)) return;
+      var tabs = Array.prototype.slice.call(bar.querySelectorAll('.persona-tab'));
+      var idx = tabs.indexOf(e.target);
+      if (idx < 0) return;
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = tabs[(idx + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); next.focus(); }
+    }
+    document.addEventListener('keydown', nexusPersonaTabsKeydown);
 
     // Layout de personas segun viewport: en movil (<=768px) cada panel se
     // reubica justo debajo de su tab -> acordeon apilado (abrir uno empuja
@@ -3058,7 +3089,7 @@
       const it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (it) {
         it.capitulosTotales = total;
-        try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+        try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
         filtrarItems();
       }
       nexusApi.guardarTotalCapitulos(NEXUS.state.currentCategory, NEXUS.state.currentItemId, total).catch(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -3080,7 +3111,7 @@
       it['progreso' + persona] = prog;
 
       actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + persona]), it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
       nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -3119,7 +3150,7 @@
       inp.value = v === null ? '' : v;
       it['horas' + persona] = v;
       nexusUpdateTtbHint(k, it);
-      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
         .catch(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -3133,7 +3164,7 @@
       it['deseado' + persona] = nuevo;
 
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, nuevo, it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
       nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
@@ -3145,7 +3176,7 @@
       var k = persona.toLowerCase();
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
-      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       nexusApi.guardarNotaItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
@@ -3158,7 +3189,7 @@
           var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory];
           var idx = lista.findIndex(x => String(x.id) === String(NEXUS.state.currentItemId));
           if (idx !== -1) lista[idx] = res.data;
-          try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(lista)); } catch (e) {}
+          try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(lista)); } catch (e) {}
           abrirModal(res.data.id);
           filtrarItems();
           showToast(t('toast.actualizada'), 'success');
@@ -5033,12 +5064,20 @@
     }
     nexusInitSteppers(document);
     if ('MutationObserver' in window) {
+      // debounce por frame: los re-renders del grid generan muchas
+      // mutaciones — procesar una vez por tick en vez de por mutación
+      var _nsPending = false;
       var _nsObs = new MutationObserver(function(muts) {
-        muts.forEach(function(m) {
-          m.addedNodes.forEach(function(n) {
-            if (n.nodeType !== 1) return;
-            if (n.matches && n.matches('input[type="number"]')) nexusStepperWrap(n);
-            if (n.querySelectorAll) nexusInitSteppers(n);
+        if (_nsPending) return;
+        _nsPending = true;
+        requestAnimationFrame(function() {
+          _nsPending = false;
+          muts.forEach(function(m) {
+            m.addedNodes.forEach(function(n) {
+              if (n.nodeType !== 1) return;
+              if (n.matches && n.matches('input[type="number"]')) nexusStepperWrap(n);
+              if (n.querySelectorAll) nexusInitSteppers(n);
+            });
           });
         });
       });

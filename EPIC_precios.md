@@ -16,10 +16,10 @@ Estado: **Fase 1 IMPLEMENTADA** (2026-12-01, commit `c885623`).
 - Funciones redeployadas prod+standby: catalog-add, item-refresh,
   catalog-ttl-refresh, catalog-search, collectibles-search.
 
-## Fase 2 pendiente
+## Fase 2 — COMPLETA (EN PROD)
 
-- Sparkline de precios (endpoint `/games/history/v2`).
-- Alerta "bajó de precio" en notify-users (snapshot + dedup).
+- Sparkline de precios (`/games/history/v2` → `price_history` → `precioHist` → SVG background).
+- Alerta "bajó de precio" en notify-users (`pricedrop`, dedup migración 26, toggle `notifications.prices`).
 - Nota: el dato llega al hacer refresh de metadata del item
   (item-refresh / re-búsqueda) — items ya catalogados sin `price_low`
   lo ganan en el próximo refresh.

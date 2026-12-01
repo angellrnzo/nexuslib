@@ -30,9 +30,25 @@
     const NEXUS = { state: {} };
     NEXUS.state._nexusSb = null; NEXUS.state._nexusUser = null; NEXUS.state._nexusProfile = null; NEXUS.state._nexusLibId = null;
 
+    // timeout global para requests supabase-js: sin él una red caída
+    // dejaba las llamadas colgadas indefinidamente (sin toast ni error).
+    // 60s: item-refresh/catalog-add encadenan providers externos que
+    // pueden tardar; REST/RPC responden en ms así que el timeout solo
+    // muerde cuando algo está realmente colgado.
+    function nexusFetchTimeout(input, init) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function() { ctrl.abort(); }, 60000);
+      var opts = Object.assign({}, init || {});
+      // respetar un signal propio si el caller ya pasó uno
+      if (!opts.signal) opts.signal = ctrl.signal;
+      return fetch(input, opts).finally(function() { clearTimeout(timer); });
+    }
+
     async function nexusSb() {
       if (!NEXUS.state._nexusSb) {
-        NEXUS.state._nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY);
+        NEXUS.state._nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY, {
+          global: { fetch: nexusFetchTimeout }
+        });
         var s = await NEXUS.state._nexusSb.auth.getSession();
         NEXUS.state._nexusUser = (s.data && s.data.session) ? s.data.session.user : null;
       }

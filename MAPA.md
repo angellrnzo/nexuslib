@@ -4,14 +4,15 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 
 | Archivo | Líneas | Contenido |
 |---|---|---|
-| `index.html` | ~720 | Solo markup: head, icon sprite SVG, header, grid, todos los modales |
-| `css/app.css` | ~2.060 | Todo el CSS (tokens `:root`, componentes, media queries) |
-| `js/core.js` | ~1.790 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
-| `js/app.js` | ~4.410 | App principal: categorías, grid, filtros, i18n dicts, modales, stats, calendario, backup, import, social 5D |
-| `js/boot.js` | ~330 | Beacon de errores → `client-errors`, resultado de import, registro del service worker |
+| `index.html` | ~843 | Solo markup: head, icon sprite SVG, header, grid, todos los modales |
+| `css/app.css` | ~2.238 | Todo el CSS (tokens `:root`, componentes, media queries) |
+| `js/core.js` | ~1.929 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
+| `js/app.js` | ~5.046 | App principal: categorías, grid, filtros, i18n dicts, modales, stats, calendario, backup, import, social 5D |
+| `js/boot.js` | ~374 | Beacon de errores → `client-errors`, resultado de import, registro del service worker |
+| `js/umami.js` | ~1 |
 | `service-worker.js` | ~55 | Cache `nexuslib-cache-vNNN` — network-first same-origin, CDN nunca cacheado |
 
-Carga: `css/app.css` en `<head>`; `js/core.js` → `js/app.js` → `js/boot.js` con `defer` (orden garantizado). Preload de los 3 JS en `<head>`.
+Carga: `css/app.css` en `<head>`; `js/core.js` → `js/app.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
 
 `search.py` en la raíz busca patrones en los archivos: `python search.py <patron>`.
 
@@ -45,7 +46,6 @@ Carga: `css/app.css` en `<head>`; `js/core.js` → `js/app.js` → `js/boot.js` 
 ## 3. `js/core.js` — núcleo / auth / Supabase
 
 - `NEXUS_ENVS` ~5 — prod/standby URLs+keys; `?env=` solo localhost, persiste en `localStorage`; hosts públicos siempre prod
-- `NEXUS_MODE` — `true` = Supabase (único modo activo)
 - `nexusSb()` — cliente lazy de Supabase
 - `nexusEnsureProfile`, `nexusMediaId`, `nexusTrackingUpsert`
 - Auth/landing: `nexusShowLogin` ~434, `nexusIsRecovery`, `nexusShowPasswordReset`, `nexusBoot` ~626 (try/catch → errores a `client_errors`)

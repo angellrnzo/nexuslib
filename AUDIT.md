@@ -87,15 +87,15 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 
 ```bash
 # paridad ES/EN del dict (debe dar diff vacío)
-python -c "import re; s=open('index.html',encoding='utf-8').read(); \
+python -c "import re,io; s=io.open('js/app.js',encoding='utf-8').read(); \
 es=s[s.find('es: {'):s.find('en: {')]; en=s[s.find('en: {'):]; \
 print(set(re.findall(r\"'([^']+)':\",es)) ^ set(re.findall(r\"'([^']+)':\",en)))"
 
 # valores del dict que se autlo-referencian (bug STR)
-grep -n "': *t('" index.html
+grep -rn "': *t('" js/
 
 # strings en español hardcodeados en JS (excluir dict ES y valores canonicos DB)
-grep -n "'[A-ZÁÉÍÓÚ][a-záéíóú]* [a-z]" index.html | grep -v "^3[0-2][0-9][0-9]:"
+grep -rn "'[A-ZÁÉÍÓÚ][a-záéíóú]* [a-z]" js/ | grep -v "app.js:1[0-9][0-9]:" | grep -v "app.js:2[0-9][0-9]:" | grep -v "app.js:3[0-9][0-9]:" | grep -v "app.js:4[0-9][0-9]:" | grep -v "app.js:5[0-9][0-9]:" | grep -v "app.js:6[0-2][0-9]:"
 ```
 
 Verificar también: `data-i18n`/`data-i18n-ph`/`data-i18n-title` sin clave en
@@ -105,16 +105,14 @@ dict; `metaTr` cubre géneros/plataformas nuevos de APIs; functions aceptan
 ### 2. JS / runtime
 
 ```bash
-# sintaxis de los 3 bloques script
-python -c "import re; s=open('index.html',encoding='utf-8').read(); \
-open('_t.js','w').write('\n;\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" \
-&& node --check _t.js && rm _t.js
+# sintaxis de los JS
+for f in js/core.js js/app.js js/boot.js; do node --check $f; done
 
 # funciones llamadas que no existen
 grep -o "onclick=\"[a-zA-Z_]*" index.html | sort -u   # vs function declarations
 
 # getElementById a IDs inexistentes
-grep -o "getElementById('[^']*'" index.html | sort -u
+grep -rho "getElementById('[^']*'" js/ index.html | sort -u
 ```
 
 Patrones extra: `JSON.parse` sin try/catch; `setInterval` sin cleanup;
@@ -158,12 +156,12 @@ Por cada tabla con relación usuario↔usuario:
 
 ```bash
 # RPCs llamados vs definidos
-grep -o "rpc('[a-z_]*'" index.html | sort -u
+grep -rho "rpc('[a-z_]*'" js/ index.html supabase/functions/ | sort -u
 grep -rhn "function public\." database/*.sql | grep -o "public\.[a-z_]*" | sort -u
 
 # Edge Functions invocadas vs carpetas
 ls supabase/functions/
-grep -o "functions.invoke('[a-z-]*'" index.html | sort -u
+grep -rho "functions.invoke('[a-z-]*'" js/ index.html | sort -u
 ```
 
 ### 6. SW / PWA
@@ -201,7 +199,7 @@ Todo aggregate, lista, modal o badge que itere items de otras personas debe
 respetar los flags. Barrido rápido:
 
 ```bash
-grep -n "estado\|deseado\|estrellas\|progreso" index.html | grep -v "visible"
+grep -rn "estado\|deseado\|estrellas\|progreso" js/ index.html | grep -v "visible"
 ```
 
 Revisar manualmente cada hit en contexto de stats/match/share.
