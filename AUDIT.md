@@ -47,6 +47,16 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 | sesión 11-30 | **alto** | BGG search siempre vacío: `type=boardgame,video,...` → BGG responde `<error Invalid type>` (el tipo correcto es `videogame`); además faltaba `boardgameexpansion` en `thing` | test E2E coleccionables | type list corregido en 3 sitios; BGG_TOKEN actualizado en standby+prod |
 | sesión 11-30 | medio | Detalle BGG devolvía solo título+año (portada null, sin stats) → fichas de juegos de mesa pobres vs bgdb | revisión metadata | stats=1 + links tipados: portada, descripción, players, créditos, mecánicas, rating/bayes/weight/rank |
 | sesión 11-30 | bajo | `bgdb` y `bgg` devolvían el mismo juego como items distintos (providers diferentes) | test E2E | `buscarBGDB` solo corre sin `BGG_TOKEN` (fallback) |
+| sesión 12-01 | **alto** | `guardarTracking` borraba las estrellas al editar progreso — dispatcher `data-act` pasaba el MouseEvent como `estrellasOverride` y la RPC lo guardaba `null` | auditoría agentes (repaso) | guard `typeof estrellasOverride === 'number'` |
+| sesión 12-01 | **alto** | `notification_log.kind` CHECK sin `'pricedrop'` → upsert fallaba y rompía el dedup de TODOS los tipos de notificación | auditoría edge functions | migración `26_pricedrop_kind.sql` (standby+prod) |
+| sesión 12-01 | medio | `abrirItemCalendario` con `setTimeout(400ms)` fijo → fallaba en silencio si la categoría no estaba en caché | auditoría agentes | polling cada 150ms hasta que cargue (paridad `nexusTouchOpen`) |
+| sesión 12-01 | medio | `resetFiltros` recibía el MouseEvent como `noRender` (truthy) → "Limpiar Filtros" reseteaba valores pero no re-renderizaba ni quitaba `has-filters` | reporte usuario + repro | guard `typeof noRender !== 'boolean'` |
+| sesión 12-01 | medio | Header "fantasma" bajo modal abierto: `.top-header` z-index 600 quedaba tras overlay 10000 → botón filtros con icono invisible | reporte visual usuario | `visibility:hidden` en header/paneles cuando `html.modal-open` |
+| sesión 12-01 | bajo | `manejarAgregar` recibía MouseEvent como `silencioso` → toast "addreq" no salía | auditoría agentes | normalización a boolean |
+| sesión 12-01 | bajo | `nexusPriceSpark` crasheaba con elementos no-array en `precioHistory` | auditoría agentes | filter defensivo |
+| sesión 12-01 | bajo | ComicVine en search de figuras devolvía volúmenes de cómic, no figuras | revisión providers | provider eliminado del search de figuras (VendorTools ya cubre) |
+| sesión 12-01 | bajo | Bloque financiero del modal quedaba como caja vacía visible sin precio/mínimo/sparkline | auditoría visual | JS oculta el bloque si no hay datos |
+| sesión 12-01 | bajo | Steppers 24px < touch target móvil; inputs <16px → auto-zoom iOS; `.grid-2` sin colapso ≤560px | auditoría visual | 34px en `pointer:coarse`, 16px inputs móvil, grid 1 col |
 
 ## Patrones que ya nos mordieron (lecciones)
 
@@ -58,6 +68,14 @@ revisiones. Complementa `TESTING.md` (E2E manual) — esto es revisión estátic
 - **Chaining post-call**: cualquier método que retorne objeto necesita `return`
   explícito o el chain muere en silencio.
 - **`for all` en RLS**: revisar siempre qué lado de una relación puede mutar.
+- **Dispatcher `data-act`**: siempre concatena el `MouseEvent` como último
+  arg — todo handler con parámetros posicionales DEBE normalizar tipos
+  (`typeof x === 'number'/'boolean'`). Morderá silenciosamente: el evento
+  es truthy y se cuela como override/flag. Ya pasó 3 veces (guardarTracking,
+  resetFiltros, manejarAgregar).
+- **CHECK constraints en tablas de log**: un `kind` nuevo en el código sin
+  migración que amplíe el CHECK rompe el upsert y, si está en el mismo
+  statement que el dedup, tumba el dedup de TODOS los tipos.
   SELECT amplio + UPDATE/DELETE por rol, nunca ambos lados.
 - **Vars CSS auto-referenciadas**: una custom property que se referencia a si misma
   (--x: var(--x)) es circular = invalida -> el color cae a unset (texto negro
