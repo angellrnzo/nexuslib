@@ -6,6 +6,23 @@ Deploy versions for the Apps Script web app are noted per entry.
 
 ## [Unreleased]
 
+### Added (2026-12-02 — modal por categorías + auditoría 4 agentes)
+
+- **Modal badges por categoría** — puntuación de catálogo visible arriba como badge `★` en todas las categorías (antes solo dentro de la ficha técnica cerrada); badges reescritos: Películas/Series (tipo/estatus/temporadas·episodios o duración/plataformas), Mangas (demografía/estatus/tomos), Libros (estatus/páginas/ISBN), Juegos (+score metacritic).
+- **Ficha técnica enriquecida** — `Idioma` (catalog_lang → nombre propio) en Películas/Libros/Mangas, `Estatus`+`Capítulos totales` en Mangas y Libros, `Puntuación` en Juegos; claves i18n `md.estatus/temporadas/episodios/idioma/pags` ES+EN.
+- **Navegación Perfil** — `pushState`/`popstate`: el botón atrás del navegador saca de Estadísticas a la última categoría visitada; animación push/pop (`stats-enter`/`stats-exit`) con panel fijo que se desliza a la derecha revelando la categoría.
+- **Retos anuales** — card cerrada por defecto (persiste preferencia `nexus_ch_open`).
+
+### Fixed (2026-12-02 — auditoría 4 agentes)
+
+- **Biblioteca vacía en prod** — `_modalCloseMap`/bottom-sheet referenciaban `cerrarCalendario`/`cerrarModalInstall` eager tras el split (calendar.js carga después) → `ReferenceError` en eval mataba todo el top-level de app.js. Wrappers lazy.
+- **stats-exit** — timeout sin guarda podía ocultar la vista si se re-entraba a Perfil <300ms; token de generación + check `view-stats`.
+- **Cierres de modales** — 5 `setTimeout` sin guarda de reapertura (confirm/match/papelera/calendario/install) → guarda `opacity==='0'`.
+- **Enlaces externos del modal** — Coleccionables heredaba href del modal anterior (rama propia Discogs/Scryfall/manual); Mangas generaba MAL con ID de AniList (provider-aware: anilist.co / MAL real para Jikan); Películas/Series fallback TMDB 404 → búsqueda por título; Libros aceptan IDs `267096W` sin prefijo OL; Steam store `?l=` por idioma.
+- **Ficha técnica** — filtra `'-'` además de `'N/A'` (adiós `Build: -`/`Beta: -`); badge Build oculto sin dato; badge Libros con unidad (`320 pág.`); badge `Build:` de Juegos ya no siempre visible.
+- **CSS** — `@keyframes fadeIn` definido (tabbar móvil lo usaba sin definir); `gridCardIn`→`gridCardInNext` (referencia muerta); `translateX(100%)`→`100vw` en stats enter/exit (en desktop el panel asomaba); `scroll-behavior` cubierto por reduced-motion.
+- **i18n** — stats.js/calendar.js etiquetas de categoría vía `catText()`; core.js "Elemento sin título"/"Manual (no encontrado en APIs)" → `t()`; `mods.noname` y demografía de tarjeta manga traducidas; `META_TR` +~40 entradas (géneros de libros, tags Steam, estados, demografías); `'wishlist'` → `st.wish_lc`.
+
 ### Added (2026-12-01 — epics fase 2 + monitoreo)
 
 - **Playtime f2** — promedio de horas por juego completado en Estadísticas; reto anual de horas (pseudo-meta `_horas`); `time_to_beat` de IGDB en metadata + comparativa en ficha (estimación vs horas propias, hint en 2 niveles).
