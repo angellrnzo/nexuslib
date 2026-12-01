@@ -130,11 +130,11 @@
     // desglose por categoria dentro de la tarjeta "Total"
     function nexusStatsBreakdown(distribucion) {
       return '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">' + t('st.breakdown') + '</div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-gamepad', 'ico-sm') + ' Juegos: <strong>' + distribucion.Juegos + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' Cine/Series: <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' Libros: <strong>' + distribucion.Libros + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' Mangas: <strong>' + distribucion.Mangas + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' Coleccionables: <strong>' + distribucion.Coleccionables + '</strong></div>';
+        '<div class="stat-detail-line">' + svgIcon('i-gamepad', 'ico-sm') + ' ' + escaparHTML(catText('Juegos', 'label')) + ': <strong>' + distribucion.Juegos + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' ' + escaparHTML(catText('Peliculas_Series', 'label')) + ': <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' ' + escaparHTML(catText('Libros', 'label')) + ': <strong>' + distribucion.Libros + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' ' + escaparHTML(catText('Mangas', 'label')) + ': <strong>' + distribucion.Mangas + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' ' + escaparHTML(catText('Coleccionables', 'label')) + ': <strong>' + distribucion.Coleccionables + '</strong></div>';
     }
 
     // estrenos: wishlist con fecha futura <=90 dias
@@ -162,7 +162,7 @@
       var listaEstrenos = proximos35.slice(0, 12).map(function(x) {
         return '<div class="stat-detail-line">' + svgIcon(iconoCat[x.cat], 'ico-sm') + ' ' +
           '<strong>' + x.d.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' }) + '</strong> — ' +
-          escaparHTML(x.it.titulo) + ' <span class="txt-muted">(' + CAT_CONFIG[x.cat].label + ')</span></div>';
+          escaparHTML(x.it.titulo) + ' <span class="txt-muted">(' + escaparHTML(catText(x.cat, 'label')) + ')</span></div>';
       }).join('');
       if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line txt-muted">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
       if (sinFecha35 > 0) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);margin-top:4px;">' + svgIcon('i-note', 'ico-sm') + ' ' + tf('st.nofecha', { n: sinFecha35 }) + '</div>';
@@ -181,7 +181,7 @@
           '<div class="br-chips">' +
             '<span class="br-chip"><b>' + st.comp + '</b> ' + t('st.comp_lc') + '</span>' +
             '<span class="br-chip"><b>' + st.proc + '</b> ' + t('st.proc_lc') + '</span>' +
-            '<span class="br-chip"><b>' + st.wish + '</b> wishlist</span>' +
+            '<span class="br-chip"><b>' + st.wish + '</b> ' + t('st.wish_lc') + '</span>' +
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
             '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +

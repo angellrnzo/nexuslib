@@ -804,7 +804,7 @@
 
     /* transiciones push/pop del Perfil: entra desde la derecha, sale hacia la derecha */
     #stats-view.stats-enter { animation: statsInRight var(--t-base) var(--ease-out); }
-    @keyframes statsInRight { from { transform: translateX(100%); opacity: .4; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes statsInRight { from { transform: translateX(100vw); opacity: .4; } to { transform: translateX(0); opacity: 1; } }
     #stats-view.stats-exit {
       position: fixed; z-index: 5;
       left: 0; right: 0; width: min(1400px, calc(100vw - 24px)); margin-inline: auto;
@@ -814,7 +814,7 @@
       padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
       animation: statsOutRight var(--t-base) var(--ease-inout) forwards;
     }
-    @keyframes statsOutRight { to { transform: translateX(100%); opacity: .85; } }
+    @keyframes statsOutRight { to { transform: translateX(100vw); opacity: .85; } }
     @media (prefers-reduced-motion: reduce) {
       #stats-view.stats-enter, #stats-view.stats-exit { animation: none !important; }
     }
@@ -1159,7 +1159,7 @@
 
     /* 2B entrada direccional del grid al cambiar de categoria */
     #grid.grid-in-next .card, #grid.grid-in-prev .card {
-      animation: gridCardIn var(--t-slow) var(--ease-out) both;
+      animation: gridCardInNext var(--t-slow) var(--ease-out) both;
     }
     #grid.grid-in-next .card { animation-name: gridCardInNext; }
     #grid.grid-in-prev .card { animation-name: gridCardInPrev; }
@@ -1170,6 +1170,7 @@
     #grid.grid-in-next .card:nth-child(6n+0), #grid.grid-in-prev .card:nth-child(6n+0) { animation-delay: 150ms; }
     @keyframes gridCardInNext { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
     @keyframes gridCardInPrev { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
     /* 2C burst de corazon en double-tap */
     .heart-burst {
@@ -2031,6 +2032,7 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
+      html { scroll-behavior: auto !important; }
     }
 
     @media (max-width: 768px) {
