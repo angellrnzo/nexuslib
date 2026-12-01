@@ -895,9 +895,7 @@
       if (!ov) return;
       var body = document.getElementById('vinculos-body');
       body.innerHTML = '<p style="color:var(--muted);font-size:13px;">' + t('vinc.loading') + '</p>';
-      ov.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => ov.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-vinculos');
       nexusMisVinculos().then(function(d) { renderVinculos(d); }).catch(function(e) {
         body.innerHTML = '<p style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
       });

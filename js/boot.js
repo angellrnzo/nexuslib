@@ -60,9 +60,7 @@
     };
 
     window.abrirModalImport = function() {
-      document.getElementById('modal-import').style.display = 'flex';
-      document.getElementById('modal-import').style.opacity = '1';
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-import');
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
       // Reset a primera categoría
@@ -160,9 +158,7 @@
 
     window.abrirModalCollectibleManual = function(item) {
       var m = document.getElementById('modal-collectible-manual');
-      m.style.display = 'flex';
-      m.style.opacity = '1';
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-collectible-manual');
       _cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
 
       // Reset form

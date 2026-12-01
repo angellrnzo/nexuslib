@@ -914,32 +914,57 @@
       // — nexusInitApp podia abortar antes de registrarlos y el back no cerraba modales
     };
 
+    // ---- pila de overlays (modales) ----
+    // nexusOverlayOpen(id) = display flex + fade-in + pushState + apilar.
+    // El popstate cierra la cima de la pila (LIFO = orden real de apertura,
+    // mejor que la cadena de prioridades hardcodeada que habia antes).
+    // Para anadir un modal nuevo: registrar su cerrador aqui y abrir con
+    // nexusOverlayOpen('su-id') — no hace falta tocar el popstate.
+    var _ovStack = [];
+    var _ovClose = {
+      'nexus-lightbox': function() { nexusCloseLightbox(); },
+      'modal-confirm': function() { cerrarConfirmModal(); },
+      'modal': function() { cerrarModal(); },
+      'modal-papelera': function() { cerrarPapelera(); },
+      'modal-match': function() { cerrarMatchModal(); },
+      'modal-calendario': function() { cerrarCalendario(); },
+      'modal-vinculos': function() { cerrarVinculosModal(); },
+      'modal-import': function() { cerrarModalImport(); },
+      'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
+      'modal-install': function() { cerrarModalInstall(); }
+    };
+    function nexusOverlayOpen(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var i = _ovStack.indexOf(id);
+      if (i !== -1) _ovStack.splice(i, 1); // re-apertura: una sola entrada
+      _ovStack.push(id);
+      el.style.display = 'flex';
+      requestAnimationFrame(function() { requestAnimationFrame(function() { el.style.opacity = '1'; }); });
+      history.pushState(null, '', window.location.href);
+    }
+    // popstate: cierra el overlay abierto mas recientemente; false si no habia
+    function nexusOverlayCloseTop() {
+      while (_ovStack.length) {
+        var id = _ovStack.pop();
+        var el = document.getElementById(id);
+        if (el && el.style.display === 'flex' && _ovClose[id]) {
+          _ovClose[id]();
+          return true;
+        }
+      }
+      return false;
+    }
+
     // ---- listeners globales de navegacion/UI (top-level: no dependen del init) ----
     window.addEventListener('popstate', function(event) {
       var dropdown = document.getElementById('search-dropdown');
-        var panelFiltros = document.getElementById('panel-filtros');
-        var modalDetalle = document.getElementById('modal');
-        var modalPapelera = document.getElementById('modal-papelera');
-        var modalMatch = document.getElementById('modal-match');
-        var modalCalendario = document.getElementById('modal-calendario');
-        var modalVinculos = document.getElementById('modal-vinculos');
-        var modalImport = document.getElementById('modal-import');
-        var modalManual = document.getElementById('modal-collectible-manual');
-        var modalInstall = document.getElementById('modal-install');
-        var modalConfirm = document.getElementById('modal-confirm');
-        var lbEl = document.getElementById('nexus-lightbox');
+      var panelFiltros = document.getElementById('panel-filtros');
 
-        if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
-        else if (modalConfirm && modalConfirm.style.display === 'flex') { cerrarConfirmModal(); history.pushState(null, '', window.location.href); }
-        else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
-        else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
-        else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
-        else if (modalCalendario && modalCalendario.style.display === 'flex') { cerrarCalendario(); history.pushState(null, '', window.location.href); }
-        else if (modalVinculos && modalVinculos.style.display === 'flex') { cerrarVinculosModal(); history.pushState(null, '', window.location.href); }
-        else if (modalImport && modalImport.style.display === 'flex') { cerrarModalImport(); history.pushState(null, '', window.location.href); }
-        else if (modalManual && modalManual.style.display === 'flex') { cerrarModalCollectibleManual(); history.pushState(null, '', window.location.href); }
-        else if (modalInstall && modalInstall.style.display === 'flex') { cerrarModalInstall(); history.pushState(null, '', window.location.href); }
-        else if (_touchInboxOpen) {
+      if (nexusOverlayCloseTop()) {
+        history.pushState(null, '', window.location.href);
+      }
+      else if (_touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
         }
@@ -2493,9 +2518,7 @@
       resetearDesplegablesModal();
 
       var modal = document.getElementById('modal');
-      modal.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => modal.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal');
     }
 
     // ---- MODS TRACKER (per-user, tabla mods + RLS mods_self) ----
@@ -3065,9 +3088,7 @@
         var yes = document.getElementById('confirm-yes');
         yes.textContent = opts.confirmText || t('confirm.yes');
         yes.className = 'pf-btn bk-btn ' + (opts.danger ? 'pf-btn-danger' : 'pf-btn-save');
-        m.style.display = 'flex';
-        requestAnimationFrame(function() { requestAnimationFrame(function() { m.style.opacity = '1'; }); });
-        history.pushState(null, '', window.location.href);
+        nexusOverlayOpen('modal-confirm');
       });
     }
     function confirmAccept() {
@@ -3582,10 +3603,8 @@
     function abrirMatchModal() {
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
       var modal = document.getElementById('modal-match');
-      modal.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => modal.style.opacity = '1'));
+      nexusOverlayOpen('modal-match');
       renderMatchGrid(currentMatchCategory);
-      history.pushState(null, '', window.location.href);
     }
 
     function cerrarMatchModal() {
@@ -3650,9 +3669,7 @@
       var m = document.getElementById('modal-papelera');
       var l = document.getElementById('lista-papelera');
       l.innerHTML = '<div class="spinner" style="margin:20px auto;"></div>';
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-papelera');
 
       nexusApi.getItemsEliminados().then(function(items) {
           if (!items || items.length === 0) {
@@ -3723,9 +3740,7 @@
       var m = document.getElementById('modal-calendario');
       var body = document.getElementById('calendario-body');
       body.innerHTML = '<div class="spinner" style="margin:24px auto;"></div>';
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-calendario');
 
       // asegurar que todas las categorías estén cargadas (cache o red)
       var missing = CAL_CATS.filter(function(c) { return !itemsByCategory[c]; });
@@ -3803,9 +3818,7 @@
         }
       }
 
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-install');
     }
 
     function cerrarModalInstall() {
@@ -4626,11 +4639,11 @@
           if (e.key === 'ArrowRight') nexusLightboxNav(1);
         });
       }
-      lb.style.display = 'flex';
+      nexusOverlayOpen('nexus-lightbox');
+      // el lightbox se crea dinamico: el MutationObserver de modal-open no
+      // lo cubre — la clase se pone a mano (nexusCloseLightbox la quita)
       document.documentElement.classList.add('modal-open');
       document.body.classList.add('modal-open');
-      try { history.pushState({ nxlb: 1 }, '', window.location.href); } catch (e) {}
-      requestAnimationFrame(function() { requestAnimationFrame(function() { lb.style.opacity = '1'; }); });
       nexusLightboxRender();
     }
     function nexusLightboxRender() {
