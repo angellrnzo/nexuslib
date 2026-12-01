@@ -29,7 +29,7 @@ Como reconstruir la base de datos completa desde cero o desde un respaldo.
    python database/apply_schema.py --project-ref <ref>
    ```
 
-   Aplica en orden `00` a `15` + `17` + `20` + `21` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`; `09` = cron TTL — tolerante, se auto-omite sin secretos vault; `11`-`15` = bulk import, coleccionables, touches 5D, ficha tecnica, releases+backup; `17` = bulk_import con campos coleccionable; `20` = push_subscriptions; `21` = playtime_hours + `get_items_merged` con `horas`; `22` = fixes auditoria: vinculos bidireccionales, is_private en bulk import, `sec_vis` estricto).
+   Aplica en orden `00` a `15` + `17` + `20` + `21` por pooler (`06` = optimizacion de `get_items_merged`, reemplaza la funcion de `05`; `08` = `handle_new_user` guarda `profiles.locale`; `09` = cron TTL — tolerante, se auto-omite sin secretos vault; `11`-`15` = bulk import, coleccionables, touches 5D, ficha tecnica, releases+backup; `17` = bulk_import con campos coleccionable; `20` = push_subscriptions; `21` = playtime_hours + `get_items_merged` con `horas`; `22` = fixes auditoria: vinculos bidireccionales, is_private en bulk import, `sec_vis` estricto); `23` = `completed_at` + trigger para retos anuales).
    `16_discord_announce_cron.sql` y `19_notify_users_cron.sql` NO van en apply_schema ni en FILES — son **solo prod** (standby duplicaria anuncios al mismo canal de Discord y notificaciones a los mismos webhooks); ver headers de cada archivo.
    Manual (SQL Editor): mismo orden — `database/legacy/` (phase5b/5f/5g)
    queda subsumido por `05_phase5h_username.sql`, NO correrlo.
