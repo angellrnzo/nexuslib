@@ -1450,6 +1450,9 @@
     function onNotaChange(el, persona) { guardarNotaJugador(persona, el.value); }
 
     function resetFiltros(noRender) {
+      // data-act siempre añade el MouseEvent como último arg: sin este guard
+      // noRender recibía el evento (truthy) y se saltaba filtrarItems()
+      if (typeof noRender !== 'boolean') noRender = false;
       (NEXUS.state._personas || []).forEach(function(p) {
         var e = document.getElementById('filter-est-' + p.key);
         var n = document.getElementById('filter-nota-' + p.key);

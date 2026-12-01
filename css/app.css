@@ -81,10 +81,12 @@
     }
 
     html.modal-open, body.modal-open { overflow: hidden !important; overscroll-behavior: none; }
-    /* con modal abierto, header/menus quedan bajo la capa del modal */
+    /* con modal abierto, header/menus quedan ocultos bajo la capa del modal
+       (el overlay es translúcido: sin visibility se ven "fantasma" y el texto
+       del header pierde contraste contra el backdrop) */
     html.modal-open .top-header,
     html.modal-open .filter-panel,
-    html.modal-open .menu-panel { z-index: var(--layer-sticky); }
+    html.modal-open .menu-panel { visibility: hidden; }
     body.view-stats {
       padding-top: calc(62px + env(safe-area-inset-top, 0px));
     }
