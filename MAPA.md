@@ -14,7 +14,7 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 | `js/app.js` | ~3.970 | App principal: categorías, grid, filtros, modales, social 5D |
 | `js/boot.js` | ~374 | Beacon de errores → `client-errors`, registro del service worker |
 | `js/umami.js` | ~1 | Analítica Umami |
-| `service-worker.js` | ~92 | Cache `nexuslib-cache-vNNN` (actual v149) — network-first same-origin, CDN nunca cacheado |
+| `service-worker.js` | ~92 | Cache `nexuslib-cache-vNNN` (actual v161) — network-first same-origin, CDN nunca cacheado |
 
 Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/boot.js` con `defer` (orden garantizado). Preload de core/i18n/app/boot en `<head>`.
 

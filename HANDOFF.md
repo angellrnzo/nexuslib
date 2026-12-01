@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último trabajo: **deuda técnica CERRADA** — split app.js (i18n/stats/calendar/backup), inline styles→clases, timeout fetch, cuota LS, alerta Discord client_errors (canal #errores-clientes). Antes: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
+Estado actual para la próxima sesión. Último trabajo: **auditoría 4 agentes CERRADA** — modal badges/ficha por categoría, animación push/pop del Perfil con back del navegador, fixes de enlaces externos (Mangas/Películas/Libros/Coleccionables provider-aware), bugs de timeouts sin guarda, i18n endurecido (META_TR +40, catText en stats/calendar), SW v161. Antes: deuda técnica cerrada (split app.js, inline styles→clases, alerta Discord client_errors). Antes: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
 **Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
 **DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~844 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v141` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Frontend:** `index.html` (~844 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12), módulos extraídos: `i18n.js`/`stats.js`/`calendar.js`/`backup.js`. SW `nexuslib-cache-v161` network-first same-origin. Mapa actualizado en `MAPA.md`.
 
 ## Deploys recientes
 

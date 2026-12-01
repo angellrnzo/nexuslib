@@ -5,6 +5,16 @@
 
 ---
 
+## 2026-12-02 — Modal por categorías + navegación Perfil + auditoría 4 agentes
+
+- **Modal reestructurado:** badges superiores por categoría (★ puntuación visible sin abrir ficha — era la queja "la nota no aparece" porque solo vivía en el acordeón cerrado); ficha técnica enriquecida (Idioma/Estatus/Capítulos por categoría, Puntuación en Juegos). Filas Películas/Series: Tipo, Estatus, Temporadas+Episodios (series) o Duración (películas), Plataformas, Idioma, Puntuación.
+- **Navegación Perfil:** `pushState({nexusStats:1})` al entrar a Estadísticas → `popstate` vuelve a `_prevMediaCat` (fallback Juegos); animación push/pop `stats-enter`/`stats-exit` (panel fijo translateX, `100vw` para salir del todo en desktop). Retos anuales cerrados por defecto.
+- **Bug crítico prod:** refs eager a `cerrarCalendario`/`cerrarModalInstall` en `_modalCloseMap`/bottom-sheet (cargan después en el split) → `ReferenceError` en eval mataba todo app.js top-level → biblioteca vacía. Fix: wrappers lazy. Lección en AUDIT.md.
+- **Auditoría con 4 agentes** (animaciones, modal, i18n, bugs post-split): fixes — token en timeout stats-exit (re-entrada <300ms → pantalla en blanco), guardas `opacity==='0'` en 5 cierres de modales, `@keyframes fadeIn` definido, `gridCardIn`→`gridCardInNext`, enlaces externos provider-aware (Coleccionables rama propia, Mangas anilist/jikan correcto, TMDB fallback a búsqueda, Libros IDs sin prefijo OL, Steam `?l=` por idioma), ficha filtra `'-'`, badge Build oculto sin dato, `catText()` en stats/calendar, `META_TR` +~40 entradas, `st.wish_lc`, `res.manualnf`, `md.pags/idioma/estatus/temporadas/episodios`. Bugs funcionales post-split: **limpios** (verificación exhaustiva de ~200 getElementById, 78 data-act, orden de carga).
+- **SW v161.** Todo en `main`.
+
+---
+
 ## 2026-12-01 — Epics f2 + repaso 3 agentes + deuda técnica CERRADA + docs al día
 
 - **Epics fase 2 COMPLETOS y en prod:** playtime (promedio h/completado, reto anual `_horas`, `time_to_beat` IGDB + comparativa en ficha) y precios (historial ITAD `/games/history/v2` → `metadata.price_history`, sparkline background 5% en bloque financiero, alerta `pricedrop` en notify-users con dedup + toggle UI). Migraciones **25** (`catalog_extras`) y **26** (`pricedrop_kind`) en standby+prod. Credenciales IGDB renovadas (secret `i856e54b...` → Twitch client credentials, POST a `id.twitch.tv`); scoring de match por título (exacto > diff palabras > orden) arregló "Deluxe Edition" sin ttb.
