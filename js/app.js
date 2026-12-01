@@ -1614,9 +1614,7 @@
         `<div class="stat-pill">${svgIcon('i-heart-fill', 'ico-sm ico-wish')} ${t('st.deseados')}: <strong>${des}</strong></div>`;
     }
 
-    function escaparHTML(s) {
-      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    function escaparHTML(s) { return vinculosEsc(s); }
 
     // JSON.stringify no escapa apóstrofes: dentro de data-args='...' un '
     // cerraria el atributo y romperia/injectaria HTML. &#39; decodifica a '

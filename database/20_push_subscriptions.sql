@@ -24,18 +24,22 @@ create index if not exists push_subscriptions_profile_idx
 
 alter table public.push_subscriptions enable row level security;
 
+drop policy if exists "push_subs_own_select" on public.push_subscriptions;
 create policy "push_subs_own_select" on public.push_subscriptions
   for select to authenticated
   using (profile_id = auth.uid());
 
+drop policy if exists "push_subs_own_insert" on public.push_subscriptions;
 create policy "push_subs_own_insert" on public.push_subscriptions
   for insert to authenticated
   with check (profile_id = auth.uid());
 
+drop policy if exists "push_subs_own_delete" on public.push_subscriptions;
 create policy "push_subs_own_delete" on public.push_subscriptions
   for delete to authenticated
   using (profile_id = auth.uid());
 
+drop policy if exists "push_subs_own_update" on public.push_subscriptions;
 create policy "push_subs_own_update" on public.push_subscriptions
   for update to authenticated
   using (profile_id = auth.uid())

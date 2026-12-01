@@ -44,6 +44,8 @@ FILES = [
     "15_releases_backup.sql",
     "17_bulk_import_fields.sql",
     "18_notification_log.sql",
+    "20_push_subscriptions.sql",
+    "21_playtime.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,
