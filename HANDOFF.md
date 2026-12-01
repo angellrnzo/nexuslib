@@ -325,6 +325,10 @@ Además en beta→main entró: modal-confirm estilizado, retos rediseñados
 (details colapsable + editor ordenado + embeds Discord en notify-users),
 interruptor maestro `nt.enabled`, fixes nt-row/ch-* de la review.
 
+## Roadmap
+
+- **Apps nativas** (PWA → Android/iOS, p. ej. Capacitor/TWA): sin apuro, evaluar cuando el usuario lo pida. Detalle en `AGENTS.md`.
+
 ## Tareas pendientes
 
 - **Discord (2026-12-01):** COMPLETO. Guild `1576770191440744549`, bot "NexusLib" — token en `_local/discord_bot_token.txt` + secrets prod/standby. Canales nuevos creados por API: 🔊・VOZ, 🎬・Sala de Cine (voz), 💡・recomendaciones, 🏷️・ofertas-y-chollos, 🎯・meta-del-ano, 💬・sugerencias-foro, 🏆・roles; `#tcg-drops` (`1577243843156377600`) en 🃏・COLECCIONABLES recibe anuncios TCG (lun 13:00 UTC, `discord-announce` solo-prod). Rol **@Moderador** creado (`1577252364329680927`). Webhook personal por usuario en perfil (opt-in). Invite `https://discord.gg/UKPUUABgZP`.
@@ -332,7 +336,7 @@ interruptor maestro `nt.enabled`, fixes nt-row/ch-* de la review.
 - **APIs externas (2026-12-01):** `GOOGLE_BOOKS_API_KEY` + `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` configuradas en prod+standby (IGDB = app Twitch "NexusLib-IGDB", OAuth client credentials verificado contra api.igdb.com; es fallback de Juegos tras Steam+RAWG). `OMDB_API_KEY`/`DISCOGS_TOKEN` pospuestos (TMDB cubre pelis, consumer key/secret cubren Discogs). Resto ya tenian key: RAWG, TMDB, Jikan/MAL, OpenLibrary, TVmaze, SteamGridDB, ComicVine, VendorTools, BGG, BGDB, Rebrickable
 - **Comic Vine:** usuario busca alternativa para figuras (actual devuelve cómics, no figuras) — Vendor Tools comic-books ya cubre cómics
 - **BGG:** `BGG_TOKEN` configurado — provider activo. `bgdb` (The Board Game DB) es complemento sin key con portadas/rating/rank
-- **Monitoreo:** errores de init reportan a `client_errors` (try/catch en nexusBoot desde `5d572df`) — revisar esa tabla periódicamente
+- **Monitoreo:** errores de init reportan a `client_errors` — **automático**: `notify-users` postea a Discord `#errores-clientes` si hay ≥10 en 24h (secret `DISCORD_ERRORS_CHANNEL_ID`)
 - **Items de test:** usuario `devin-test` eliminado de prod y standby (2026-12). `devin-test2` sigue en standby para pruebas de vínculos — borrar si molesta
 
 ---
