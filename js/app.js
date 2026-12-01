@@ -230,7 +230,8 @@
       'Verificado': 'Verified', 'Jugable': 'Playable', 'No compatible': 'Unsupported',
       'Desconocido': 'Unknown', 'Fuera de tienda': 'Delisted', 'Ninguno': 'None',
       'Próximamente': 'Coming soon', 'Cancelado': 'Cancelled', 'Cancelada': 'Cancelled',
-      'En pausa': 'On hiatus', 'Estrenada': 'Released',
+      'En pausa': 'On hiatus', 'Estrenada': 'Released', 'Finalizada': 'Completed',
+      'Post Production': 'Post-production', 'En emisión': 'Airing',
       'Sin sinopsis disponible.': 'No synopsis available.', 'Sin título': 'Untitled',
       'Autor por definir': 'Author TBD', 'Ficha obtenida mediante respaldo.': 'Entry fetched via fallback source.',
       'Juego retirado de la tienda de Steam o restringido por clasificación; metadata recuperada desde archivo PICS.': 'Delisted or region-restricted Steam game; metadata recovered from PICS archive.'
@@ -697,20 +698,24 @@
         document.body.classList.add('view-stats');
         history.pushState({ nexusStats: 1 }, '', window.location.href);
         statsView.classList.remove('stats-exit');
+        statsView.classList.remove('stats-enter');
+        void statsView.offsetWidth;
         statsView.classList.add('stats-enter');
-        setTimeout(function() { statsView.classList.remove('stats-enter'); }, 320);
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
         return;
       } else {
         var wasStats = document.body.classList.contains('view-stats');
+        var animateExit = wasStats && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // medir ANTES de tocar el layout: quitar view-stats cambia el padding-top
+        // del body y el rect del stats-view se movería hacia abajo
+        var svRect = animateExit ? statsView.getBoundingClientRect() : null;
         document.body.classList.remove('view-stats');
         controlsBox.style.display = 'flex';
         grid.style.display = 'grid';
-        if (wasStats && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (animateExit) {
           // salida tipo "pop": el Perfil se desliza a la derecha revelando la categoria
-          var svRect = statsView.getBoundingClientRect();
           statsView.style.setProperty('--stats-exit-top', svRect.top + 'px');
           statsView.style.display = 'flex';
           statsView.scrollTop = Math.max(0, -svRect.top);
@@ -2135,7 +2140,23 @@
           [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
         );
       }
-      else if (NEXUS.state.currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))], [t('md.puntuacion'), puntLimpia || 'N/A']); }
+      else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
+        var esSerie = String(it.tipo || '') === 'Serie';
+        rows.push([t('md.tipo'), metaTr(it.tipo)]);
+        if (it.estadoEmision) rows.push([t('md.estatus'), metaTr(it.estadoEmision)]);
+        if (esSerie) {
+          // seasons_episodes viene via i18n como "8 temp. • 73 eps."
+          var se = String(nexusIT(it, 'extension') || '');
+          var mTemp = se.match(/(\d+)\s*(?:seasons?|temp)/i);
+          var mEps = se.match(/(\d+)\s*eps?/i);
+          if (mTemp) rows.push([t('md.temporadas'), mTemp[1]]);
+          if (mEps) rows.push([t('md.episodios'), mEps[1]]);
+        } else if (it.extension) {
+          var mins = parseInt(it.extension, 10);
+          rows.push([t('md.duracion'), isFinite(mins) ? mins + ' min' : metaTr(nexusIT(it, 'extension'))]);
+        }
+        rows.push([t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))], [t('md.puntuacion'), puntLimpia || 'N/A']);
+      }
       else if (NEXUS.state.currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
         rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);
