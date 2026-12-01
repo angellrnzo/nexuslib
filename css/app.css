@@ -1463,6 +1463,12 @@
     }
     .progress-input:focus, .status-select:focus { border-color: var(--accent); }
 
+    /* spinners nativos de input[type=number] fuera: desentonan con el tema
+       (diseno Gemini — solo se ocultan, los campos conservan su estilo) */
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
     /* horas jugadas (Juegos): fila etiqueta + input, mismo lenguaje que chapter-tracker-box */
     .horas-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
