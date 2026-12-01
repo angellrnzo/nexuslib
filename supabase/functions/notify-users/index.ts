@@ -16,8 +16,9 @@ import { sendWebPush } from '../_shared/webpush.ts';
 //              (is_private=false y shared_with vacio o le incluye).
 //
 // Dedup en public.notification_log: un aviso no se repite.
-// Sin webhook configurado el usuario se salta. Un solo mensaje
-// consolidado por usuario por ejecucion (max ~1900 chars).
+// Entrega por webhook de Discord (embeds) y/o Web Push segun lo que el
+// usuario tenga configurado. Un solo mensaje consolidado por usuario
+// por ejecucion (una embed por seccion, max 3).
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -195,11 +196,12 @@ Deno.serve(async (req: Request) => {
         titles.get(r.media_item_id as string) || '?';
 
       // dedup keys ya enviadas
-      const { data: logRows } = await admin
+      const { data: logRows, error: logErr } = await admin
         .from('notification_log')
         .select('kind, dedup_key')
         .eq('profile_id', uid)
         .limit(10000);
+      if (logErr) errors.push(`${prof.username || uid}: dedup ${logErr.message.slice(0, 60)}`);
       const sentKeys = new Set((logRows || []).map(r => `${r.kind}|${r.dedup_key}`));
       const pendingLogs: Array<{ profile_id: string; kind: string; dedup_key: string }> = [];
 
@@ -262,19 +264,21 @@ Deno.serve(async (req: Request) => {
       // ---- partner: actividad reciente en items compartidos ----
       if (ntf.partner !== false) {
         // libraries del usuario
-        const { data: memberships } = await admin
+        const { data: memberships, error: mErr } = await admin
           .from('library_members')
           .select('library_id')
           .eq('profile_id', uid);
+        if (mErr) errors.push(`${prof.username || uid}: partner libs ${mErr.message.slice(0, 60)}`);
         const libIds = (memberships || []).map(m => m.library_id as string);
 
         if (libIds.length) {
           // links accepted donde el usuario participa (en cualquier direccion)
-          const { data: links } = await admin
+          const { data: links, error: lErr2 } = await admin
             .from('library_links')
             .select('owner_library_id, linked_library_id')
             .eq('status', 'accepted')
             .or(`owner_library_id.in.(${libIds.join(',')}),linked_library_id.in.(${libIds.join(',')})`);
+          if (lErr2) errors.push(`${prof.username || uid}: partner links ${lErr2.message.slice(0, 60)}`);
 
           const partnerLibIds = new Set<string>();
           for (const l of links || []) {
@@ -285,11 +289,12 @@ Deno.serve(async (req: Request) => {
           }
 
           if (partnerLibIds.size) {
-            const { data: partners } = await admin
+            const { data: partners, error: pErr2 } = await admin
               .from('library_members')
               .select('profile_id, profiles(display_name, username)')
               .in('library_id', [...partnerLibIds])
               .neq('profile_id', uid);
+            if (pErr2) errors.push(`${prof.username || uid}: partner members ${pErr2.message.slice(0, 60)}`);
 
             const partnerIds = [...new Set((partners || []).map(p => p.profile_id as string))];
             if (partnerIds.length) {
