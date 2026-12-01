@@ -1829,6 +1829,8 @@
     }
 
     function manejarAgregar(silencioso) {
+      // data-act pasa el MouseEvent como último arg — normalizar a boolean
+      if (typeof silencioso !== 'boolean') silencioso = false;
       var val = document.getElementById('inputAgregar').value.trim();
       if (!val) { if (!silencioso) showToast(t('toast.addreq'), 'warning'); return; }
 
@@ -3068,6 +3070,9 @@
       var k = persona.toLowerCase();
       var est = document.getElementById('select-estado-' + k).value || 'No jugado';
       var prog = document.getElementById('prog-' + k).value;
+      // el dispatcher data-change pasa el MouseEvent como último arg —
+      // solo un number real es un override de estrellas
+      if (typeof estrellasOverride !== 'number') estrellasOverride = undefined;
       var pts = estrellasOverride !== undefined ? estrellasOverride : (it['estrellas' + persona] || 0);
 
       it['estado' + persona] = est;
@@ -3800,7 +3805,16 @@
     function abrirItemCalendario(cat, id) {
       cerrarCalendario();
       if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
-      setTimeout(function() { abrirModal(id); }, 400);
+      // polling hasta que la categoría esté en cache (paridad con nexusTouchOpen)
+      var intentos = 0;
+      var timer = setInterval(function() {
+        intentos++;
+        var lista = NEXUS.state.itemsByCategory[cat];
+        if ((lista && lista.length) || intentos > 20) {
+          clearInterval(timer);
+          abrirModal(id);
+        }
+      }, 150);
     }
 
     function abrirCalendarioLanzamientos() {
