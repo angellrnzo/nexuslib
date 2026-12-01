@@ -1477,7 +1477,7 @@
     .ns-wrap { display: flex; align-items: center; gap: 2px; }
     .ns-wrap > input[type="number"] { flex: 1; min-width: 0; }
     .ns-btn {
-      flex: none; width: 24px; height: 24px; padding: 0;
+      flex: none; width: 24px; height: 24px; padding: 0; position: relative;
       display: inline-flex; align-items: center; justify-content: center;
       border-radius: 6px; border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent);
       background: color-mix(in srgb, var(--bright) 5%, transparent);
@@ -1488,12 +1488,19 @@
     .ns-btn:hover { color: var(--bright); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
     .ns-btn:active { transform: scale(0.9); }
     .ns-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    /* area tactil ~32px sin crecer el boton visual (pseudo-elemento clickeable);
+       -4px para no solapar el area del boton vecino (gap 2px) */
+    .ns-btn::before {
+      content: ''; position: absolute; inset: -4px; border-radius: 10px;
+    }
 
     /* horas jugadas (Juegos): fila etiqueta + input, mismo lenguaje que chapter-tracker-box */
     .horas-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .horas-input { margin-bottom: 0; flex: 1; min-width: 0; }
     .ttb-hint { font-size: 11px; color: var(--muted); margin: -2px 0 6px; }
+    .ttb-hint .ttb-est, .ttb-hint .ttb-mine { display: block; }
+    .ttb-hint .ttb-mine { color: var(--accent); font-weight: 600; margin-top: 1px; }
 
     /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
