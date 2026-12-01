@@ -8,13 +8,15 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 | `css/app.css` | ~2.238 | Todo el CSS (tokens `:root`, componentes, media queries) |
 | `js/core.js` | ~1.929 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
 | `js/i18n.js` | ~463 | Diccionario i18n ES/EN (`STR`) — extraído de app.js |
-| `js/stats.js` | ~216 | Estadísticas: renderizarEstadisticas + tarjetas (breakdown, estrenos, balance, horas) |
-| `js/app.js` | ~4.408 | App principal: categorías, grid, filtros, modales, calendario, backup, import, social 5D |
+| `js/stats.js` | ~216 | Estadísticas: renderizarEstadisticas + tarjetas |
+| `js/calendar.js` | ~287 | Calendario de lanzamientos (items propios + sets TCG) |
+| `js/backup.js` | ~152 | Backup/export-import JSON de la biblioteca |
+| `js/app.js` | ~3.970 | App principal: categorías, grid, filtros, modales, social 5D |
 | `js/boot.js` | ~374 | Beacon de errores → `client-errors`, resultado de import, registro del service worker |
 | `js/umami.js` | ~1 |
 | `service-worker.js` | ~55 | Cache `nexuslib-cache-vNNN` — network-first same-origin, CDN nunca cacheado |
 
-Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
+Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
 
 `search.py` en la raíz busca patrones en los archivos: `python search.py <patron>`.
 
