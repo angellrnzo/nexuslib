@@ -1462,6 +1462,11 @@
     }
     .progress-input:focus, .status-select:focus { border-color: var(--accent); }
 
+    /* horas jugadas (Juegos): fila etiqueta + input, mismo lenguaje que chapter-tracker-box */
+    .horas-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .horas-input { margin-bottom: 0; flex: 1; min-width: 0; }
+
     /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
        solo mientras hay un menú abierto (cs-open lo toggla initCustomSelect) */
