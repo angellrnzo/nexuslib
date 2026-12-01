@@ -911,10 +911,10 @@
       var ov = document.getElementById('modal-vinculos');
       if (!ov) return;
       var body = document.getElementById('vinculos-body');
-      body.innerHTML = '<p style="color:var(--muted);font-size:13px;">' + t('vinc.loading') + '</p>';
+      body.innerHTML = '<p class="vinc-note" style="font-size:13px;">' + t('vinc.loading') + '</p>';
       nexusOverlayOpen('modal-vinculos');
       nexusMisVinculos().then(function(d) { renderVinculos(d); }).catch(function(e) {
-        body.innerHTML = '<p style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
+        body.innerHTML = '<p class="vinc-note" style="color:var(--danger-text);font-size:13px;">' + t('err.prefix') + vinculosEsc(e.message) + '</p>';
       });
     }
 
@@ -930,28 +930,27 @@
       var h = '';
 
       // --- mi código ---
-      h += '<div style="background:color-mix(in srgb, var(--bright) 4%, transparent);border:1px solid var(--border,color-mix(in srgb, var(--bright) 10%, transparent));border-radius:10px;padding:12px 14px;margin-bottom:14px;">';
+      h += '<div class="vinc-code-row">';
       h += '<div class="sec-lbl">' + t('vinc.mycode') + '</div>';
       if (d.invite_code) {
-        h += '<div style="display:flex;align-items:center;gap:10px;">' +
-             '<code style="font-size:18px;font-weight:700;color:var(--links);letter-spacing:2px;">' + vinculosEsc(d.invite_code) + '</code>' +
+        h += '<div class="vinc-code-line">' +
+             '<code class="vinc-code-val">' + vinculosEsc(d.invite_code) + '</code>' +
              '<button class="btn btn-circle" data-act="vinculosCopiar" title="' + t('pf.copy') + '"><svg class="ico"><use href="#i-copy"/></svg></button></div>';
-        h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">' + t('vinc.mycodedesc') + '</div>';
+        h += '<div class="vinc-note" style="font-size:11px;margin-top:6px;">' + t('vinc.mycodedesc') + '</div>';
       } else {
-        h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nodisp') + '</div>';
+        h += '<div class="vinc-note">' + t('vinc.nodisp') + '</div>';
       }
       h += '</div>';
 
       // --- solicitar vínculo ---
       h += '<div class="mb-14">';
       h += '<div class="sec-lbl">' + t('vinc.addlink') + '</div>';
-      h += '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-           '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field" style="flex:1;min-width:110px;font-size:14px;text-transform:uppercase;">' +
-           '<span id="vinc-tipo-slot" style="flex:1;min-width:110px;"></span>' +
+      h += '<div class="vinc-form-row">' +
+           '<input id="vinc-codigo" type="text" placeholder="' + t('vinc.codeph') + '" class="vinc-field vinc-field-code">' +
+           '<span id="vinc-tipo-slot" class="vinc-slot"></span>' +
            '<button class="btn btn-text" data-act="vinculosSolicitar">' + t('btn.send') + '</button></div>' +
-           '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field" ' +
-           'style="display:none;width:100%;margin-top:8px;">';
-      h += '<div id="vinc-msg" style="font-size:12px;margin-top:6px;min-height:14px;"></div></div>';
+           '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field vinc-field-label">';
+      h += '<div id="vinc-msg" class="vinc-msg"></div></div>';
 
       var links = d.links || [];
       var pendientesIn = links.filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
@@ -983,8 +982,8 @@
         h += '<div class="mb-14"><div class="sec-lbl-warn">' + t('vinc.requests') + '</div>';
         pendientesIn.forEach(function(x) {
           var nombre = vinculosNombre(x.other);
-          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--gold) 6%, transparent);border:1px solid color-mix(in srgb, var(--gold) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
-               '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) +
+          h += '<div class="vinc-row vinc-row-req">' +
+               '<span class="vinc-row-name">' + vinculosEsc(nombre) +
                ' <span class="txt-muted-11">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></span>' +
                '<button class="btn btn-text btn-text-sm" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
                '<button class="btn btn-circle txt-danger" data-act="vinculosResponder" data-args="[&quot;' + x.link_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
@@ -997,7 +996,7 @@
         h += '<div class="mb-14"><div class="sec-lbl">' + t('vinc.sentwait') + '</div>';
         pendientesOut.forEach(function(x) {
           var nombre = vinculosNombre(x.other);
-          h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
+          h += '<div class="vinc-row-sub">' +
                vinculosEsc(nombre) + ' <span class="txt-muted-11">(' + vinculosEsc(vinculosTypeLabel(x)) + ')</span></div>';
         });
         h += '</div>';
@@ -1006,18 +1005,18 @@
       // --- aceptados ---
       h += '<div><div class="sec-lbl-links">' + t('vinc.linked') + '</div>';
       if (!aceptados.length) {
-        h += '<div style="font-size:12px;color:var(--muted);">' + t('vinc.nolink') + '</div>';
+        h += '<div class="vinc-note">' + t('vinc.nolink') + '</div>';
       }
       aceptados.forEach(function(x) {
         var nombre = vinculosNombre(x.other);
         var pid = x.other ? x.other.profile_id : '';
-        h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--links) 5%, transparent);border:1px solid color-mix(in srgb, var(--links) 20%, transparent);border-radius:8px;margin-bottom:6px;">' +
-             '<div style="display:flex;align-items:center;gap:8px;">' +
-             '<span style="flex:1;font-size:13px;">' + vinculosEsc(nombre) + '</span>' +
+        h += '<div class="vinc-row vinc-row-ok">' +
+             '<div class="vinc-row-in">' +
+             '<span class="vinc-row-name">' + vinculosEsc(nombre) + '</span>' +
              nexusLinkBadge(x.link_type, x.link_label) +
              (pid ? '<button class="btn btn-circle" style="width:26px;height:26px;" data-act="toggleVisPanel" data-args="[&quot;' + pid + '&quot;]" title="' + t('vinc.visib') + '"><svg class="ico ico-sm"><use href="#i-settings"/></svg></button>' : '') +
              '</div>' +
-             (pid ? '<div id="vis-panel-' + pid + '" style="display:none;margin-top:8px;"></div>' : '') +
+             (pid ? '<div id="vis-panel-' + pid + '" class="vis-panel"></div>' : '') +
              '</div>';
       });
       h += '</div>';
@@ -1030,15 +1029,15 @@
         h += '<div style="margin-top:14px;"><div class="sec-lbl-links">' + t('vinc.shared') + '</div>';
         sharesIn.forEach(function(x) {
           var it = x.item || {};
-          h += '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:color-mix(in srgb, var(--links) 6%, transparent);border:1px solid color-mix(in srgb, var(--links) 25%, transparent);border-radius:8px;margin-bottom:6px;">' +
-               '<span style="flex:1;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + vinculosEsc(it.titulo || t('vinc.item')) +
+          h += '<div class="vinc-row vinc-row-share">' +
+               '<span class="vinc-row-name">' + vinculosEsc(it.titulo || t('vinc.item')) +
                ' <span class="txt-muted-11">' + t('vinc.de') + ' ' + vinculosEsc(x.other_name || t('vinc.someone')) + '</span></span>' +
                '<button class="btn btn-text btn-text-sm" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,true]">' + t('vinc.accept') + '</button>' +
                '<button class="btn btn-circle txt-danger" data-act="vinculosItemResponder" data-args="[&quot;' + x.request_id + '&quot;,false]" title="' + t('vinc.reject') + '"><svg class="ico"><use href="#i-x"/></svg></button></div>';
         });
         sharesOut.forEach(function(x) {
           var it = x.item || {};
-          h += '<div style="padding:8px 10px;background:color-mix(in srgb, var(--bright) 3%, transparent);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:13px;">' +
+          h += '<div class="vinc-row-sub">' +
                vinculosEsc(it.titulo || 'Item') + ' <span class="txt-muted-11">→ ' + vinculosEsc(x.other_name || '') + ' ' + t('vinc.waiting') + '</span></div>';
         });
         h += '</div>';
