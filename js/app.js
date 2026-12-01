@@ -2102,6 +2102,7 @@
         if (it.extension && it.extension !== 'N/A') bM += `<div class="badge-ver badge-beta">${escaparHTML(it.extension)}</div>`;
         return bM + bScore;
       }
+      if (cat === 'Coleccionables') return bScore;
       // Libros
       var b1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
       var b2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
