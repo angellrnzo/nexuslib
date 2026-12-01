@@ -3027,9 +3027,9 @@
       opts = opts || {};
       return new Promise(function(resolve) {
         if (_confirmResolve) { var prev = _confirmResolve; _confirmResolve = null; prev(false); }
-        _confirmResolve = resolve;
         var m = document.getElementById('modal-confirm');
         if (!m) { resolve(!!opts.defaultYes); return; }
+        _confirmResolve = resolve;
         document.getElementById('confirm-title').textContent = opts.title || '';
         document.getElementById('confirm-msg').textContent = opts.message || '';
         var yes = document.getElementById('confirm-yes');
@@ -3176,13 +3176,13 @@
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
       if (!card || !NEXUS_MODE) return;
+      var body = document.getElementById('ch-body');
+      var editor = document.getElementById('ch-editor');
+      if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
       try {
         await nexusEnsureProfile();
         var goals = nexusChallengesGoals();
         var counts = await nexusChallengesCounts();
-        var body = document.getElementById('ch-body');
-        var editor = document.getElementById('ch-editor');
-        if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = _chYear;
@@ -3216,6 +3216,7 @@
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (!body || !editor) return;
+      if (!NEXUS_MODE || !_nexusUser || !_nexusProfile) return;
       var goals = nexusChallengesGoals();
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}
@@ -3243,7 +3244,7 @@
 
     async function nexusChallengesSave() {
       var editor = document.getElementById('ch-editor');
-      if (!editor) return;
+      if (!editor || !_nexusUser) return;
       var goals = {};
       editor.querySelectorAll('.ch-input').forEach(function(inp) {
         var v = parseInt(inp.value, 10);
