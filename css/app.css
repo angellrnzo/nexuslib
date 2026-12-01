@@ -2031,6 +2031,10 @@
       .stats-selectors-row { flex-wrap: wrap; overflow-x: visible; }
       .mods-form-row { grid-template-columns: 1fr; }
       .status-select, .progress-input, .wish-toggle { min-height: 40px; }
+      /* fila wish+estado: ambos controles a 40px (touch) — el trigger es
+         height fija, hay que igualarlo explicitamente */
+      .pa-controls-row .wish-toggle { height: 40px; min-height: 40px; }
+      .pa-controls-row .custom-select-trigger { height: 40px; }
       .modal-content {
         padding: 14px;
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
