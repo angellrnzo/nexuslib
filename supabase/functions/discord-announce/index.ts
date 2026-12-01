@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     .from('cached_releases')
     .select('source, title, release_date, url, detail')
     .gte('release_date', from)
-    .lte('release_date', to)
+    .lt('release_date', to)
     .order('release_date', { ascending: true });
   if (error) return json({ error: error.message }, 500);
   if (!rows || rows.length === 0) return json({ ok: true, announced: 0 });

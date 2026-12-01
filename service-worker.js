@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v122';
+const CACHE_NAME = 'nexuslib-cache-v123';
 const urlsToCache = [
   './index.html',
   './css/app.css',
@@ -74,12 +74,16 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || './';
+  let safeTarget = target;
+  try {
+    if (new URL(target, self.location.origin).origin !== self.location.origin) safeTarget = './';
+  } catch (e) { safeTarget = './'; }
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const c of list) {
-        if ('focus' in c) { c.navigate(target); return c.focus(); }
+        if ('focus' in c) { c.navigate(safeTarget); return c.focus(); }
       }
-      return clients.openWindow(target);
+      return clients.openWindow(safeTarget);
     })
   );
 });

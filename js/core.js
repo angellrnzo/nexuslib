@@ -1250,7 +1250,7 @@
              '<input type="checkbox" class="sp-check" id="vis-f-' + pid + '-' + f[0] + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '> ' +
              '<span class="sp-name" style="font-size:12px;">' + t(f[1]) + '</span></label>';
       });
-      h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: info.name })) + '</div>';
+      h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: vinculosEsc(info.name) })) + '</div>';
       if (canEdit) {
         h += '<div class="sp-actions" style="margin-top:10px;">' +
              '<button class="sp-btn sp-btn-primary" data-act="vinculosGuardarVisibilidad" data-args="[&quot;' + pid + '&quot;]">' + t('btn.guardar') + '</button></div>';
