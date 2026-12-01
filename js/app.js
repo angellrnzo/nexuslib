@@ -3160,13 +3160,13 @@
       return ch[_chYear] || {};
     }
 
-    function nexusChallengesRow(cat, done, goal) {
+    function nexusChallengesRow(cat, done, goal, idx) {
       var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
       var ok = goal > 0 && done >= goal;
       var cfg = CAT_CONFIG[cat] || {};
       return '<div class="ch-row">' +
         '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(cat, 'label')) + '</span></span>' +
-        '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%"></span></span>' +
+        '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></span>' +
         '<span class="ch-num">' + done + '/' + goal + '</span>' +
       '</div>';
     }
@@ -3204,8 +3204,8 @@
           body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', _chYear)) + '</div>';
           return;
         }
-        body.innerHTML = active.map(function(c) {
-          return nexusChallengesRow(c, counts[c] || 0, goals[c]);
+        body.innerHTML = active.map(function(c, i) {
+          return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
         }).join('');
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
