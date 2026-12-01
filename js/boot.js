@@ -109,7 +109,7 @@
       });
     };
     var _cmOwnershipOpts = function() {
-      return ['tengo','quiero','vendido'].map(function(k) { return { v: k, text: t('cm.o.' + k) }; });
+      return [{ v: '', text: '—' }].concat(['tengo','quiero','vendido'].map(function(k) { return { v: k, text: t('cm.o.' + k) }; }));
     };
     var _cmRarityOpts = function() {
       var keys = ['common','uncommon','rare','ultra_rare','chase','holo','first_edition','serialized','variant'];
@@ -149,7 +149,7 @@
 
       // selects: valores guardados (subtype/año van en meta; ownership/condicion/valor en tracking)
       document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), meta.subtype || 'otro');
-      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), item.ownership || 'tengo');
+      document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), item.ownership || '');
       document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), item.condicion || '');
       document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), meta.rarity || '');
       initCustomSelect('cm-subtype-dropdown');
@@ -234,7 +234,7 @@
           publisher: _gv('cm-publisher'),
           coverUrl: _gv('cm-cover'),
           description: _gv('cm-desc'),
-          ownership_status: ownership,
+          ownership_status: ownership || null,
           condition: condition || null,
           value: value,
           notes: notes
@@ -329,8 +329,8 @@
       var success = 0, errors = [];
       for (var i = 0; i < total; i += CHUNK) {
         var chunk = items.slice(i, i + CHUNK).map(function(item) {
-          // Forzar category seleccionada si no está en el item
-          if (!item.category) item.category = _importCategory;
+          // La pestaña de categoria manda: el usuario eligio donde importar
+          if (_importCategory) item.category = _importCategory;
           return item;
         });
         var { data, error } = await sb.rpc('bulk_import_library_items', {

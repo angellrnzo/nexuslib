@@ -1427,7 +1427,7 @@
       // audiencia (solo si no está privado)
       h += '<div id="share-aud-' + k + '" style="' + (st.is_private ? 'display:none;' : '') + 'margin-top:10px;">';
       h += '<div class="sp-label">' + t('sh.visible') + '</div>';
-      h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" name="share-mode-' + k + '"' + (sw.length === 0 ? ' checked' : '') + '> ' +
+      h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" id="share-mode-all-' + k + '" name="share-mode-' + k + '"' + (sw.length === 0 ? ' checked' : '') + '> ' +
            '<span class="sp-name" style="font-size:12px;">' + t('sh.all') + '</span></label>';
       personas.forEach(function(x) {
         var pid = x.other.profile_id;
@@ -1454,6 +1454,21 @@
         if (row) row.classList.toggle('sp-row-danger', priv.checked);
         document.getElementById('share-aud-' + k).style.display = priv.checked ? 'none' : 'block';
       });
+      // "Visible para: Todos" es estado real: al activarlo limpia las
+      // personas marcadas; al marcar una persona se desactiva el radio.
+      var modeAll = document.getElementById('share-mode-all-' + k);
+      if (modeAll) {
+        modeAll.addEventListener('change', function() {
+          if (modeAll.checked) {
+            document.querySelectorAll('.share-person-' + k).forEach(function(c) { c.checked = false; });
+          }
+        });
+        document.querySelectorAll('.share-person-' + k).forEach(function(c) {
+          c.addEventListener('change', function() {
+            modeAll.checked = !document.querySelector('.share-person-' + k + ':checked');
+          });
+        });
+      }
     }
 
     // muestra/oculta acordeones por persona segun visible{Persona} y
