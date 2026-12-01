@@ -803,6 +803,23 @@
     #stats-view { display: none; flex-direction: column; gap: 10px; animation: fadeIn var(--t-base) var(--ease-out); width: 100%; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+    /* transiciones push/pop del Perfil: entra desde la derecha, sale hacia la derecha */
+    #stats-view.stats-enter { animation: statsInRight var(--t-base) var(--ease-out); }
+    @keyframes statsInRight { from { transform: translateX(100%); opacity: .4; } to { transform: translateX(0); opacity: 1; } }
+    #stats-view.stats-exit {
+      position: fixed; z-index: 5;
+      left: 0; right: 0; width: min(1400px, calc(100vw - 24px)); margin-inline: auto;
+      top: var(--stats-exit-top, 120px); bottom: 0;
+      overflow-y: auto; overscroll-behavior: contain;
+      background: radial-gradient(circle at top left, var(--panel), var(--bg) 80%);
+      padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+      animation: statsOutRight var(--t-base) var(--ease-inout) forwards;
+    }
+    @keyframes statsOutRight { to { transform: translateX(100%); opacity: .85; } }
+    @media (prefers-reduced-motion: reduce) {
+      #stats-view.stats-enter, #stats-view.stats-exit { animation: none !important; }
+    }
+
     .stats-selectors-row {
       display: flex;
       gap: 6px;

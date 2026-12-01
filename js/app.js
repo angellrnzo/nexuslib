@@ -696,15 +696,33 @@
         statsView.style.display = 'flex';
         document.body.classList.add('view-stats');
         history.pushState({ nexusStats: 1 }, '', window.location.href);
+        statsView.classList.remove('stats-exit');
+        statsView.classList.add('stats-enter');
+        setTimeout(function() { statsView.classList.remove('stats-enter'); }, 320);
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
         return;
       } else {
+        var wasStats = document.body.classList.contains('view-stats');
         document.body.classList.remove('view-stats');
         controlsBox.style.display = 'flex';
-        statsView.style.display = 'none';
         grid.style.display = 'grid';
+        if (wasStats && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          // salida tipo "pop": el Perfil se desliza a la derecha revelando la categoria
+          var svRect = statsView.getBoundingClientRect();
+          statsView.style.setProperty('--stats-exit-top', svRect.top + 'px');
+          statsView.style.display = 'flex';
+          statsView.scrollTop = Math.max(0, -svRect.top);
+          statsView.classList.add('stats-exit');
+          setTimeout(function() {
+            statsView.style.display = 'none';
+            statsView.classList.remove('stats-exit');
+            statsView.style.removeProperty('--stats-exit-top');
+          }, 300);
+        } else {
+          statsView.style.display = 'none';
+        }
         setTimeout(nexusSyncHeaderSpace, 0);
       }
 
@@ -1962,7 +1980,9 @@
       document.getElementById('m-titulo').innerText = it.titulo || t('md.sintitulo');
       document.getElementById('m-dev').innerText = autorTexto;
       // Bloque financiero: precio actual + mínimo histórico + sparkline
-      var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
+      var puntLimpia = formatearPuntuacionBadge_(it.puntuacion)
+        || formatearPuntuacionBadge_(nexusIT(it, 'catalog_score'))
+        || formatearPuntuacionBadge_(it.meta && it.meta.catalog_score);
       if (NEXUS.state.currentCategory === 'Juegos') {
         document.getElementById('m-price').innerHTML = escaparHTML(nexusIT(it, 'precio') || '');
         var priceLow = document.getElementById('m-price-low');
