@@ -8,7 +8,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
 **Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
 **DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~720 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v112` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Frontend:** `index.html` (~844 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12). SW `nexuslib-cache-v141` network-first same-origin. Mapa actualizado en `MAPA.md`.
 
 ## Deploys recientes
 

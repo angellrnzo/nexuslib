@@ -2399,10 +2399,18 @@
           priceLow.innerHTML = '';
         }
         document.getElementById('m-sparkline').innerHTML = nexusPriceSpark(it.precioHist);
+        // ocultar el bloque si no hay precio ni sparkline (evita caja vacía)
+        var finBlock = document.querySelector('.modal-financial-block');
+        if (finBlock) {
+          var tienePrecio = nexusIT(it, 'precio') || it.precioMin || (it.precioHist && it.precioHist.length > 1);
+          finBlock.style.display = tienePrecio ? '' : 'none';
+        }
       } else {
         document.getElementById('m-price').innerHTML = puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '';
         document.getElementById('m-price-low').innerHTML = '';
         document.getElementById('m-sparkline').innerHTML = '';
+        var finBlock2 = document.querySelector('.modal-financial-block');
+        if (finBlock2) finBlock2.style.display = puntLimpia ? '' : 'none';
       }
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
