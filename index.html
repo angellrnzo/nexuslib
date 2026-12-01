@@ -330,9 +330,16 @@
             <div id="bk-panel" class="bk-panel"></div>
           </div>
           <div class="pf-sep"></div>
-          <div>
+          <div class="nt-group">
             <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
             <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
+            <label class="nt-row nt-master">
+              <input type="checkbox" id="nt-enabled" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.enabled">Activar notificaciones</span>
+                <span class="nt-hint" data-i18n="nt.enabledhint">Apagado = no se envía nada, aunque tengas webhook o push configurados.</span>
+              </span>
+            </label>
             <label class="nt-row">
               <input type="checkbox" id="nt-releases" class="nt-check" checked>
               <span class="nt-body">

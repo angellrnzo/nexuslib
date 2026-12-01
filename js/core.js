@@ -295,18 +295,33 @@
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
         // notificaciones: preferencias persistidas en profiles.preferences.notifications
         var ntf = (p.preferences && p.preferences.notifications) || {};
+        document.getElementById('nt-enabled').checked = ntf.enabled !== false;
         document.getElementById('nt-releases').checked = ntf.releases !== false;
         document.getElementById('nt-reminders').checked = ntf.reminders !== false;
         document.getElementById('nt-partner').checked = ntf.partner !== false;
         document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
         var ntp = document.getElementById('nt-push');
         if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
+        var nte = document.getElementById('nt-enabled');
+        if (nte && !nte._bound) { nte._bound = true; nte.addEventListener('change', nexusNtSync); }
+        nexusNtSync();
         nexusPushRefresh();
       } catch (e) {
         document.getElementById('pf-invite').value = '';
       }
     }
 
+    function nexusNtSync() {
+      var nte = document.getElementById('nt-enabled');
+      var on = !nte || nte.checked;
+      var grp = document.querySelector('.nt-group');
+      if (grp) grp.classList.toggle('nt-off', !on);
+      ['nt-releases', 'nt-reminders', 'nt-partner', 'nt-webhook'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.disabled = !on;
+      });
+      var ntp = document.getElementById('nt-push');
+      if (ntp) { if (!on) ntp.disabled = true; else nexusPushRefresh(); }
+    }
     // ---- Web Push (notificaciones del navegador) ----
     function nexusPushSupported() {
       return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -403,6 +418,7 @@
         var sb = await nexusSb();
         // notificaciones: merge sobre preferences existente (no pisa otras claves)
         var ntf = {
+          enabled: document.getElementById('nt-enabled').checked,
           releases: document.getElementById('nt-releases').checked,
           reminders: document.getElementById('nt-reminders').checked,
           partner: document.getElementById('nt-partner').checked,

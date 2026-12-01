@@ -36,6 +36,7 @@ const STATUS_ES: Record<string, string> = {
 };
 
 interface NtfPrefs {
+  enabled?: boolean;
   releases?: boolean;
   reminders?: boolean;
   partner?: boolean;
@@ -157,6 +158,7 @@ Deno.serve(async (req: Request) => {
   for (const prof of recipients) {
     try {
       const ntf = ((prof.preferences as Record<string, unknown>).notifications || {}) as NtfPrefs;
+      if (ntf.enabled === false) continue; // interruptor maestro apagado
       const uid = prof.id as string;
       const webhook = validWebhook(ntf.discord_webhook) ? ntf.discord_webhook : null;
 
