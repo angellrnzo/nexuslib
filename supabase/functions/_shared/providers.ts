@@ -333,9 +333,15 @@ let igdbTok: { token: string; exp: number } | null = null;
 async function igdbToken(): Promise<string | null> {
   if (igdbTok && igdbTok.exp > Date.now() + 60000) return igdbTok.token;
   if (!IGDB_ID || !IGDB_SECRET) return null;
-  const res = await fetchTO('https://id.twitch.tv/oauth2/token?' + new URLSearchParams({
-    client_id: IGDB_ID, client_secret: IGDB_SECRET, grant_type: 'client_credentials',
-  }), { signal: AbortSignal.timeout(8000) });
+  // Twitch exige POST form-urlencoded — GET devuelve not_found
+  const res = await fetchTO('https://id.twitch.tv/oauth2/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: IGDB_ID, client_secret: IGDB_SECRET, grant_type: 'client_credentials',
+    }).toString(),
+    signal: AbortSignal.timeout(8000),
+  });
   if (!res.ok) return null;
   const j: any = await res.json();
   if (!j.access_token) return null;
@@ -359,8 +365,8 @@ async function buscarIgdb(query: string): Promise<SearchResult[]> {
   }));
 }
 
-// Tiempo estimado de juego via IGDB (game_time_to_beats.normtimes, segundos).
-// Se busca el juego por titulo; devuelve horas con 1 decimal o null.
+// Tiempo estimado de juego via IGDB (game_time_to_beats: hastily/normally/
+// completely en segundos). Se busca el juego por titulo; devuelve horas o null.
 async function igdbTtbForTitle(title: string): Promise<{
   main?: number; completionist?: number;
 } | null> {
@@ -374,14 +380,22 @@ async function igdbTtbForTitle(title: string): Promise<{
     const norm = (s: string) => String(s || '').toLowerCase().normalize('NFD')
       .replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const nt = norm(title);
-    const pick = games.find((g: any) => norm(g.name) === nt) ||
-      games.find((g: any) => { const n = norm(g.name); return n && (n.includes(nt) || nt.includes(n)); }) ||
-      games[0];
-    const ttb = await igdbPost('game_time_to_beats', 'fields normtimes; where game = ' + pick.id + '; limit 1;', token);
-    const nt2 = ttb[0] && ttb[0].normtimes;
-    if (!nt2) return null;
-    const h = (sec: number) => sec ? Math.round(sec / 360) / 10 : undefined;
-    const main = h(nt2.main), completionist = h(nt2.completionist);
+    const ntWords = nt.split(' ').filter(Boolean).length;
+    // exacto > mínima diferencia de nº de palabras (evita ediciones/DLC:
+    // "Baldur's Gate 3" no debe matchear "...Deluxe Edition") > primero
+    const scored = games.map((g: any, i: number) => {
+      const n = norm(g.name);
+      const w = n.split(' ').filter(Boolean).length;
+      const exact = n === nt ? 0 : 1;
+      return { g, i, score: exact * 1000 + Math.abs(w - ntWords) * 10 + i };
+    }).sort((a, b) => a.score - b.score);
+    const pick = scored[0].g;
+    const ttb = await igdbPost('game_time_to_beats',
+      'fields game_id,hastily,normally,completely; where game_id = ' + pick.id + '; limit 1;', token);
+    const row = ttb[0];
+    if (!row) return null;
+    const h = (sec: number) => sec ? Math.round(sec / 36) / 100 : undefined;
+    const main = h(Number(row.normally)), completionist = h(Number(row.completely));
     if (main === undefined && completionist === undefined) return null;
     return { main, completionist };
   } catch {
