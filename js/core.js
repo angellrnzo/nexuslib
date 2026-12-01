@@ -307,6 +307,11 @@
         nexusNtSync();
         nexusPushRefresh();
       } catch (e) {
+        // sin datos no se puede confiar en los defaults del HTML (checked)
+        // — desactivar los toggles para no persistir preferencias erroneas
+        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-push', 'nt-webhook'].forEach(function(id) {
+          var el = document.getElementById(id); if (el) el.disabled = true;
+        });
         document.getElementById('pf-invite').value = '';
       }
     }
@@ -340,6 +345,7 @@
       var cb = document.getElementById('nt-push');
       var hint = document.getElementById('nt-push-hint');
       if (!cb) return;
+      var seq = (nexusPushRefresh._seq = (nexusPushRefresh._seq || 0) + 1);
       cb.checked = false;
       if (hint) {
         hint.textContent = t('nt.pushhint');
@@ -353,6 +359,7 @@
       cb.disabled = false;
       try {
         var sub = await nexusPushSub();
+        if (nexusPushRefresh._seq !== seq) return; // el usuario toco el toggle mientras tanto
         cb.checked = !!sub;
         if (sub && hint) hint.textContent = t('nt.pushon');
       } catch (e) {}

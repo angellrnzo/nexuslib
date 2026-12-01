@@ -87,8 +87,11 @@ async function itemTitles(
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (!ids.length) return map;
-  const { data } = await admin.from('media_items').select('id, title').in('id', ids);
-  for (const r of data || []) map.set(r.id as string, r.title as string);
+  // en lotes de 200 para no superar limites de URL con bibliotecas grandes
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await admin.from('media_items').select('id, title').in('id', ids.slice(i, i + 200));
+    for (const r of data || []) map.set(r.id as string, r.title as string);
+  }
   return map;
 }
 
@@ -135,17 +138,18 @@ Deno.serve(async (req: Request) => {
   const releaseTo = new Date(now + RELEASE_DAYS * 86400000).toISOString().slice(0, 10);
   const today = todayISO();
   const weekKey = isoWeek(new Date());
-  const todayKey = today;
 
   // usuarios con algun canal: webhook valido o suscripcion push
   const { data: profiles, error: pErr } = await admin
     .from('profiles')
-    .select('id, username, display_name, preferences');
+    .select('id, username, display_name, preferences')
+    .limit(10000);
   if (pErr) return json({ error: pErr.message }, 500);
 
   const { data: pushRows } = await admin
     .from('push_subscriptions')
-    .select('profile_id, endpoint, p256dh, auth');
+    .select('profile_id, endpoint, p256dh, auth')
+    .limit(10000);
   const pushByUser = new Map<string, Array<{ endpoint: string; keys: { p256dh: string; auth: string } }>>();
   for (const s of pushRows || []) {
     const list = pushByUser.get(s.profile_id as string) || [];
@@ -165,7 +169,8 @@ Deno.serve(async (req: Request) => {
     .select('source, external_key, title, release_date, url')
     .gte('release_date', today)
     .lte('release_date', releaseTo)
-    .order('release_date', { ascending: true });
+    .order('release_date', { ascending: true })
+    .limit(10000);
 
   let notified = 0;
   const errors: string[] = [];
@@ -193,7 +198,8 @@ Deno.serve(async (req: Request) => {
       const { data: logRows } = await admin
         .from('notification_log')
         .select('kind, dedup_key')
-        .eq('profile_id', uid);
+        .eq('profile_id', uid)
+        .limit(10000);
       const sentKeys = new Set((logRows || []).map(r => `${r.kind}|${r.dedup_key}`));
       const pendingLogs: Array<{ profile_id: string; kind: string; dedup_key: string }> = [];
 
@@ -313,7 +319,10 @@ Deno.serve(async (req: Request) => {
                 const pkey = `${mid}:${a.profile_id}`;
                 if (seen.has(pkey)) continue;
                 seen.add(pkey);
-                const dkey = `act:${mid}:${a.profile_id}:${todayKey}`;
+                // dedup por fecha del updated_at del actor: la ventana de
+                // actividad es 25h y la corrida es diaria — con la fecha de hoy
+                // una misma actualizacion se notificaba dos veces
+                const dkey = `act:${mid}:${a.profile_id}:${String(a.updated_at).slice(0, 10)}`;
                 if (sentKeys.has(`partner|${dkey}`)) continue;
                 const title = actTitles.get(mid) || '?';
                 const who = nameOf.get(a.profile_id as string) || 'Pareja';
