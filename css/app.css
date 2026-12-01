@@ -1666,7 +1666,8 @@
       box-shadow: 0 0 0 1px color-mix(in srgb, var(--mods) 35%, transparent);
     }
     .mods-accordion.open > #btn-mods { color: var(--mods-text); }
-    .mods-btn-l, .mods-btn-r { display: flex; align-items: center; gap: 7px; }
+    .mods-btn-l { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; min-width: 0; }
+    .mods-btn-r { display: flex; align-items: center; gap: 7px; flex: none; }
     .mods-count {
       font-size: 10px; font-weight: 700; color: var(--mods);
       background: color-mix(in srgb, var(--mods) 18%, transparent); border-radius: 10px; padding: 2px 8px;
