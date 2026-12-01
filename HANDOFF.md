@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último trabajo: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
+Estado actual para la próxima sesión. Último trabajo: **deuda técnica CERRADA** — split app.js (i18n/stats/calendar/backup), inline styles→clases, timeout fetch, cuota LS, alerta Discord client_errors (canal #errores-clientes). Antes: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
