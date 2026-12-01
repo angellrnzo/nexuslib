@@ -41,6 +41,7 @@ interface NtfPrefs {
   releases?: boolean;
   reminders?: boolean;
   partner?: boolean;
+  prices?: boolean;
   discord_webhook?: string | null;
 }
 
@@ -83,7 +84,8 @@ function validWebhook(url: unknown): url is string {
 }
 
 async function itemTitles(
-  admin: ReturnType<typeof createClient>,
+  // deno-lint-ignore no-explicit-any
+  admin: any,
   ids: string[]
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
@@ -100,7 +102,7 @@ const SITE_ICON = 'https://angellrnzo.github.io/nexuslib/icons/icon-192.png';
 
 // Colores decimales por tipo de seccion (diseno Gemini):
 // cyan NexusLib = novedades, violeta = recordatorios, coral = actividad social
-const EMBED_COLORS = { release: 6734068, reminder: 12028927, partner: 16747683 };
+const EMBED_COLORS = { release: 6734068, reminder: 12028927, partner: 16747683, price: 5763719 };
 
 interface DiscordEmbed {
   title: string;
@@ -173,6 +175,128 @@ Deno.serve(async (req: Request) => {
     .order('release_date', { ascending: true })
     .limit(10000);
 
+  // ---- prefetch global: una consulta por tabla en vez de ~5 por usuario ----
+  // (antes: N recipients x (tracking + log + libs + links + partners + acts))
+  const uidList = recipients.map(p => p.id as string);
+
+  const groupByKey = <T>(rows: T[], key: (r: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const r of rows) {
+      const k = key(r);
+      const l = m.get(k) || [];
+      l.push(r);
+      m.set(k, l);
+    }
+    return m;
+  };
+
+  // consulta por lotes de 200 ids (limite de URL de PostgREST)
+  async function fetchByIds(table: string, cols: string, col: string, ids: string[], apply?: (q: unknown) => unknown) {
+    const out: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      // deno-lint-ignore no-explicit-any
+      let q: any = (admin.from(table) as any).select(cols).in(col, ids.slice(i, i + 200)).limit(100000);
+      if (apply) q = (apply as (x: any) => any)(q);
+      const { data, error } = await q;
+      if (error) throw new Error(`${table}: ${error.message}`);
+      out.push(...((data || []) as Array<Record<string, unknown>>));
+    }
+    return out;
+  }
+
+  let trackingRows: Array<Record<string, unknown>> = [];
+  let logRowsAll: Array<Record<string, unknown>> = [];
+  let libsByUser = new Map<string, Array<Record<string, unknown>>>();
+  let partnerLibsByUser = new Map<string, Set<string>>();
+  let membByLib = new Map<string, Array<Record<string, unknown>>>();
+  let nameByProfile = new Map<string, string>();
+  let actsByProfile = new Map<string, Array<Record<string, unknown>>>();
+  let titles = new Map<string, string>();
+  let wishMetaById = new Map<string, Record<string, unknown>>();
+  try {
+    trackingRows = await fetchByIds('user_media_tracking',
+      'profile_id, media_item_id, status, is_wishlisted, is_private, shared_with, updated_at', 'profile_id', uidList);
+    libsByUser = groupByKey(
+      await fetchByIds('library_members', 'profile_id, library_id', 'profile_id', uidList),
+      r => r.profile_id as string);
+    logRowsAll = await fetchByIds('notification_log', 'profile_id, kind, dedup_key', 'profile_id', uidList);
+
+    // links accepted (tabla pequena) -> partner libs por usuario
+    const { data: allLinks, error: linksErr } = await admin
+      .from('library_links')
+      .select('owner_library_id, linked_library_id')
+      .eq('status', 'accepted')
+      .limit(10000);
+    if (linksErr) throw new Error(`library_links: ${linksErr.message}`);
+
+    const allPartnerLibIds = new Set<string>();
+    for (const prof of recipients) {
+      const uid = prof.id as string;
+      const libIds = (libsByUser.get(uid) || []).map(m => m.library_id as string);
+      const pls = new Set<string>();
+      for (const l of allLinks || []) {
+        for (const mine of libIds) {
+          if (l.owner_library_id === mine) pls.add(l.linked_library_id as string);
+          if (l.linked_library_id === mine) pls.add(l.owner_library_id as string);
+        }
+      }
+      partnerLibsByUser.set(uid, pls);
+      pls.forEach(x => allPartnerLibIds.add(x));
+    }
+
+    // miembros (con nombre) de todas las libraries pareja + su actividad reciente
+    const partnerMembRows = allPartnerLibIds.size
+      ? await fetchByIds('library_members', 'library_id, profile_id, profiles(display_name, username)', 'library_id', [...allPartnerLibIds])
+      : [];
+    membByLib = groupByKey(partnerMembRows, r => r.library_id as string);
+    for (const p of partnerMembRows) {
+      const pr = p.profiles as { display_name?: string; username?: string } | null;
+      nameByProfile.set(p.profile_id as string, pr?.display_name || pr?.username || 'Pareja');
+    }
+
+    const partnerIdsAll = [...nameByProfile.keys()];
+    const actsRows = partnerIdsAll.length
+      ? await fetchByIds('user_media_tracking',
+          'profile_id, media_item_id, status, rating, is_private, shared_with, updated_at',
+          'profile_id', partnerIdsAll,
+          // deno-lint-ignore no-explicit-any
+          (q: any) => q.gte('updated_at', partnerSince).eq('is_private', false))
+      : [];
+    actsByProfile = groupByKey(actsRows, r => r.profile_id as string);
+
+    // titulos de todos los items involucrados (tracking propio + actividad pareja)
+    const allMediaIds = [...new Set([
+      ...trackingRows.map(r => r.media_item_id as string),
+      ...actsRows.map(r => r.media_item_id as string),
+    ])];
+    titles = await itemTitles(admin, allMediaIds);
+
+    // metadata de items en wishlist (alerta de precio: solo Juegos)
+    const wishIds = [...new Set(trackingRows
+      .filter(r => r.is_wishlisted)
+      .map(r => r.media_item_id as string))];
+    const wishRows = wishIds.length
+      ? await fetchByIds('media_items', 'id, category, metadata', 'id', wishIds)
+      : [];
+    wishMetaById = new Map(
+      wishRows.filter(r => r.category === 'Juegos')
+        .map(r => [r.id as string, (r.metadata || {}) as Record<string, unknown>])
+    );
+  } catch (e) {
+    return json({ error: `prefetch: ${(e as Error).message}` }, 500);
+  }
+
+  // dedup keys por usuario
+  const sentByUser = new Map<string, Set<string>>();
+  for (const r of logRowsAll) {
+    const k = `${r.kind}|${r.dedup_key}`;
+    const s = sentByUser.get(r.profile_id as string) || new Set<string>();
+    s.add(k);
+    sentByUser.set(r.profile_id as string, s);
+  }
+  // tracking por usuario (re-indexado desde el fetch global)
+  const trackingByUser = groupByKey(trackingRows, r => r.profile_id as string);
+
   let notified = 0;
   const errors: string[] = [];
 
@@ -183,26 +307,13 @@ Deno.serve(async (req: Request) => {
       const uid = prof.id as string;
       const webhook = validWebhook(ntf.discord_webhook) ? ntf.discord_webhook : null;
 
-      // tracking propio + titulos (embed no fiable: consultas separadas)
-      const { data: mine, error: tErr } = await admin
-        .from('user_media_tracking')
-        .select('media_item_id, status, is_wishlisted, is_private, shared_with, updated_at')
-        .eq('profile_id', uid);
-      if (tErr) throw new Error(`tracking: ${tErr.message}`);
-      const myItems = (mine || []) as Array<Record<string, unknown>>;
-      const titles = await itemTitles(admin, myItems.map(r => r.media_item_id as string));
+      // datos del prefetch global (sin consultas por usuario)
+      const myItems = (trackingByUser.get(uid) || []) as Array<Record<string, unknown>>;
       const myItemIds = new Set(myItems.map(r => r.media_item_id as string));
       const itemTitle = (r: Record<string, unknown>) =>
         titles.get(r.media_item_id as string) || '?';
 
-      // dedup keys ya enviadas
-      const { data: logRows, error: logErr } = await admin
-        .from('notification_log')
-        .select('kind, dedup_key')
-        .eq('profile_id', uid)
-        .limit(10000);
-      if (logErr) errors.push(`${prof.username || uid}: dedup ${logErr.message.slice(0, 60)}`);
-      const sentKeys = new Set((logRows || []).map(r => `${r.kind}|${r.dedup_key}`));
+      const sentKeys = sentByUser.get(uid) || new Set<string>();
       const pendingLogs: Array<{ profile_id: string; kind: string; dedup_key: string }> = [];
 
       const sections: string[] = [];
@@ -235,6 +346,40 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      // ---- prices: wishlist Juegos en su minimo historico ----
+      // condition: precio actual (Steam USD) <= minimo historico ITAD y el
+      // minimo supuso un descuento real (cut >= 15%) — evita alertar juegos
+      // cuyo "minimo" es simplemente su precio de lanzamiento
+      if (ntf.prices !== false) {
+        const wishlistJ = myItems.filter(r =>
+          r.is_wishlisted && wishMetaById.has(r.media_item_id as string));
+        const hits: string[] = [];
+        const hitKeys = new Set<string>();
+        for (const w of wishlistJ) {
+          if (hits.length >= MAX_LINES) break;
+          const mid = w.media_item_id as string;
+          const md = wishMetaById.get(mid) || {};
+          const cur = Number(md.price_amount);
+          const lowAmt = Number(md.price_low_amount);
+          const cut = Number(md.price_low_cut) || 0;
+          if (!(cur > 0) || !(lowAmt > 0) || cut < 15 || cur > lowAmt + 0.005) continue;
+          const key = `low:${mid}:${md.price_low_date || ''}:${lowAmt}`;
+          if (sentKeys.has(`pricedrop|${key}`) || hitKeys.has(key)) continue;
+          hitKeys.add(key);
+          hits.push(`• **${itemTitle(w)}** — ${md.price_low || ''} (−${cut}% · mín. histórico${md.price_low_shop ? ' · ' + md.price_low_shop : ''})`);
+          pendingLogs.push({ profile_id: uid, kind: 'pricedrop', dedup_key: key });
+        }
+        if (hits.length) {
+          sections.push(`**En su mínimo histórico**\n${hits.join('\n')}`);
+          embeds.push({
+            title: '🏷️ En su mínimo histórico',
+            description: hits.join('\n').slice(0, 3900),
+            color: EMBED_COLORS.price,
+            footer: { text: 'Ofertas en tu lista de deseos — NexusLib' },
+          });
+        }
+      }
+
       // ---- reminders: in_progress stale (1/semana) ----
       if (ntf.reminders !== false) {
         const key = `rem:${weekKey}`;
@@ -263,60 +408,25 @@ Deno.serve(async (req: Request) => {
 
       // ---- partner: actividad reciente en items compartidos ----
       if (ntf.partner !== false) {
-        // libraries del usuario
-        const { data: memberships, error: mErr } = await admin
-          .from('library_members')
-          .select('library_id')
-          .eq('profile_id', uid);
-        if (mErr) errors.push(`${prof.username || uid}: partner libs ${mErr.message.slice(0, 60)}`);
-        const libIds = (memberships || []).map(m => m.library_id as string);
+        // datos del prefetch: libs propias, links aceptados y miembros pareja
+        const libIds = (libsByUser.get(uid) || []).map(m => m.library_id as string);
+        const partnerLibIds = partnerLibsByUser.get(uid) || new Set<string>();
 
-        if (libIds.length) {
-          // links accepted donde el usuario participa (en cualquier direccion)
-          const { data: links, error: lErr2 } = await admin
-            .from('library_links')
-            .select('owner_library_id, linked_library_id')
-            .eq('status', 'accepted')
-            .or(`owner_library_id.in.(${libIds.join(',')}),linked_library_id.in.(${libIds.join(',')})`);
-          if (lErr2) errors.push(`${prof.username || uid}: partner links ${lErr2.message.slice(0, 60)}`);
-
-          const partnerLibIds = new Set<string>();
-          for (const l of links || []) {
-            for (const mine of libIds) {
-              if (l.owner_library_id === mine) partnerLibIds.add(l.linked_library_id as string);
-              if (l.linked_library_id === mine) partnerLibIds.add(l.owner_library_id as string);
+        if (partnerLibIds.size) {
+          // partners = miembros de las libraries pareja (menos yo)
+          const partnerIds = new Set<string>();
+          for (const pl of partnerLibIds) {
+            for (const m of membByLib.get(pl) || []) {
+              if (m.profile_id !== uid) partnerIds.add(m.profile_id as string);
             }
           }
 
-          if (partnerLibIds.size) {
-            const { data: partners, error: pErr2 } = await admin
-              .from('library_members')
-              .select('profile_id, profiles(display_name, username)')
-              .in('library_id', [...partnerLibIds])
-              .neq('profile_id', uid);
-            if (pErr2) errors.push(`${prof.username || uid}: partner members ${pErr2.message.slice(0, 60)}`);
+          if (partnerIds.size) {
+            const acts = [...partnerIds].flatMap(pid => actsByProfile.get(pid) || []);
 
-            const partnerIds = [...new Set((partners || []).map(p => p.profile_id as string))];
-            if (partnerIds.length) {
-              const nameOf = new Map<string, string>();
-              for (const p of partners || []) {
-                const pr = p.profiles as { display_name?: string; username?: string } | null;
-                nameOf.set(p.profile_id as string, pr?.display_name || pr?.username || 'Pareja');
-              }
-
-              const { data: acts, error: aErr } = await admin
-                .from('user_media_tracking')
-                .select('profile_id, media_item_id, status, rating, is_private, shared_with, updated_at')
-                .in('profile_id', partnerIds)
-                .gte('updated_at', partnerSince)
-                .eq('is_private', false);
-              if (aErr) throw new Error(`partner: ${aErr.message}`);
-              const actTitles = await itemTitles(admin,
-                [...new Set((acts || []).map(a => a.media_item_id as string))]);
-
-              const lines: string[] = [];
-              const seen = new Set<string>();
-              for (const a of acts || []) {
+            const lines: string[] = [];
+            const seen = new Set<string>();
+            for (const a of acts) {
                 const mid = a.media_item_id as string;
                 if (!myItemIds.has(mid)) continue; // solo items que el destinatario tambien tiene
                 const sw = a.shared_with as string[] | null;
@@ -329,8 +439,8 @@ Deno.serve(async (req: Request) => {
                 // una misma actualizacion se notificaba dos veces
                 const dkey = `act:${mid}:${a.profile_id}:${String(a.updated_at).slice(0, 10)}`;
                 if (sentKeys.has(`partner|${dkey}`)) continue;
-                const title = actTitles.get(mid) || '?';
-                const who = nameOf.get(a.profile_id as string) || 'Pareja';
+                const title = titles.get(mid) || '?';
+                const who = nameByProfile.get(a.profile_id as string) || 'Pareja';
                 const bits = [`${who} actualizó **${title}**`];
                 if (a.status) bits.push(`→ ${STATUS_ES[a.status as string] || a.status}`);
                 if (a.rating != null) bits.push(`★${a.rating}`);
@@ -350,7 +460,6 @@ Deno.serve(async (req: Request) => {
             }
           }
         }
-      }
 
       if (!sections.length) continue;
 

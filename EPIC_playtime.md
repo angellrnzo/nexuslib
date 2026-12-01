@@ -77,3 +77,28 @@ ficha + Estadísticas (total del año, promedio, top por horas).
 - La RPC `get_items_merged` es crítica — un error rompe TODA la app.
   Probar exhaustivamente en standby antes de prod.
 - Migración aditiva (columna nullable) = segura, sin backfill.
+
+## Estado (2026-12-01, beta)
+
+- **Fase 1: EN PROD.** `playtime_hours` + input en ficha + tarjeta
+  "Horas Jugadas" en Estadísticas.
+- **Fase 2a — promedio: HECHO.** `st.horasComp`/`compHoras` en
+  `renderizarEstadisticas`; tarjeta muestra "Ø X h por completado"
+  (`st.havg`, ES+EN).
+- **Fase 2b — time_to_beat IGDB: CÓDIGO HECHO, BLOQUEADO POR CREDS.**
+  `igdbTtbForTitle` en providers.ts busca el juego en IGDB
+  (`game_time_to_beats.normtimes` → horas) y lo guarda como
+  `ttbMain`/`ttbCompletionist` → metadata `time_to_beat_*` → RPC
+  emite `ttbMain`/`ttbCompletionist` (migración 25). La ficha muestra
+  "est. IGDB: Xh principal · Yh completista · llevas Zh (P%)" vía
+  `ttb-hint-*`. **Problema:** los `IGDB_CLIENT_ID/SECRET` almacenados
+  (api_keys_pendientes.env) devuelven `invalid client` en
+  id.twitch.tv — hay que regenerar el Twitch app y re-setear los
+  secrets en standby+prod. Mientras tanto devuelve null (best-effort,
+  no rompe nada).
+- **Fase 2c — reto anual de horas: HECHO.** pseudo-categoría
+  `_horas` en metas anuales (`nexusChallengesCounts` suma
+  `playtime_hours` de Juegos completados del año;
+  `preferences.challenges.{year}.horas` guarda la meta; editor con
+  i18n `ch.hours`/`ch.hourshave`).
+- **Pendiente:** deploy a prod + merge beta→main; credenciales IGDB.

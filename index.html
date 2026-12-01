@@ -156,20 +156,20 @@
                 <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="menu.sync">Sincronizar</span>
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirCalendarioLanzamientos"]'>
-                <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
+                <svg class="ico ico-sm txt-links"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
-                <svg class="ico ico-sm" style="color:var(--danger-text);"><use href="#i-trash"/></svg> <span data-i18n="menu.papelera">Papelera</span>
+                <svg class="ico ico-sm txt-danger"><use href="#i-trash"/></svg> <span data-i18n="menu.papelera">Papelera</span>
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirVinculosModal"]'>
-                <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
+                <svg class="ico ico-sm txt-links"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
                 <span id="vinc-badge" class="menu-badge">0</span>
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirModalImport"]'>
-                <svg class="ico ico-sm" style="color:var(--links);"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
+                <svg class="ico ico-sm txt-links"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirModalInstall"]'>
-                <svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
+                <svg class="ico ico-sm txt-accent"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
               </button>
               <div class="menu-sep"></div>
               <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
@@ -183,7 +183,7 @@
               </a>
               <div class="menu-sep"></div>
               <button class="menu-item" data-act="menuRun" data-args='["nexusSignOut"]'>
-                <svg class="ico ico-sm" style="color:var(--danger-text);"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
+                <svg class="ico ico-sm txt-danger"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
               </button>
             </div>
           </div>
@@ -360,6 +360,13 @@
               <span class="nt-body">
                 <span class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</span>
                 <span class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</span>
+              </span>
+            </label>
+            <label class="nt-row">
+              <input type="checkbox" id="nt-prices" class="nt-check" checked>
+              <span class="nt-body">
+                <span class="nt-name" data-i18n="nt.prices">Ofertas de precio</span>
+                <span class="nt-hint" data-i18n="nt.priceshint">Juegos de tu lista de deseados que caen a su mínimo histórico.</span>
               </span>
             </label>
             <label class="nt-row">
@@ -589,7 +596,7 @@
   <div id="modal-papelera" role="presentation" data-act="cerrarPapelera">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:500px;">
       <button class="modal-close" data-act="cerrarPapelera"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--accent);"><use href="#i-trash"/></svg> <span data-i18n="modal.papelera">Papelera de Reciclaje</span></h2>
+      <h2 class="modal-title"><svg class="ico ico-lg txt-accent"><use href="#i-trash"/></svg> <span data-i18n="modal.papelera">Papelera de Reciclaje</span></h2>
       <div id="lista-papelera" class="papelera-list"></div>
     </div>
   </div>
@@ -611,7 +618,7 @@
   <div id="modal-calendario" role="presentation" data-act="cerrarCalendario">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:560px;">
       <button class="modal-close" data-act="cerrarCalendario"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--links);"><use href="#i-calendar"/></svg> <span data-i18n="modal.lanzamientos">Próximos lanzamientos</span></h2>
+      <h2 class="modal-title"><svg class="ico ico-lg txt-links"><use href="#i-calendar"/></svg> <span data-i18n="modal.lanzamientos">Próximos lanzamientos</span></h2>
       <div id="calendario-body"></div>
     </div>
   </div>
@@ -691,15 +698,15 @@
         
         <!-- INFO DE CAMPOS POR CATEGORÍA -->
         <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:color-mix(in srgb, var(--bright) 3%, transparent);padding:10px;border-radius:8px;">
-          <strong style="color:var(--text);" data-i18n="imp.fields">Campos CSV (en orden):</strong><br>
+          <strong class="txt-text" data-i18n="imp.fields">Campos CSV (en orden):</strong><br>
           <span id="import-fields-list">title, category, provider, external_id, status, rating, progress, notes</span><br><br>
-          <strong style="color:var(--text);" data-i18n="imp.example">Ejemplo CSV:</strong><br>
+          <strong class="txt-text" data-i18n="imp.example">Ejemplo CSV:</strong><br>
           <code id="import-example" style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
-          <strong style="color:var(--text);" data-i18n="imp.states">Estados:</strong> backlog, in_progress, completed
+          <strong class="txt-text" data-i18n="imp.states">Estados:</strong> backlog, in_progress, completed
         </div>
         
         <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
-          <strong style="color:var(--text);" data-i18n="imp.formats">Formatos soportados:</strong><br>
+          <strong class="txt-text" data-i18n="imp.formats">Formatos soportados:</strong><br>
           • <strong>CSV:</strong> <span data-i18n="imp.fmtcsv">columnas separadas por coma</span><br>
           • <strong>JSON:</strong> <span data-i18n="imp.fmtjson">array de objetos</span>
         </div>
@@ -727,72 +734,72 @@
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.ftitle">Título *</label>
-          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input" style="width:100%;">
+          <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
+          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fsubtype">Subtipo</label>
+          <label class="fld-lbl" data-i18n="cm.fsubtype">Subtipo</label>
           <div id="cm-subtype-container"></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="grid-2">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fyear">Año</label>
-            <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input" style="width:100%;">
+            <label class="fld-lbl" data-i18n="cm.fyear">Año</label>
+            <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcollection">Colección / Set</label>
-            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input" style="width:100%;">
+            <label class="fld-lbl" data-i18n="cm.fcollection">Colección / Set</label>
+            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="grid-2">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fnum">Nº colección</label>
-            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input" style="width:100%;">
+            <label class="fld-lbl" data-i18n="cm.fnum">Nº colección</label>
+            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.frarity">Rareza</label>
+            <label class="fld-lbl" data-i18n="cm.frarity">Rareza</label>
             <div id="cm-rarity-container"></div>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="grid-2">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fpieces">Piezas</label>
-            <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input" style="width:100%;">
+            <label class="fld-lbl" data-i18n="cm.fpieces">Piezas</label>
+            <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input">
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
-            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input" style="width:100%;">
+            <label class="fld-lbl" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
+            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input">
           </div>
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
-          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input" style="width:100%;">
+          <label class="fld-lbl" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
+          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcover">URL de portada (opcional)</label>
-          <input type="url" id="cm-cover" placeholder="https://…" class="modal-input" style="width:100%;">
+          <label class="fld-lbl" data-i18n="cm.fcover">URL de portada (opcional)</label>
+          <input type="url" id="cm-cover" placeholder="https://…" class="modal-input">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fdesc">Descripción (opcional)</label>
-          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input" style="width:100%;resize:vertical;"></textarea>
+          <label class="fld-lbl" data-i18n="cm.fdesc">Descripción (opcional)</label>
+          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input"></textarea>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="grid-2">
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fownership">Estado</label>
+            <label class="fld-lbl" data-i18n="cm.fownership">Estado</label>
             <div id="cm-ownership-container"></div>
           </div>
           <div>
-            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fcondition">Condición</label>
+            <label class="fld-lbl" data-i18n="cm.fcondition">Condición</label>
             <div id="cm-condition-container"></div>
           </div>
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fvalue">Valor estimado (€)</label>
-          <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input" style="width:100%;">
+          <label class="fld-lbl" data-i18n="cm.fvalue">Valor estimado (€)</label>
+          <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input">
         </div>
         <div>
-          <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;" data-i18n="cm.fnotes">Notas (opcional)</label>
-          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input" style="width:100%;resize:vertical;"></textarea>
+          <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
+          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
         </div>
         <div style="display:flex;gap:10px;margin-top:8px;">
           <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.cancel">Cancelar</button>
@@ -806,7 +813,7 @@
   <div id="modal-install" role="presentation" data-act="cerrarModalInstall">
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:460px;">
       <button class="modal-close" data-act="cerrarModalInstall"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg" style="color:var(--accent);"><use href="#i-download"/></svg> <span data-i18n="modal.install">Instalar NexusLib</span></h2>
+      <h2 class="modal-title"><svg class="ico ico-lg txt-accent"><use href="#i-download"/></svg> <span data-i18n="modal.install">Instalar NexusLib</span></h2>
       <p class="inst-desc" data-i18n="inst.desc">Lleva NexusLib en tu pantalla de inicio como una app: acceso directo, pantalla completa y funciona sin conexión.</p>
       <div id="inst-body"></div>
       <button id="inst-action-btn" class="btn btn-trailer" data-act="instalarApp" style="display:none;width:100%;margin-top:14px;">

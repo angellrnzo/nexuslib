@@ -1,13 +1,13 @@
 
     // beacon de errores a Supabase (tabla client_errors) — dedup por mensaje,
     // máx 10 reportes por sesión, nunca bloquea ni rompe la app
-    var _nexusErrSent = {}, _nexusErrCount = 0;
+    NEXUS.state._nexusErrSent = {}, NEXUS.state._nexusErrCount = 0;
     function nexusReportError(message, source, stack) {
       try {
-        if (_nexusErrCount >= 10) return;
+        if (NEXUS.state._nexusErrCount >= 10) return;
         var key = String(message).slice(0, 120);
-        if (_nexusErrSent[key]) return;
-        _nexusErrSent[key] = 1; _nexusErrCount++;
+        if (NEXUS.state._nexusErrSent[key]) return;
+        NEXUS.state._nexusErrSent[key] = 1; NEXUS.state._nexusErrCount++;
         nexusSb().then(function(sb) {
           sb.functions.invoke('client-errors', { body: {
             message: String(message).slice(0, 1000),
@@ -30,7 +30,7 @@
     });
 
     // ==================== BULK IMPORT CSV/JSON ====================
-    var _importCategory = 'Juegos';
+    NEXUS.state._importCategory = 'Juegos';
     var _importSchemas = {
       'Juegos': {
         fields: 'title, category, provider, external_id, status, rating, progress, notes',
@@ -60,24 +60,22 @@
     };
 
     window.abrirModalImport = function() {
-      document.getElementById('modal-import').style.display = 'flex';
-      document.getElementById('modal-import').style.opacity = '1';
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-import');
       document.getElementById('import-preview').style.display = 'none';
       document.getElementById('import-file').value = '';
       // Reset a primera categoría
-      _importCategory = 'Juegos';
+      NEXUS.state._importCategory = 'Juegos';
       updateImportSchema();
     };
 
     function updateImportSchema() {
-      var schema = _importSchemas[_importCategory];
+      var schema = _importSchemas[NEXUS.state._importCategory];
       if (!schema) return;
       document.getElementById('import-fields-list').textContent = schema.fields;
       document.getElementById('import-example').textContent = schema.example;
       // Actualizar tabs activos
       document.querySelectorAll('.import-tab').forEach(function(tab) {
-        var isActive = tab.dataset.cat === _importCategory;
+        var isActive = tab.dataset.cat === NEXUS.state._importCategory;
         tab.classList.toggle('active', isActive);
         tab.setAttribute('aria-selected', isActive);
       });
@@ -86,7 +84,7 @@
     // Event listeners para tabs
     document.querySelectorAll('.import-tab').forEach(function(tab) {
       tab.addEventListener('click', function() {
-        _importCategory = this.dataset.cat;
+        NEXUS.state._importCategory = this.dataset.cat;
         updateImportSchema();
       });
     });
@@ -121,7 +119,7 @@
     };
 
     // Modo edición: external_id del manual que se está actualizando (null = alta nueva)
-    var _cmEditId = null;
+    NEXUS.state._cmEditId = null;
 
     // Rellena el formulario con los datos de un item manual existente
     function _cmPrefill(item) {
@@ -160,10 +158,8 @@
 
     window.abrirModalCollectibleManual = function(item) {
       var m = document.getElementById('modal-collectible-manual');
-      m.style.display = 'flex';
-      m.style.opacity = '1';
-      history.pushState(null, '', window.location.href);
-      _cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
+      nexusOverlayOpen('modal-collectible-manual');
+      NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
 
       // Reset form
       ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
@@ -171,7 +167,7 @@
       });
       document.getElementById('cm-save-btn').disabled = false;
 
-      var editing = !!_cmEditId;
+      var editing = !!NEXUS.state._cmEditId;
       var titleEl = m.querySelector('.modal-title span');
       if (titleEl) titleEl.textContent = t(editing ? 'cm.edittitle' : 'cm.title');
       document.getElementById('cm-save-btn').textContent = t(editing ? 'cm.saveedit' : 'cm.save');
@@ -194,7 +190,7 @@
     };
 
     window.cerrarModalCollectibleManual = function() {
-      _cmEditId = null;
+      NEXUS.state._cmEditId = null;
       var m = document.getElementById('modal-collectible-manual');
       m.style.opacity = '0';
       setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
@@ -239,11 +235,11 @@
           value: value,
           notes: notes
         };
-        if (_cmEditId) ficha.external_id = _cmEditId;
+        if (NEXUS.state._cmEditId) ficha.external_id = NEXUS.state._cmEditId;
 
         var payload = {
           category: 'Coleccionables',
-          idOrUrlOrName: (_cmEditId ? 'manual-edit:' : 'manual-full:') + JSON.stringify(ficha),
+          idOrUrlOrName: (NEXUS.state._cmEditId ? 'manual-edit:' : 'manual-full:') + JSON.stringify(ficha),
           lang: NEXUS_LANG
         };
         
@@ -330,11 +326,11 @@
       for (var i = 0; i < total; i += CHUNK) {
         var chunk = items.slice(i, i + CHUNK).map(function(item) {
           // La pestaña de categoria manda: el usuario eligio donde importar
-          if (_importCategory) item.category = _importCategory;
+          if (NEXUS.state._importCategory) item.category = NEXUS.state._importCategory;
           return item;
         });
         var { data, error } = await sb.rpc('bulk_import_library_items', {
-          p_library_id: _nexusLibId,
+          p_library_id: NEXUS.state._nexusLibId,
           p_items: chunk
         });
         if (error) {

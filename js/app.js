@@ -1,11 +1,11 @@
 
     const CATEGORY_ORDER = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
-    var currentCategory = 'Juegos';
-    var elementosPorPagina = 36;
-    var paginaActual = 1;
-    var observer = null;
-    var itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [] };
-    var filteredItems = [];
+    NEXUS.state.currentCategory = 'Juegos';
+    NEXUS.state.elementosPorPagina = 36;
+    NEXUS.state.paginaActual = 1;
+    NEXUS.state.observer = null;
+    NEXUS.state.itemsByCategory = { Juegos: [], Peliculas_Series: [], Libros: [], Mangas: [] };
+    NEXUS.state.filteredItems = [];
 
     // ---- personas dinámicas (Phase 5: multi-vínculo) ----
     // get_items_merged emite campos sufijados por persona: estado{Sufijo},
@@ -14,7 +14,7 @@
     var PERSONA_PALETTE = ['#66c0f4', '#ff4d6d', '#7ee0a3', '#ffd479', '#b48cff', '#ff9f43', '#54e0c7', '#f368e0'];
     // personas sin vínculo aceptado -> verde neutro (el color codifica la relación)
     var PERSONA_DEFAULT_COLOR = '#7ee0a3';
-    var _personas = []; // registro global [{suffix,key,color}] ordenado alfabético
+    NEXUS.state._personas = []; // registro global [{suffix,key,color}] ordenado alfabético
 
     function nexusScanItemPersonas(it, set) {
       Object.keys(it || {}).forEach(function(k) {
@@ -25,8 +25,8 @@
 
     function nexusRebuildPersonas() {
       var set = {}, labels = {};
-      Object.keys(itemsByCategory).forEach(function(c) {
-        var arr = itemsByCategory[c] || [];
+      Object.keys(NEXUS.state.itemsByCategory).forEach(function(c) {
+        var arr = NEXUS.state.itemsByCategory[c] || [];
         // escaneo íntegro: una persona puede aparecer solo en items tardíos
         for (var i = 0; i < arr.length; i++) {
           var it = arr[i];
@@ -38,7 +38,7 @@
         }
       });
       var sufs = Object.keys(set).sort(function(a, b) { return a.localeCompare(b); });
-      _personas = sufs.map(function(suf, i) {
+      NEXUS.state._personas = sufs.map(function(suf, i) {
         return { suffix: suf, key: suf.toLowerCase(), color: PERSONA_DEFAULT_COLOR,
                  label: nexusPersonaDisplay(labels[suf]) || suf.toLowerCase() };
       });
@@ -57,7 +57,7 @@
     function nexusPersonaLabel(it, suf) {
       var v = it && it['username' + suf];
       if (v) return nexusPersonaDisplay(v);
-      var g = (_personas || []).filter(function(p) { return p.suffix === suf; })[0];
+      var g = (NEXUS.state._personas || []).filter(function(p) { return p.suffix === suf; })[0];
       return g ? g.label : suf.toLowerCase();
     }
 
@@ -72,7 +72,7 @@
         return a.localeCompare(b);
       });
       var cmap = {};
-      (_personas || []).forEach(function(p) { cmap[p.suffix] = p; });
+      (NEXUS.state._personas || []).forEach(function(p) { cmap[p.suffix] = p; });
       return sufs.map(function(suf) {
         var g = cmap[suf];
         return { suffix: suf, key: suf.toLowerCase(), mine: suf.toLowerCase() === yo,
@@ -117,7 +117,7 @@
     function nexusRenderFilterPersonas() {
       var wrap = document.getElementById('filter-personas');
       var prevEst = {}, prevNota = {};
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         var e = document.getElementById('filter-est-' + p.key);
         var n = document.getElementById('filter-nota-' + p.key);
         if (e) prevEst[p.key] = e.value;
@@ -125,7 +125,7 @@
       });
 
       var h = '';
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         h += '<div class="filter-group"><label>' + nexusPersonaDot(p, 12) + ' ' + vinculosEsc(p.label || p.key) + ' (' + t('fl.estado') + ')</label>' +
              nexusCustomSelectWrap('filter-est-' + p.key, [
                { v: 'todos', text: t('fl.todos') },
@@ -142,7 +142,7 @@
              ], prevNota[p.key] || '0') + '</div>';
       });
       if (wrap) wrap.innerHTML = h;
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         initCustomSelect('filter-est-' + p.key + '-dropdown', filtrarItems);
         initCustomSelect('filter-nota-' + p.key + '-dropdown', filtrarItems);
       });
@@ -153,10 +153,10 @@
         { v: 'cualquiera', text: t('fl.cualquiera') },
         { v: 'ninguno', text: t('fl.ninguno') }
       ];
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         dopts.push({ v: 'solo:' + p.key, text: tf('fl.solo', { n: p.label || p.key }) });
       });
-      if ((_personas || []).length > 1) dopts.push({ v: 'all', text: t('fl.todosigual') });
+      if ((NEXUS.state._personas || []).length > 1) dopts.push({ v: 'all', text: t('fl.todosigual') });
       nexusCSRebuildMenu('filter-deseado', dopts);
 
       // orden por nota de cada persona
@@ -165,21 +165,21 @@
         { v: 'za', text: t('sort.za') },
         { v: 'recientes', text: t('sort.recientes') }
       ];
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         oopts.push({ v: 'nota:' + p.key, text: tf('fl.nota', { n: p.label || p.key }) });
       });
       oopts.push({ v: 'puntuacion', text: t('sort.puntuacion') });
       nexusCSRebuildMenu('filter-orden', oopts);
     }
-    var currentItemId = '';
-    var currentTrailerUrl = '';
-    var busquedaFiltroActiva = false;
-    var hlsInstance = null;
+    NEXUS.state.currentItemId = '';
+    NEXUS.state.currentTrailerUrl = '';
+    NEXUS.state.busquedaFiltroActiva = false;
+    NEXUS.state.hlsInstance = null;
     var MAX_CACHE_AGE = 12 * 60 * 60 * 1000;
     const CACHE_VERSION = 'v25';
     // Cache namespaced por usuario: sin el uid, dos cuentas en el mismo
     // navegador compartian items cacheados hasta 12h (fuga entre usuarios)
-    function nexusCacheUid() { return (_nexusUser && _nexusUser.id) || 'anon'; }
+    function nexusCacheUid() { return (NEXUS.state._nexusUser && NEXUS.state._nexusUser.id) || 'anon'; }
     function nexusMediaKey(cat) { return 'media_lib_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
     function nexusMediaTimeKey(cat) { return 'media_lib_time_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
     // purga unica de claves con formato viejo (sin uid) — quedan huerfanas si no
@@ -190,8 +190,8 @@
         localStorage.setItem('nexus_cache_uid_purge', '1');
       }
     } catch (e) {}
-    var currentStatsProfile = 'ambos';
-    var currentStatsCategory = 'todas';
+    NEXUS.state.currentStatsProfile = 'ambos';
+    NEXUS.state.currentStatsCategory = 'todas';
 
     // ---- i18n (Phase 2.5): ES por defecto, EN opcional — diccionario manual ----
     var NEXUS_LANG = (function () {
@@ -260,7 +260,7 @@
         'pa.pendiente': 'Pendiente', 'pa.sinnota': 'Sin nota', 'pa.wish': 'Marcar como deseado',
         'st.nojugado': 'Pendiente / No jugado', 'st.enproceso': 'En proceso', 'st.completado': 'Completado',
         'pa.progph': 'Progreso (ej. T2 E04)...', 'pa.chaps': 'Capítulos leídos', 'pa.chapstotal': 'Total manual',
-        'pa.horas': 'Horas jugadas',
+        'pa.horas': 'Horas jugadas', 'pa.ttb': 'est. IGDB: {m}h principal · {c}h completista', 'pa.ttbvs': ' · llevas {h}h ({p}%)',
         'pa.leidos': 'Leídos', 'pa.total': 'Total', 'pa.noteph': 'Apunte rápido de {n}...', 'btn.send': 'Enviar',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item no encontrado en el catálogo.', 'err.itemnf2': 'Item no encontrado.',
         'err.elemnf': 'No se encontró el elemento.', 'err.owntrack': 'Solo puedes editar tu propio tracking.',
@@ -319,7 +319,7 @@
         'st.todos': 'Todos', 'st.edit': 'Editar perfil', 'st.total': 'Biblioteca Total', 'st.items': 'Elementos registrados',
         'st.comp': 'Completados', 'st.compdesc': 'Fines de obra alcanzados', 'st.proc': 'En Proceso', 'st.procdesc': 'Actualmente activos',
         'st.wish': 'Lista de Deseados', 'st.wishdesc': 'Guardados en wishlist', 'st.avg': 'Nota Media Otorgada',
-        'st.avgdesc': 'Basado en valoraciones', 'st.horas': 'Horas Jugadas', 'st.horasdesc': 'Total declarado en Juegos', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
+        'st.avgdesc': 'Basado en valoraciones', 'st.horas': 'Horas Jugadas', 'st.horasdesc': 'Total declarado en Juegos', 'st.havg': '· Ø {h} h por completado', 'st.upcoming': 'Próximos Estrenos', 'st.upcomingdesc': 'Wishlist con fecha ≤ 90 días',
         'st.balance': 'Balance y Retos', 'st.compacc': 'Completados acumulados', 'st.expand': 'Desplegar',
         'st.breakdown': 'Desglose general:', 'st.noteavg': 'nota media', 'st.ratings': 'valoraciones',
         'st.more': '…y {n} más', 'st.nofecha': '{n} en wishlist sin fecha confirmada',
@@ -392,6 +392,7 @@
         'nt.releases': 'Lanzamientos próximos', 'nt.releaseshint': 'Juegos, series, libros y cómics que estrenan pronto en tus listas.',
         'nt.reminders': 'Recordatorios', 'nt.remindershint': 'Resumen semanal de items que llevas tiempo sin tocar.',
         'nt.partner': 'Actividad de tu pareja', 'nt.partnerhint': 'Cuando un usuario vinculado avance en items que comparten.',
+        'nt.prices': 'Ofertas de precio', 'nt.priceshint': 'Juegos de tu lista de deseados que caen a su mínimo histórico.',
         'nt.discord': 'Webhook de Discord', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
         'nt.webhookhint': 'En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.',
         'nt.push': 'Notificaciones del navegador', 'nt.pushhint': 'Avisos push en este dispositivo. Requiere permiso del navegador y service worker.',
@@ -402,7 +403,7 @@
         'nt.pushfail': 'No se pudo activar. Inténtalo de nuevo.',
         'ch.title': 'Retos anuales', 'ch.edit': 'Editar metas', 'ch.save': 'Guardar', 'ch.cancel': 'Cancelar',
         'ch.nogoal': 'Aún no tienes metas para {year}. Pulsa "Editar metas" para definir cuántos items quieres completar por categoría.',
-        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}',
+        'ch.editing': 'Metas para {year}', 'ch.have': 'llevas {n}', 'ch.horas': 'Horas jugadas (Juegos)',
         'mods.nameph': 'Nombre del mod', 'mods.verph': 'Versión del juego (ej. v1.7.9b)', 'mods.urlph': 'URL del mod',
         'mods.notesph': 'Notas (load order, dependencias...)', 'mods.save': 'Guardar mod', 'mods.noversion': 'Sin versión',
         'mods.noname': 'Ponle nombre al mod.', 'btn.cerrar': 'Cerrar', 'btn.guardar': 'Guardar',
@@ -489,7 +490,7 @@
         'pa.pendiente': 'Pending', 'pa.sinnota': 'No rating', 'pa.wish': 'Mark as wanted',
         'st.nojugado': 'Pending / Not started', 'st.enproceso': 'In progress', 'st.completado': 'Completed',
         'pa.progph': 'Progress (e.g. S2 E04)...', 'pa.chaps': 'Chapters read', 'pa.chapstotal': 'Manual total',
-        'pa.horas': 'Hours played',
+        'pa.horas': 'Hours played', 'pa.ttb': 'IGDB est.: {m}h main · {c}h completionist', 'pa.ttbvs': ' · yours {h}h ({p}%)',
         'pa.leidos': 'Read', 'pa.total': 'Total', 'pa.noteph': 'Quick note for {n}...', 'btn.send': 'Send',
         'err.prefix': 'Error: ', 'err.generic': 'Error', 'err.itemnf': 'Item not found in catalog.', 'err.itemnf2': 'Item not found.',
         'err.elemnf': 'Item not found.', 'err.owntrack': 'You can only edit your own tracking.',
@@ -548,7 +549,7 @@
         'st.todos': 'All', 'st.edit': 'Edit profile', 'st.total': 'Total Library', 'st.items': 'Registered items',
         'st.comp': 'Completed', 'st.compdesc': 'Finished works', 'st.proc': 'In Progress', 'st.procdesc': 'Currently active',
         'st.wish': 'Wishlist', 'st.wishdesc': 'Saved in wishlist', 'st.avg': 'Average Rating Given',
-        'st.avgdesc': 'Based on ratings', 'st.horas': 'Hours Played', 'st.horasdesc': 'Total declared in Games', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
+        'st.avgdesc': 'Based on ratings', 'st.horas': 'Hours Played', 'st.horasdesc': 'Total declared in Games', 'st.havg': '· Ø {h} h per completed', 'st.upcoming': 'Upcoming Releases', 'st.upcomingdesc': 'Wishlist with date ≤ 90 days',
         'st.balance': 'Balance & Challenges', 'st.compacc': 'Cumulative completions', 'st.expand': 'Expand',
         'st.breakdown': 'General breakdown:', 'st.noteavg': 'average rating', 'st.ratings': 'ratings',
         'st.more': '…and {n} more', 'st.nofecha': '{n} in wishlist with no confirmed date',
@@ -621,6 +622,7 @@
         'nt.releases': 'Upcoming releases', 'nt.releaseshint': 'Games, shows, books and comics releasing soon in your lists.',
         'nt.reminders': 'Reminders', 'nt.remindershint': 'Weekly digest of items you have not touched in a while.',
         'nt.partner': 'Partner activity', 'nt.partnerhint': 'When a linked user makes progress on items you share.',
+        'nt.prices': 'Price drops', 'nt.priceshint': 'Wishlisted games that hit their historical low.',
         'nt.discord': 'Discord webhook', 'nt.webhookph': 'https://discord.com/api/webhooks/…',
         'nt.webhookhint': 'In Discord: Channel settings → Integrations → Webhooks → Copy URL. Empty = no alerts.',
         'nt.push': 'Browser notifications', 'nt.pushhint': 'Push alerts on this device. Requires browser permission and service worker.',
@@ -631,7 +633,7 @@
         'nt.pushfail': 'Could not enable. Try again.',
         'ch.title': 'Annual challenges', 'ch.edit': 'Edit goals', 'ch.save': 'Save', 'ch.cancel': 'Cancel',
         'ch.nogoal': 'No goals set for {year} yet. Tap "Edit goals" to define how many items you want to complete per category.',
-        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done',
+        'ch.editing': 'Goals for {year}', 'ch.have': '{n} done', 'ch.horas': 'Hours played (Games)',
         'mods.nameph': 'Mod name', 'mods.verph': 'Game version (e.g. v1.7.9b)', 'mods.urlph': 'Mod URL',
         'mods.notesph': 'Notes (load order, dependencies...)', 'mods.save': 'Save mod', 'mods.noversion': 'No version',
         'mods.noname': 'Name the mod.', 'btn.cerrar': 'Close', 'btn.guardar': 'Save',
@@ -862,7 +864,7 @@
         const dt = Date.now() - touchStartTime;
 
         if (dt < 550 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-          const idx = CATEGORY_ORDER.indexOf(currentCategory);
+          const idx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
           if (idx === -1) return;
           if (dx < 0 && idx < CATEGORY_ORDER.length - 1) {
             cambiarCategoria(CATEGORY_ORDER[idx + 1]);
@@ -874,25 +876,19 @@
     }
 
     window.onload = function() {
-      if (NEXUS_MODE) { nexusBoot(nexusInitApp); return; }
-      nexusInitApp();
+      nexusBoot(nexusInitApp);
     };
 
     function nexusInitApp() {
       nexusHideBoot();
-      if (NEXUS_MODE) {
-        var fab = document.getElementById('touch-fab');
-        if (fab) fab.title = t('touch.title');
-        nexusRefreshSocialBadges();
-        setInterval(nexusRefreshSocialBadges, 30000);
-        document.addEventListener('visibilitychange', function() {
-          if (!document.hidden) nexusRefreshSocialBadges();
-        });
-        window.addEventListener('focus', nexusRefreshSocialBadges);
-      } else {
-        var fabOff = document.getElementById('touch-fab');
-        if (fabOff) fabOff.style.display = 'none';
-      }
+      var fab = document.getElementById('touch-fab');
+      if (fab) fab.title = t('touch.title');
+      nexusRefreshSocialBadges();
+      setInterval(nexusRefreshSocialBadges, 30000);
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) nexusRefreshSocialBadges();
+      });
+      window.addEventListener('focus', nexusRefreshSocialBadges);
       configurarFiltrosCategoria('Juegos');
       applyStaticI18n();
       cargarCategoria('Juegos', false);
@@ -903,8 +899,8 @@
       if (inputBuscarEl) {
         inputBuscarEl.addEventListener('focus', function() {
           cerrarBusquedaAgregar();
-          if (!busquedaFiltroActiva) {
-            busquedaFiltroActiva = true;
+          if (!NEXUS.state.busquedaFiltroActiva) {
+            NEXUS.state.busquedaFiltroActiva = true;
             history.pushState({ sf: true }, '', window.location.href);
           }
         });
@@ -914,32 +910,57 @@
       // — nexusInitApp podia abortar antes de registrarlos y el back no cerraba modales
     };
 
+    // ---- pila de overlays (modales) ----
+    // nexusOverlayOpen(id) = display flex + fade-in + pushState + apilar.
+    // El popstate cierra la cima de la pila (LIFO = orden real de apertura,
+    // mejor que la cadena de prioridades hardcodeada que habia antes).
+    // Para anadir un modal nuevo: registrar su cerrador aqui y abrir con
+    // nexusOverlayOpen('su-id') — no hace falta tocar el popstate.
+    NEXUS.state._ovStack = [];
+    NEXUS.state._ovClose = {
+      'nexus-lightbox': function() { nexusCloseLightbox(); },
+      'modal-confirm': function() { cerrarConfirmModal(); },
+      'modal': function() { cerrarModal(); },
+      'modal-papelera': function() { cerrarPapelera(); },
+      'modal-match': function() { cerrarMatchModal(); },
+      'modal-calendario': function() { cerrarCalendario(); },
+      'modal-vinculos': function() { cerrarVinculosModal(); },
+      'modal-import': function() { cerrarModalImport(); },
+      'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
+      'modal-install': function() { cerrarModalInstall(); }
+    };
+    function nexusOverlayOpen(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var i = NEXUS.state._ovStack.indexOf(id);
+      if (i !== -1) NEXUS.state._ovStack.splice(i, 1); // re-apertura: una sola entrada
+      NEXUS.state._ovStack.push(id);
+      el.style.display = 'flex';
+      requestAnimationFrame(function() { requestAnimationFrame(function() { el.style.opacity = '1'; }); });
+      history.pushState(null, '', window.location.href);
+    }
+    // popstate: cierra el overlay abierto mas recientemente; false si no habia
+    function nexusOverlayCloseTop() {
+      while (NEXUS.state._ovStack.length) {
+        var id = NEXUS.state._ovStack.pop();
+        var el = document.getElementById(id);
+        if (el && el.style.display === 'flex' && NEXUS.state._ovClose[id]) {
+          NEXUS.state._ovClose[id]();
+          return true;
+        }
+      }
+      return false;
+    }
+
     // ---- listeners globales de navegacion/UI (top-level: no dependen del init) ----
     window.addEventListener('popstate', function(event) {
       var dropdown = document.getElementById('search-dropdown');
-        var panelFiltros = document.getElementById('panel-filtros');
-        var modalDetalle = document.getElementById('modal');
-        var modalPapelera = document.getElementById('modal-papelera');
-        var modalMatch = document.getElementById('modal-match');
-        var modalCalendario = document.getElementById('modal-calendario');
-        var modalVinculos = document.getElementById('modal-vinculos');
-        var modalImport = document.getElementById('modal-import');
-        var modalManual = document.getElementById('modal-collectible-manual');
-        var modalInstall = document.getElementById('modal-install');
-        var modalConfirm = document.getElementById('modal-confirm');
-        var lbEl = document.getElementById('nexus-lightbox');
+      var panelFiltros = document.getElementById('panel-filtros');
 
-        if (lbEl && lbEl.style.display === 'flex') { nexusCloseLightbox(); history.pushState(null, '', window.location.href); }
-        else if (modalConfirm && modalConfirm.style.display === 'flex') { cerrarConfirmModal(); history.pushState(null, '', window.location.href); }
-        else if (modalDetalle.style.display === 'flex') { cerrarModal(); history.pushState(null, '', window.location.href); }
-        else if (modalPapelera.style.display === 'flex') { cerrarPapelera(); history.pushState(null, '', window.location.href); }
-        else if (modalMatch.style.display === 'flex') { cerrarMatchModal(); history.pushState(null, '', window.location.href); }
-        else if (modalCalendario && modalCalendario.style.display === 'flex') { cerrarCalendario(); history.pushState(null, '', window.location.href); }
-        else if (modalVinculos && modalVinculos.style.display === 'flex') { cerrarVinculosModal(); history.pushState(null, '', window.location.href); }
-        else if (modalImport && modalImport.style.display === 'flex') { cerrarModalImport(); history.pushState(null, '', window.location.href); }
-        else if (modalManual && modalManual.style.display === 'flex') { cerrarModalCollectibleManual(); history.pushState(null, '', window.location.href); }
-        else if (modalInstall && modalInstall.style.display === 'flex') { cerrarModalInstall(); history.pushState(null, '', window.location.href); }
-        else if (_touchInboxOpen) {
+      if (nexusOverlayCloseTop()) {
+        history.pushState(null, '', window.location.href);
+      }
+      else if (NEXUS.state._touchInboxOpen) {
           cerrarTouchInbox();
           history.pushState(null, '', window.location.href);
         }
@@ -952,8 +973,8 @@
           document.getElementById('btn-toggle-filtros').classList.remove('active');
           history.pushState(null, '', window.location.href);
         }
-        else if (busquedaFiltroActiva || document.activeElement === document.getElementById('inputBuscar')) {
-          busquedaFiltroActiva = false;
+        else if (NEXUS.state.busquedaFiltroActiva || document.activeElement === document.getElementById('inputBuscar')) {
+          NEXUS.state.busquedaFiltroActiva = false;
           document.getElementById('inputBuscar').blur();
           history.pushState(null, '', window.location.href);
         }
@@ -978,7 +999,7 @@
         }
         var tBox = document.getElementById('touch-inbox');
         var tFab = document.getElementById('touch-fab');
-        if (_touchInboxOpen && tBox && !tBox.contains(e.target) && !(tFab && tFab.contains(e.target))) {
+        if (NEXUS.state._touchInboxOpen && tBox && !tBox.contains(e.target) && !(tFab && tFab.contains(e.target))) {
           cerrarTouchInbox();
         }
         var dd = document.getElementById('search-dropdown');
@@ -994,7 +1015,7 @@
         if (e.key === 'Escape' && document.getElementById('add-wrapper-box').classList.contains('expanded')) {
           cerrarBusquedaAgregar();
         }
-        if (e.key === 'Escape' && _touchInboxOpen) cerrarTouchInbox();
+        if (e.key === 'Escape' && NEXUS.state._touchInboxOpen) cerrarTouchInbox();
       });
 
     function precargarCategoriaSilenciosa(cat) {
@@ -1003,22 +1024,20 @@
         var raw = localStorage.getItem(nexusMediaKey(cat));
         var ts = localStorage.getItem(nexusMediaTimeKey(cat));
         if (raw && ts) {
-          itemsByCategory[cat] = JSON.parse(raw);
+          NEXUS.state.itemsByCategory[cat] = JSON.parse(raw);
           _hasFresh = (Date.now() - Number(ts) < MAX_CACHE_AGE);
           if (_hasFresh) return;
         }
       } catch (e) {}
 
-      nexusApi
-        .withSuccessHandler(function(lista) {
-          itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
-          try {
-            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
-          } catch (e) {}
-          if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-        })
-        .getItems(cat);
+      nexusApi.getItems(cat).then(function(lista) {
+        NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        try {
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+        } catch (e) {}
+        if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
+      }).catch(function(e) { console.error(e); });
     }
 
     function activarModoBusquedaAgregar(activar) {
@@ -1088,12 +1107,12 @@
     }
 
     function cambiarCategoria(cat) {
-      if (cat === currentCategory) return;
-      var _prevIdx = CATEGORY_ORDER.indexOf(currentCategory);
+      if (cat === NEXUS.state.currentCategory) return;
+      var _prevIdx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
       var _newIdx = CATEGORY_ORDER.indexOf(cat);
       var _dir = (_prevIdx !== -1 && _newIdx > _prevIdx) ? 'next' : (_prevIdx !== -1 ? 'prev' : '');
-      currentCategory = cat;
-      paginaActual = 1;
+      NEXUS.state.currentCategory = cat;
+      NEXUS.state.paginaActual = 1;
       window._pendingGridDir = _dir;
       window.scrollTo(0, 0);
 
@@ -1167,7 +1186,7 @@
           var ts = localStorage.getItem(nexusMediaTimeKey(cat));
           if (raw && ts) {
             var cached = JSON.parse(raw);
-            itemsByCategory[cat] = cached;
+            NEXUS.state.itemsByCategory[cat] = cached;
             if (Date.now() - Number(ts) < MAX_CACHE_AGE) {
               nexusRebuildPersonas();
               nexusRenderFilterPersonas();
@@ -1178,57 +1197,54 @@
           }
         } catch (e) {}
       }
-      if (_stale && currentCategory === cat) {
+      if (_stale && NEXUS.state.currentCategory === cat) {
         nexusRebuildPersonas();
         nexusRenderFilterPersonas();
         filtrarItems();
       }
 
       var grid = document.getElementById('grid');
-      if (currentCategory === cat) {
+      if (NEXUS.state.currentCategory === cat) {
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
-      nexusApi
-        .withSuccessHandler(function(lista) {
-          itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
-          try {
-            localStorage.setItem(nexusMediaKey(cat), JSON.stringify(itemsByCategory[cat]));
-            localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
-          } catch (e) {}
-          nexusRebuildPersonas();
-          nexusRenderFilterPersonas();
-          if (currentCategory === cat) filtrarItems();
-          else if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-        })
-        .withFailureHandler(function(err) {
-          // Supabase free-tier pause: el proyecto duerme tras ~7d sin uso y el
-          // primer request tarda ~30s en despertar. Detectar y reintentar una vez.
-          var off = !navigator.onLine;
-          var paused = !off && /pause|timed?\s*out|timeout|failed to fetch|network|503|502/i.test(String(err && err.message || ''));
-          var descTxt = off ? t('toast.offline') : (paused ? t('err.pause') : (err.message || ''));
-          // si habia cache stale, el grid ya tiene datos — solo avisar
-          if (currentCategory === cat && !(itemsByCategory[cat] && itemsByCategory[cat].length)) {
-            if (paused && !window._nexusWakeRetry) {
-              window._nexusWakeRetry = true;
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
-              setTimeout(function() { window._nexusWakeRetry = false; cargarCategoria(cat, true); }, 35000);
-            } else {
-              grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
-            }
-          } else if (currentCategory === cat) {
-            showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
+      nexusApi.getItems(cat).then(function(lista) {
+        NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
+        try {
+          localStorage.setItem(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
+          localStorage.setItem(nexusMediaTimeKey(cat), String(Date.now()));
+        } catch (e) {}
+        nexusRebuildPersonas();
+        nexusRenderFilterPersonas();
+        if (NEXUS.state.currentCategory === cat) filtrarItems();
+        else if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
+      }).catch(function(err) {
+        // Supabase free-tier pause: el proyecto duerme tras ~7d sin uso y el
+        // primer request tarda ~30s en despertar. Detectar y reintentar una vez.
+        var off = !navigator.onLine;
+        var paused = !off && /pause|timed?\s*out|timeout|failed to fetch|network|503|502/i.test(String(err && err.message || ''));
+        var descTxt = off ? t('toast.offline') : (paused ? t('err.pause') : (err.message || ''));
+        // si habia cache stale, el grid ya tiene datos — solo avisar
+        if (NEXUS.state.currentCategory === cat && !(NEXUS.state.itemsByCategory[cat] && NEXUS.state.itemsByCategory[cat].length)) {
+          if (paused && !window._nexusWakeRetry) {
+            window._nexusWakeRetry = true;
+            grid.innerHTML = nexusStateBox('err', 'i-x', t('err.pause'), '', '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
+            setTimeout(function() { window._nexusWakeRetry = false; cargarCategoria(cat, true); }, 35000);
+          } else {
+            grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
           }
-        })
-        .getItems(cat);
+        } else if (NEXUS.state.currentCategory === cat) {
+          showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
+        }
+      });
     }
 
     function forzarSincronizacion() {
-      if (currentCategory === 'Estadisticas') {
+      if (NEXUS.state.currentCategory === 'Estadisticas') {
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => cargarCategoria(c, true));
         showToast(t('toast.statsupd'), 'success');
       } else {
-        cargarCategoria(currentCategory, true);
+        cargarCategoria(NEXUS.state.currentCategory, true);
       }
     }
 
@@ -1282,7 +1298,7 @@
         var wrapEl = document.getElementById(id + '-dropdown');
         if (!wrapEl) return;
         var cb = (cat === 'Peliculas_Series' && id === 'f-extra-1')
-          ? function(val) { fSubcat = val; filtrarItems(); }
+          ? function(val) { NEXUS.state.fSubcat = val; filtrarItems(); }
           : filtrarItems;
         initCustomSelect(id + '-dropdown', cb);
       });
@@ -1436,7 +1452,10 @@
     function onNotaChange(el, persona) { guardarNotaJugador(persona, el.value); }
 
     function resetFiltros(noRender) {
-      (_personas || []).forEach(function(p) {
+      // data-act siempre añade el MouseEvent como último arg: sin este guard
+      // noRender recibía el evento (truthy) y se saltaba filtrarItems()
+      if (typeof noRender !== 'boolean') noRender = false;
+      (NEXUS.state._personas || []).forEach(function(p) {
         var e = document.getElementById('filter-est-' + p.key);
         var n = document.getElementById('filter-nota-' + p.key);
         if (e) e.value = 'todos';
@@ -1444,7 +1463,7 @@
       });
       document.getElementById('filter-deseado').value = 'todos';
       document.getElementById('filter-orden').value = 'az';
-      fSubcat = 'todos';
+      NEXUS.state.fSubcat = 'todos';
       ['f-extra-1', 'f-extra-2', 'f-extra-3'].forEach(id => {
         var el = document.getElementById(id);
         if (el) el.value = 'todos';
@@ -1453,7 +1472,7 @@
       if (!noRender) filtrarItems();
     }
 
-    var fSubcat = 'todos'; // sub-filtro Cine y Series: todos|pelicula|serie|anime
+    NEXUS.state.fSubcat = 'todos'; // sub-filtro Cine y Series: todos|pelicula|serie|anime
 
     // mapa canónico de estadoEmision: variantes ES/EN -> clave interna estable
     var NEXUS_EMISION_MAP = {
@@ -1475,8 +1494,8 @@
     }
 
     function filtrarItems() {
-      paginaActual = 1;
-      var lista = itemsByCategory[currentCategory] || [];
+      NEXUS.state.paginaActual = 1;
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
       var q = document.getElementById('inputBuscar').value.toLowerCase().trim();
       var fDeseado = document.getElementById('filter-deseado').value;
       var fOrden = document.getElementById('filter-orden').value;
@@ -1487,7 +1506,7 @@
       // filtros por persona: {key: {est, notaMin}}
       var fPers = {};
       var hayPers = false;
-      (_personas || []).forEach(function(p) {
+      (NEXUS.state._personas || []).forEach(function(p) {
         var est = document.getElementById('filter-est-' + p.key);
         var nota = document.getElementById('filter-nota-' + p.key);
         var fv = est ? est.value : 'todos';
@@ -1500,13 +1519,13 @@
       document.getElementById('btn-toggle-filtros').classList.toggle('has-filters', hayFiltros);
 
       // sub-filtro superior solo para Peliculas_Series
-      if (currentCategory === 'Peliculas_Series' && fSubcat !== 'todos') {
+      if (NEXUS.state.currentCategory === 'Peliculas_Series' && NEXUS.state.fSubcat !== 'todos') {
         lista = lista.filter(function(it) {
           var tipo = String(it.tipo || '');
           var esAnime = tipo === 'Serie' && /animaci/i.test(String(it.generos || ''));
-          if (fSubcat === 'pelicula') return tipo === 'Película';
-          if (fSubcat === 'serie') return tipo === 'Serie' && !esAnime;
-          if (fSubcat === 'anime') return esAnime;
+          if (NEXUS.state.fSubcat === 'pelicula') return tipo === 'Película';
+          if (NEXUS.state.fSubcat === 'serie') return tipo === 'Serie' && !esAnime;
+          if (NEXUS.state.fSubcat === 'anime') return esAnime;
           return true;
         });
       }
@@ -1537,11 +1556,11 @@
         if (fDeseado === 'all' && !allDeseado) return false;
         if (fDeseado.indexOf('solo:') === 0) {
           var sk = fDeseado.slice(5);
-          var sp = (_personas || []).filter(function(x) { return x.key === sk; })[0];
+          var sp = (NEXUS.state._personas || []).filter(function(x) { return x.key === sk; })[0];
           if (sp && !it['deseado' + sp.suffix]) return false;
         }
 
-        if (currentCategory === 'Juegos') {
+        if (NEXUS.state.currentCategory === 'Juegos') {
           var modos = String(it.modos || '').toLowerCase();
           if (e1 === 'coop' && !(modos.includes('co-op') || modos.includes('cooperativo') || modos.includes('remote play'))) return false;
           if (e1 !== 'todos' && e1 !== 'coop' && !modos.includes(e1.toLowerCase())) return false;
@@ -1550,16 +1569,16 @@
           var gratis = pr.includes('gratis') || pr.includes('free');
           if (e3 === 'gratis' && !gratis) return false;
           if (e3 === 'pago' && (gratis || !pr || pr === 'n/a')) return false;
-        } else if (currentCategory === 'Peliculas_Series') {
-          // e1 (Tipo) lo maneja el sub-filtro fSubcat — evita doble filtro
+        } else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
+          // e1 (Tipo) lo maneja el sub-filtro NEXUS.state.fSubcat — evita doble filtro
           if (e2 !== 'todos' && !String(it.plataformas || '').toLowerCase().includes(e2.toLowerCase())) return false;
           if (e3 !== 'todos' && !nexusEmisionMatch(it.estadoEmision, e3)) return false;
-        } else if (currentCategory === 'Libros') {
+        } else if (NEXUS.state.currentCategory === 'Libros') {
           var pags = parseInt(String(it.extension || '').replace(/\D/g, ''), 10) || 0;
           if (e1 === 'corto' && (pags === 0 || pags >= 250)) return false;
           if (e1 === 'medio' && (pags < 250 || pags > 500)) return false;
           if (e1 === 'largo' && pags <= 500) return false;
-        } else if (currentCategory === 'Mangas') {
+        } else if (NEXUS.state.currentCategory === 'Mangas') {
           if (e1 !== 'todos' && !nexusEmisionMatch(it.estadoEmision, e1)) return false;
           if (e2 !== 'todos' && !String(it.demografia || '').toLowerCase().includes(e2.toLowerCase())) return false;
         }
@@ -1576,26 +1595,26 @@
         return num;
       }
 
-      filteredItems = [].concat(filtrados).sort(function(a, b) {
+      NEXUS.state.filteredItems = [].concat(filtrados).sort(function(a, b) {
         if (fOrden === 'za') return String(b.titulo).localeCompare(String(a.titulo));
         if (fOrden === 'recientes') return (b.index || 0) - (a.index || 0);
         if (fOrden.indexOf('nota:') === 0) {
           var ok = fOrden.slice(5);
-          var op = (_personas || []).filter(function(x) { return x.key === ok; })[0];
+          var op = (NEXUS.state._personas || []).filter(function(x) { return x.key === ok; })[0];
           if (op) return (b['estrellas' + op.suffix] || 0) - (a['estrellas' + op.suffix] || 0);
         }
         if (fOrden === 'puntuacion') return obtenerPuntuacionNormalizada(b.puntuacion) - obtenerPuntuacionNormalizada(a.puntuacion);
         return String(a.titulo).localeCompare(String(b.titulo));
       });
 
-      actualizarStats(lista.length, filteredItems.length);
-      renderGrid(filteredItems);
+      actualizarStats(lista.length, NEXUS.state.filteredItems.length);
+      renderGrid(NEXUS.state.filteredItems);
     }
 
     function actualizarStats(total, mostrados) {
       var bar = document.getElementById('stats-bar');
       if (!total) { bar.style.display = 'none'; return; }
-      var lista = itemsByCategory[currentCategory] || [];
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
       var pills = '';
       nexusPersonasOrdered().forEach(function(p) {
         var cN = lista.filter(function(x) {
@@ -1604,7 +1623,7 @@
         pills += `<div class="stat-pill">${nexusPersonaDot(p, 12)} ${t('st.comp_lc')}: <strong>${cN}</strong></div>`;
       });
       var des = lista.filter(function(x) {
-        return (_personas || []).some(function(p) { return x['deseado' + p.suffix] && x['visible' + p.suffix] !== false; });
+        return (NEXUS.state._personas || []).some(function(p) { return x['deseado' + p.suffix] && x['visible' + p.suffix] !== false; });
       }).length;
 
       bar.style.display = 'flex';
@@ -1653,8 +1672,8 @@
       return u;
     }
 
-    var _nexusLastTouchTs = 0;
-    document.addEventListener('touchstart', function() { _nexusLastTouchTs = Date.now(); }, true);
+    NEXUS.state._nexusLastTouchTs = 0;
+    document.addEventListener('touchstart', function() { NEXUS.state._nexusLastTouchTs = Date.now(); }, true);
 
     // double-tap en tarjeta: burst + toggle wishlist propio (sin abrir modal)
     function nexusHeartBurst(card) {
@@ -1665,34 +1684,34 @@
       setTimeout(function() { hb.remove(); }, 650);
     }
     function nexusToggleDeseadoCard(it) {
-      var me = (_personas || []).find(function(p) { return p.mine; });
+      var me = (NEXUS.state._personas || []).find(function(p) { return p.mine; });
       if (!me) return;
       var suf = me.suffix;
       var nuevo = !Boolean(it['deseado' + suf]);
       it['deseado' + suf] = nuevo;
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
-      nexusApi.guardarDeseadoItem(currentCategory, it.id, suf, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, it.id, suf, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
-    var _scrollPauseT = null;
+    NEXUS.state._scrollPauseT = null;
     document.addEventListener('scroll', function() {
       document.documentElement.classList.add('scrolling');
-      clearTimeout(_scrollPauseT);
-      _scrollPauseT = setTimeout(function() { document.documentElement.classList.remove('scrolling'); }, 150);
+      clearTimeout(NEXUS.state._scrollPauseT);
+      NEXUS.state._scrollPauseT = setTimeout(function() { document.documentElement.classList.remove('scrolling'); }, 150);
     }, { passive: true });
 
-    var _gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
+    NEXUS.state._gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
     function renderGrid(items) {
       var grid = document.getElementById('grid');
       if (!items || items.length === 0) {
-        _gridRendered = null;
+        NEXUS.state._gridRendered = null;
         grid.innerHTML = nexusStateBox('empty', 'i-search', t('grid.empty'), t('grid.emptydesc'));
         return;
       }
-      var itemsVisibles = items.slice(0, paginaActual * elementosPorPagina);
-      var prev = _gridRendered;
+      var itemsVisibles = items.slice(0, NEXUS.state.paginaActual * NEXUS.state.elementosPorPagina);
+      var prev = NEXUS.state._gridRendered;
       var appendOnly = prev && prev.items === items && itemsVisibles.length > prev.count;
       var frag = document.createDocumentFragment();
 
@@ -1710,7 +1729,7 @@
           _tapTs = n;
         }, { passive: true });
         card.addEventListener('dblclick', function(e) {
-          if (Date.now() - _nexusLastTouchTs < 1000) return; // touch ya lo maneja touchend
+          if (Date.now() - NEXUS.state._nexusLastTouchTs < 1000) return; // touch ya lo maneja touchend
           e.preventDefault();
           nexusHeartBurst(card);
           nexusToggleDeseadoCard(it);
@@ -1718,7 +1737,7 @@
         card.addEventListener('click', function(e) {
           if (e.detail > 1) return;
           if (Date.now() < _suppressUntil) return;
-          var recentTouch = (Date.now() - _nexusLastTouchTs) < 1000;
+          var recentTouch = (Date.now() - NEXUS.state._nexusLastTouchTs) < 1000;
           if (recentTouch) {
             setTimeout(function() {
               if (Date.now() >= _suppressUntil) abrirModal(it.id);
@@ -1745,14 +1764,14 @@
         });
 
         var topBadgeHTML = '';
-        if (currentCategory === 'Juegos') {
+        if (NEXUS.state.currentCategory === 'Juegos') {
           var m = String(nexusIT(it, 'modos') || '').toLowerCase();
           if (m.includes('co-op') || m.includes('cooperativo')) topBadgeHTML = `<div class="top-badge">${svgIcon('i-users', 'ico-sm')} Co-op</div>`;
-        } else if (currentCategory === 'Peliculas_Series' && it.tipo) {
+        } else if (NEXUS.state.currentCategory === 'Peliculas_Series' && it.tipo) {
           topBadgeHTML = `<div class="top-badge">${it.tipo === 'Serie' ? svgIcon('i-tv', 'ico-sm') + ' ' + t('grid.serie') : svgIcon('i-film', 'ico-sm') + ' ' + t('grid.pelicula')}</div>`;
-        } else if (currentCategory === 'Libros' && it.extension && it.extension !== 'N/A') {
+        } else if (NEXUS.state.currentCategory === 'Libros' && it.extension && it.extension !== 'N/A') {
           topBadgeHTML = `<div class="top-badge">${svgIcon('i-book', 'ico-sm')} ${escaparHTML(metaTr(it.extension))}</div>`;
-        } else if (currentCategory === 'Mangas' && it.demografia) {
+        } else if (NEXUS.state.currentCategory === 'Mangas' && it.demografia) {
           topBadgeHTML = `<div class="top-badge">${svgIcon('i-manga', 'ico-sm')} ${escaparHTML(it.demografia)}</div>`;
         }
 
@@ -1781,7 +1800,7 @@
       } else {
         grid.replaceChildren(frag);
       }
-      _gridRendered = { items: items, count: itemsVisibles.length };
+      NEXUS.state._gridRendered = { items: items, count: itemsVisibles.length };
 
       var sentinel = document.getElementById('scroll-sentinel');
       if (itemsVisibles.length < items.length) {
@@ -1789,24 +1808,24 @@
           sentinel = document.createElement('div');
           sentinel.id = 'scroll-sentinel';
           sentinel.style.gridColumn = '1 / -1'; sentinel.style.height = '35px'; sentinel.style.textAlign = 'center';
-          sentinel.innerHTML = '<span style="color:var(--muted);font-size:11px;">' + t('grid.more') + '</span>';
+          sentinel.innerHTML = '<span class="txt-muted-11">' + t('grid.more') + '</span>';
           grid.appendChild(sentinel);
         }
         configurarObserver();
       } else if (sentinel) {
         sentinel.remove();
-        if (observer) { observer.disconnect(); observer = null; }
+        if (NEXUS.state.observer) { NEXUS.state.observer.disconnect(); NEXUS.state.observer = null; }
       }
     }
 
     function configurarObserver() {
-      if (observer) observer.disconnect();
+      if (NEXUS.state.observer) NEXUS.state.observer.disconnect();
       var sentinel = document.getElementById('scroll-sentinel');
       if (!sentinel) return;
-      observer = new IntersectionObserver(function(entries) {
-        if (entries[0].isIntersecting) { paginaActual++; renderGrid(filteredItems); }
+      NEXUS.state.observer = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) { NEXUS.state.paginaActual++; renderGrid(NEXUS.state.filteredItems); }
       }, { rootMargin: '500px' });
-      observer.observe(sentinel);
+      NEXUS.state.observer.observe(sentinel);
     }
 
     function manejarAgregar(silencioso) {
@@ -1814,10 +1833,10 @@
       if (!val) { if (!silencioso) showToast(t('toast.addreq'), 'warning'); return; }
 
       var esDirecto = false;
-      if (currentCategory === 'Juegos' && (/^\d+$/.test(val) || val.includes('steampowered.com/app/'))) esDirecto = true;
-      if (currentCategory === 'Peliculas_Series' && (/^(movie|tv)-\d+$/i.test(val) || val.includes('themoviedb.org/'))) esDirecto = true;
-      if (currentCategory === 'Libros' && (/^OL\d+[WM]$/i.test(val) || /^(\d{10}|\d{13})$/.test(val.replace(/[-\s]/g, '')) || val.includes('openlibrary.org/'))) esDirecto = true;
-      if (currentCategory === 'Mangas' && (/^(al-)?\d+$/i.test(val) || val.includes('myanimelist.net/manga/') || val.includes('anilist.co/manga/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Juegos' && (/^\d+$/.test(val) || val.includes('steampowered.com/app/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Peliculas_Series' && (/^(movie|tv)-\d+$/i.test(val) || val.includes('themoviedb.org/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Libros' && (/^OL\d+[WM]$/i.test(val) || /^(\d{10}|\d{13})$/.test(val.replace(/[-\s]/g, '')) || val.includes('openlibrary.org/'))) esDirecto = true;
+      if (NEXUS.state.currentCategory === 'Mangas' && (/^(al-)?\d+$/i.test(val) || val.includes('myanimelist.net/manga/') || val.includes('anilist.co/manga/'))) esDirecto = true;
 
       if (esDirecto) { ejecutarAgregarDirecto(val); return; }
 
@@ -1839,9 +1858,8 @@
         dd.innerHTML = '<div style="padding:12px;text-align:center;color:var(--danger-text);font-size:12px;"">' + t('toast.timeout') + '</div>';
       }, 12000);
 
-      nexusApi
-        .withSuccessHandler(function(resultados) {
-          if (finalizado || mySeq !== window._nexusSearchSeq) return;
+      nexusApi.buscarCatalogoExterno(NEXUS.state.currentCategory, val).then(function(resultados) {
+        if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
           btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
           if (!resultados || resultados.length === 0) {
@@ -1858,15 +1876,13 @@
               <span class="search-result-badge">${t('toast.addbtn')}</span>
             </div>
           `).join('');
-        })
-        .withFailureHandler(function(err) {
-          if (finalizado || mySeq !== window._nexusSearchSeq) return;
-          finalizado = true; clearTimeout(timer);
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          dd.classList.remove('open');
-          showToast(err.message, 'error');
-        })
-        .buscarCatalogoExterno(currentCategory, val);
+      }).catch(function(err) {
+        if (finalizado || mySeq !== window._nexusSearchSeq) return;
+        finalizado = true; clearTimeout(timer);
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        dd.classList.remove('open');
+        showToast(err.message, 'error');
+      });
     }
 
     function ejecutarAgregarDirecto(idOUrl) {
@@ -1874,23 +1890,20 @@
       document.getElementById('search-dropdown').classList.remove('open');
       btn.innerHTML = '...'; btn.disabled = true;
 
-      nexusApi
-        .withSuccessHandler(function(res) {
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          if (res.success) {
-            document.getElementById('inputAgregar').value = '';
-            cerrarBusquedaAgregar();
-            showToast(res.msg, 'success');
-            forzarSincronizacion();
-          } else {
-            showToast(res.msg || t('toast.noadd'), 'warning');
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .agregarItem(currentCategory, idOUrl);
+      nexusApi.agregarItem(NEXUS.state.currentCategory, idOUrl).then(function(res) {
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (res.success) {
+          document.getElementById('inputAgregar').value = '';
+          cerrarBusquedaAgregar();
+          showToast(res.msg, 'success');
+          forzarSincronizacion();
+        } else {
+          showToast(res.msg || t('toast.noadd'), 'warning');
+        }
+      }).catch(function(err) {
+        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function formatearPuntuacionBadge_(val) {
@@ -1911,14 +1924,14 @@
       var chapDisp = esLectura ? 'block' : 'none';
       // horas jugadas: solo Juegos y solo la persona propia (las horas no
       // se comparten con vinculados — ver database/21_playtime.sql)
-      var horasDisp = (currentCategory === 'Juegos' && p.mine) ? 'block' : 'none';
+      var horasDisp = (NEXUS.state.currentCategory === 'Juegos' && p.mine) ? 'block' : 'none';
       var summaryHTML = sinSummary ? '' :
         '<div class="player-summary" data-act="togglePlayerAccordion" data-args="[&quot;' + k + '&quot;]">' +
           '<div class="ps-row ps-row-top">' +
             '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
             '<span class="pa-name">' + vinculosEsc(lbl) + '</span>' +
             '<span id="sum-wish-' + k + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
-            '<span id="sum-note-' + k + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
+            '<span id="sum-note-' + k + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>' +
           '</div>' +
           '<div class="ps-row ps-row-bottom">' +
             '<div class="status-chip status-none" id="sum-status-' + k + '">' + t('pa.pendiente') + '</div>' +
@@ -1926,9 +1939,9 @@
             '<svg class="ico ico-sm pa-chev"><use href="#i-chevron-down"/></svg>' +
           '</div>' +
         '</div>';
-      return '<div class="player-accordion' + (NEXUS_MODE && !p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
+      return '<div class="player-accordion' + (!p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
         summaryHTML +
-        '<div class="player-details"' + (NEXUS_MODE && !p.mine ? ' inert' : '') + '><div class="pd-inner">' +
+        '<div class="player-details"' + (!p.mine ? ' inert' : '') + '><div class="pd-inner">' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
@@ -1938,6 +1951,7 @@
             '<span class="horas-lbl"><svg class="ico ico-sm"><use href="#i-clock"/></svg> ' + escaparHTML(t('pa.horas')) + '</span>' +
             '<input type="number" min="0" max="9999" step="0.5" id="horas-' + k + '" class="progress-input horas-input" placeholder="0" data-change="guardarHoras" data-args="[&quot;' + n + '&quot;]">' +
           '</div>' +
+          '<div id="ttb-hint-' + k + '" class="ttb-hint" style="display:' + horasDisp + ';"></div>' +
           '<div id="chap-box-' + k + '" class="chapter-tracker-box" style="display:' + chapDisp + ';">' +
             '<div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
               '<span style="display:inline-flex;align-items:center;gap:4px;"><svg class="ico ico-sm"><use href="#i-book"/></svg> ' + t('pa.chaps') + '</span>' +
@@ -1994,7 +2008,7 @@
             '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '" style="' + nexusPersonaChipStyle(p) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
             '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
             '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
-            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm" style="color:var(--accent);"><use href="#i-note"/></svg></span>' +
+            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>' +
           '</span>' +
         '</span></button>';
     }
@@ -2103,6 +2117,7 @@
         document.getElementById('prog-' + k).value = prog;
         var hb = document.getElementById('horas-' + k);
         if (hb) hb.value = it['horas' + p.suffix] != null ? it['horas' + p.suffix] : '';
+        nexusUpdateTtbHint(k, it);
         document.getElementById('note-' + k).value = nota;
         if (esLectura) inicializarCapitulosModal(k, it, prog);
         renderEstrellas('stars-' + k, pts, p.suffix);
@@ -2217,10 +2232,10 @@
         if (ids) attrRows += row(t('md.codigo'), ids);
       }
       if (meta.tracklist && meta.tracklist.length) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.tracklist')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.tracklist.join('\n')) + '</span></div>';
       }
       if (meta.notes) {
-        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val" style="white-space:pre-wrap;">' + escaparHTML(meta.notes) + '</span></div>';
+        attrRows += '<div class="detail-row" style="flex-direction:column;align-items:flex-start;"><span class="detail-label">' + escaparHTML(t('md.notasf')) + ':</span><span class="detail-val pre-wrap">' + escaparHTML(meta.notes) + '</span></div>';
       }
       out += section(t('md.secattr') + (fuente !== 'Manual' ? ' — ' + fuente : ''), attrRows);
 
@@ -2243,13 +2258,13 @@
     }
 
     function abrirModal(id) {
-      var lista = itemsByCategory[currentCategory] || [];
-      var indexEnFiltrados = filteredItems.findIndex(x => String(x.id) === String(id));
+      var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [];
+      var indexEnFiltrados = NEXUS.state.filteredItems.findIndex(x => String(x.id) === String(id));
       if (indexEnFiltrados !== -1) {
-        var paginaRequerida = Math.floor(indexEnFiltrados / elementosPorPagina) + 1;
-        if (paginaRequerida > paginaActual) {
-          paginaActual = paginaRequerida;
-          renderGrid(filteredItems);
+        var paginaRequerida = Math.floor(indexEnFiltrados / NEXUS.state.elementosPorPagina) + 1;
+        if (paginaRequerida > NEXUS.state.paginaActual) {
+          NEXUS.state.paginaActual = paginaRequerida;
+          renderGrid(NEXUS.state.filteredItems);
         }
       }
 
@@ -2257,23 +2272,53 @@
       if (!it) return;
 
       document.querySelectorAll('.modal-content').forEach(function(el) { el.scrollTop = 0; });
-      currentItemId = it.id;
+      NEXUS.state.currentItemId = it.id;
       detenerTrailer();
 
       // Editar ficha: solo coleccionables de alta manual (provider 'manual')
       var btnEditManual = document.getElementById('btn-edit-manual');
       if (btnEditManual) {
-        btnEditManual.style.display = (currentCategory === 'Coleccionables' && it.provider === 'manual') ? '' : 'none';
+        btnEditManual.style.display = (NEXUS.state.currentCategory === 'Coleccionables' && it.provider === 'manual') ? '' : 'none';
       }
 
       var headerGrid = document.getElementById('m-header-grid');
-      headerGrid.className = 'modal-header-grid ' + (currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape'));
+      headerGrid.className = 'modal-header-grid ' + (NEXUS.state.currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[NEXUS.state.currentCategory].poster ? 'poster' : 'landscape'));
 
       var mImg = document.getElementById('m-img');
+      nexusModalSetImagen(mImg, it);
+
+      var meta = nexusModalSetTexto(it);
+      document.getElementById('m-badges').innerHTML = nexusModalBadges(it);
+      var esJuegoNexus = nexusModalSetBarras(it);
+      nexusModalSetDetalles(it, meta, esJuegoNexus);
+      nexusModalSetCapturas(it);
+      nexusModalSetEnlaces(it);
+
+      var esLectura = (NEXUS.state.currentCategory === 'Libros' || NEXUS.state.currentCategory === 'Mangas');
+      var showProg = (NEXUS.state.currentCategory === 'Peliculas_Series');
+      nexusRenderPersonasModal(it, esLectura, showProg);
+      nexusSyncShareUI(it);
+      nexusRefreshItemPrivacy(it);
+
+      var modsAcc = document.getElementById('mods-accordion');
+      modsAcc.style.display = (NEXUS.state.currentCategory === 'Juegos') ? '' : 'none';
+      modsAcc.classList.remove('open');
+      NEXUS.state._modsCtx = null;
+      NEXUS.state._modsList = [];
+
+      resetearDesplegablesModal();
+
+      var modal = document.getElementById('modal');
+      nexusOverlayOpen('modal');
+    }
+
+    // ---- secciones de la ficha del modal (extraidas de abrirModal) ----
+
+    function nexusModalSetImagen(mImg, it) {
       mImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
       // coleccionables: marco dinamico segun la proporcion real de la imagen
       // (cartas verticales, vinilos square, cajas horizontales) — clamp 1:2 a 2:1
-      mImg.onload = (currentCategory === 'Coleccionables') ? function() {
+      mImg.onload = (NEXUS.state.currentCategory === 'Coleccionables') ? function() {
         var nw = this.naturalWidth, nh = this.naturalHeight;
         if (nw > 0 && nh > 0) {
           var ar = Math.min(Math.max(nw / nh, 0.5), 2);
@@ -2298,7 +2343,32 @@
         }
         if (urls.length) nexusOpenLightbox(urls, 0);
       };
+    }
 
+    // sparkline SVG del historial de precios ITAD ([[fecha, amount],...])
+    function nexusPriceSpark(hist) {
+      var pts = (Array.isArray(hist) ? hist : []).map(function(p) {
+        return [Date.parse(p[0]), Number(p[1])];
+      }).filter(function(p) { return isFinite(p[0]) && isFinite(p[1]); });
+      if (pts.length < 2) return '';
+      var W = 120, H = 30, P = 2;
+      var xs = pts.map(function(p) { return p[0]; });
+      var ys = pts.map(function(p) { return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var rx = (x1 - x0) || 1, ry = (y1 - y0) || 1;
+      var d = pts.map(function(p, i) {
+        var x = P + (p[0] - x0) / rx * (W - 2 * P);
+        var y = H - P - (p[1] - y0) / ry * (H - 2 * P);
+        return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      }).join(' ');
+      return '<svg class="price-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    }
+
+    // titulo/autor/precio/genres/desc + hint de idioma; devuelve los textos
+    // que reutiliza la tabla de detalles
+    function nexusModalSetTexto(it) {
       var autorTexto = (it.creador && String(it.creador).trim() && String(it.creador).trim().toLowerCase() !== 'undefined')
         ? String(it.creador).trim()
         : ((it.autor && String(it.autor).trim() && String(it.autor).trim().toLowerCase() !== 'undefined')
@@ -2308,7 +2378,7 @@
       document.getElementById('m-titulo').innerText = it.titulo || t('md.sintitulo');
       document.getElementById('m-dev').innerText = autorTexto;
       var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
-      document.getElementById('m-price').innerHTML = currentCategory === 'Juegos'
+      document.getElementById('m-price').innerHTML = NEXUS.state.currentCategory === 'Juegos'
         ? escaparHTML(nexusIT(it, 'precio') || '') +
           (it.precioMin ? '<div class="m-price-low">' + svgIcon('i-tag', 'ico-sm') + ' ' +
             escaparHTML(tf('md.pricelow', {
@@ -2316,7 +2386,8 @@
               d: it.precioMinDto ? ' (-' + it.precioMinDto + '%)' : '',
               s: it.precioMinShop || '',
               f: it.precioMinFecha || ''
-            })) + '</div>' : '')
+            })) + '</div>' : '') +
+          nexusPriceSpark(it.precioHist)
         : (puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '');
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
@@ -2324,7 +2395,7 @@
       document.getElementById('m-desc').innerText = (descTxt && String(descTxt).toLowerCase() !== 'undefined') ? descTxt : t('md.sindesc');
       var langHint = document.getElementById('m-lang-hint');
       var i18nObj = it.i18n || null;
-      var canI18n = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
+      var canI18n = (NEXUS.state.currentCategory === 'Juegos' || NEXUS.state.currentCategory === 'Peliculas_Series');
       var hintKey = '';
       if (canI18n) {
         if (i18nObj) {
@@ -2342,9 +2413,11 @@
         langHint.hidden = true;
         langHint.textContent = '';
       }
+      return { autorTexto: autorTexto, puntLimpia: puntLimpia };
+    }
 
-      var badges = document.getElementById('m-badges');
-      if (currentCategory === 'Juegos') {
+    function nexusModalBadges(it) {
+      if (NEXUS.state.currentCategory === 'Juegos') {
         var rawBuild = String(it.buildEstable || it.versionEstable || 'N/A').trim();
         var buildTexto = /^estable:/i.test(rawBuild) ? rawBuild : ('Build: ' + rawBuild);
         var badgeBuild = `<div class="badge-ver badge-estable">${escaparHTML(buildTexto)}</div>`;
@@ -2354,38 +2427,42 @@
         var badgeBeta = (it.beta && it.beta !== 'N/A' && it.beta !== '-')
           ? `<div class="badge-ver badge-beta">${t('md.beta')}: ${escaparHTML(it.beta)}</div>`
           : '';
-        badges.innerHTML = badgeBuild + badgeFecha + badgeBeta;
-      } else if (currentCategory === 'Libros') {
+        return badgeBuild + badgeFecha + badgeBeta;
+      }
+      if (NEXUS.state.currentCategory === 'Libros') {
         var bBook1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
         var bBook2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : `<div class="badge-ver badge-patch">N/A</div>`;
         var bBook3 = (it.fecha && it.fecha !== 'N/A') ? `<div class="badge-ver badge-beta">${escaparHTML(it.fecha)}</div>` : '';
         var bBook4 = (it.isbn && it.isbn !== 'N/A') ? `<div class="badge-ver badge-patch">ISBN: ${escaparHTML(it.isbn)}</div>` : '';
-        badges.innerHTML = bBook1 + bBook2 + bBook3 + bBook4;
-      } else {
-        var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
-        var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
-        var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
-        badges.innerHTML = b1 + b2 + b3;
+        return bBook1 + bBook2 + bBook3 + bBook4;
       }
+      var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
+      var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
+      var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
+      return b1 + b2 + b3;
+    }
 
+    // barras trailer/ediciones/resenas/updates + reseteo de sus paneles;
+    // devuelve si el item es juego Nexus (updates+resenas aplican)
+    function nexusModalSetBarras(it) {
       var trBar = document.getElementById('m-trailer-bar');
-      var admiteTrailer = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
+      var admiteTrailer = (NEXUS.state.currentCategory === 'Juegos' || NEXUS.state.currentCategory === 'Peliculas_Series');
       var rawTr = String(it.trailer || '').trim();
       if (admiteTrailer && rawTr.startsWith('http')) {
-        currentTrailerUrl = rawTr;
+        NEXUS.state.currentTrailerUrl = rawTr;
         trBar.style.display = 'block';
         document.getElementById('btn-toggle-trailer').innerHTML = `${svgIcon('i-play', 'ico-sm')} ${t('trail.show')}`;
       } else {
-        currentTrailerUrl = '';
+        NEXUS.state.currentTrailerUrl = '';
         trBar.style.display = 'none';
       }
 
       var updBar = document.getElementById('m-updates-bar');
-      var esJuegoNexus = (NEXUS_MODE && currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
+      var esJuegoNexus = (NEXUS.state.currentCategory === 'Juegos' && /^\d+$/.test(String(it.id || '')));
       updBar.style.display = esJuegoNexus ? 'block' : 'none';
 
       var edBar = document.getElementById('m-editions-bar');
-      edBar.style.display = (NEXUS_MODE && currentCategory === 'Libros') ? 'block' : 'none';
+      edBar.style.display = (NEXUS.state.currentCategory === 'Libros') ? 'block' : 'none';
       if (edBar.style.display === 'block') {
         var ebox = document.getElementById('m-editions-box');
         ebox.style.display = 'none'; ebox.classList.remove('active'); ebox.innerHTML = '';
@@ -2395,7 +2472,7 @@
         var esvg = ebtn.querySelector('.ico use');
         esvg.setAttribute('href', '#i-book');
         espan.textContent = t('ed.btn');
-        _editionsLoaded = false;
+        NEXUS.state._editionsLoaded = false;
       }
       var revBar = document.getElementById('m-reviews-bar');
       revBar.style.display = esJuegoNexus ? 'block' : 'none';
@@ -2405,7 +2482,7 @@
         var xbtn = document.getElementById('btn-toggle-resenas');
         xbtn.classList.remove('active');
         xbtn.innerHTML = `${svgIcon('i-star', 'ico-sm')} ${t('rv.btn')}`;
-        _resenasLoaded = false;
+        NEXUS.state._resenasLoaded = false;
       }
       if (esJuegoNexus) {
         var ubox = document.getElementById('m-updates-box');
@@ -2413,11 +2490,16 @@
         var ubtn = document.getElementById('btn-toggle-updates');
         ubtn.classList.remove('active');
         ubtn.innerHTML = `${svgIcon('i-sync', 'ico-sm')} ${t('upd.hist')}`;
-        _updatesLoaded = false;
+        NEXUS.state._updatesLoaded = false;
       }
+      return esJuegoNexus;
+    }
 
-      var rows = [[t('md.id'), it.id], [t('md.autor'), autorTexto], [t('md.lanz'), it.fecha], [t('md.editorial'), it.editorial]];
-      if (currentCategory === 'Juegos') {
+    // tabla de detalles + ficha de coleccionable
+    function nexusModalSetDetalles(it, meta, esJuegoNexus) {
+      var puntLimpia = meta.puntLimpia;
+      var rows = [[t('md.id'), it.id], [t('md.autor'), meta.autorTexto], [t('md.lanz'), it.fecha], [t('md.editorial'), it.editorial]];
+      if (NEXUS.state.currentCategory === 'Juegos') {
         rows.push(
           [t('md.build'), it.buildEstable],
           [t('md.fechabuild'), it.fechaEstable],
@@ -2429,14 +2511,14 @@
           [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
         );
       }
-      else if (currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
-      else if (currentCategory === 'Libros') {
+      else if (NEXUS.state.currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
+      else if (NEXUS.state.currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
         rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);
       }
-      else if (currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
+      else if (NEXUS.state.currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
 
-      if (currentCategory === 'Coleccionables') {
+      if (NEXUS.state.currentCategory === 'Coleccionables') {
         document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
       } else {
         document.getElementById('m-details-list').innerHTML = rows
@@ -2444,11 +2526,14 @@
           .map(r => `<div class="detail-row"><span class="detail-label">${r[0]}:</span><span class="detail-val">${escaparHTML(r[1])}</span></div>`)
           .join('');
       }
+    }
 
+    // carrusel de capturas (solo juegos)
+    function nexusModalSetCapturas(it) {
       var carWrap = document.getElementById('m-screenshots-container');
       var car = document.getElementById('m-screenshots');
       car.innerHTML = '';
-      if (currentCategory === 'Juegos' && it.capturas) {
+      if (NEXUS.state.currentCategory === 'Juegos' && it.capturas) {
         var urls = it.capturas.split(',').map(u => u.trim()).filter(u => u.startsWith('http'));
         if (urls.length > 0) {
           carWrap.style.display = 'block';
@@ -2461,17 +2546,20 @@
           nexusInitCarouselDots(car, document.getElementById('m-screenshots-dots'));
         } else carWrap.style.display = 'none';
       } else carWrap.style.display = 'none';
+    }
 
+    // enlaces externos por categoria
+    function nexusModalSetEnlaces(it) {
       var b1El = document.getElementById('btn-ext-1');
       var b2El = document.getElementById('btn-ext-2');
-      if (currentCategory === 'Juegos') {
+      if (NEXUS.state.currentCategory === 'Juegos') {
         b1El.innerText = t('ext.steam'); b1El.href = `https://store.steampowered.com/app/${it.id}/?l=spanish`;
         b2El.innerText = 'SteamDB'; b2El.href = `https://steamdb.info/app/${it.id}/`;
-      } else if (currentCategory === 'Peliculas_Series') {
+      } else if (NEXUS.state.currentCategory === 'Peliculas_Series') {
         var p = String(it.id).split('-');
         b1El.innerText = t('ext.tmdb'); b1El.href = `https://www.themoviedb.org/${p[0]}/${p[1] || p[0]}`;
         b2El.innerText = 'JustWatch'; b2El.href = `https://www.justwatch.com/${NEXUS_LANG === 'en' ? 'en' : 'es'}/buscar?q=${encodeURIComponent(it.titulo)}`;
-      } else if (currentCategory === 'Libros') {
+      } else if (NEXUS.state.currentCategory === 'Libros') {
         var bookId = String(it.id || '').trim();
         b1El.innerText = 'Open Library';
         if (/^OL\d+M$/i.test(bookId)) {
@@ -2482,45 +2570,26 @@
           b1El.href = `https://openlibrary.org/search?q=${encodeURIComponent(it.titulo)}`;
         }
         b2El.innerText = 'Goodreads'; b2El.href = `https://www.goodreads.com/search?q=${encodeURIComponent(it.titulo)}`;
-      } else if (currentCategory === 'Mangas') {
+      } else if (NEXUS.state.currentCategory === 'Mangas') {
         var isAL = String(it.id).startsWith('al-');
         b1El.innerText = isAL ? t('ext.anilist') : 'MyAnimeList';
         b1El.href = isAL ? `https://anilist.co/manga/${String(it.id).replace('al-', '')}` : `https://myanimelist.net/manga/${it.id}`;
         b2El.innerText = t('ext.anisearch'); b2El.href = `https://anilist.co/search/manga?search=${encodeURIComponent(it.titulo)}`;
       }
-
-      var esLectura = (currentCategory === 'Libros' || currentCategory === 'Mangas');
-      var showProg = (currentCategory === 'Peliculas_Series');
-      nexusRenderPersonasModal(it, esLectura, showProg);
-      nexusSyncShareUI(it);
-      nexusRefreshItemPrivacy(it);
-
-      var modsAcc = document.getElementById('mods-accordion');
-      modsAcc.style.display = (NEXUS_MODE && currentCategory === 'Juegos') ? '' : 'none';
-      modsAcc.classList.remove('open');
-      _modsCtx = null;
-      _modsList = [];
-
-      resetearDesplegablesModal();
-
-      var modal = document.getElementById('modal');
-      modal.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => modal.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
     }
 
     // ---- MODS TRACKER (per-user, tabla mods + RLS mods_self) ----
-    var _modsCtx = null;   // {cat, extId, mediaId}
-    var _modsList = [];
-    var _modsOpenVersion = null;
+    NEXUS.state._modsCtx = null;   // {cat, extId, mediaId}
+    NEXUS.state._modsList = [];
+    NEXUS.state._modsOpenVersion = null;
     var MODS_SOURCE_LABEL = { nexus_mods: 'Nexus Mods', steam_workshop: 'Steam Workshop', curseforge: 'CurseForge', otra_url: 'mods.src_otra' };
 
     async function nexusModsMediaId() {
-      if (_modsCtx && _modsCtx.cat === currentCategory && String(_modsCtx.extId) === String(currentItemId)) {
-        return _modsCtx.mediaId;
+      if (NEXUS.state._modsCtx && NEXUS.state._modsCtx.cat === NEXUS.state.currentCategory && String(NEXUS.state._modsCtx.extId) === String(NEXUS.state.currentItemId)) {
+        return NEXUS.state._modsCtx.mediaId;
       }
-      var mediaId = await nexusMediaId(currentCategory, currentItemId);
-      _modsCtx = { cat: currentCategory, extId: currentItemId, mediaId: mediaId };
+      var mediaId = await nexusMediaId(NEXUS.state.currentCategory, NEXUS.state.currentItemId);
+      NEXUS.state._modsCtx = { cat: NEXUS.state.currentCategory, extId: NEXUS.state.currentItemId, mediaId: mediaId };
       return mediaId;
     }
 
@@ -2537,7 +2606,7 @@
     }
 
     async function toggleModsPanel() {
-      if (!NEXUS_MODE || currentCategory !== 'Juegos') return;
+      if (NEXUS.state.currentCategory !== 'Juegos') return;
       var acc = document.getElementById('mods-accordion');
       if (!acc.classList.contains('open')) {
         if (acc.classList.contains('mods-busy')) return;
@@ -2557,8 +2626,8 @@
         var slowTimer = setTimeout(openNow, 300);
         acc.classList.add('mods-busy');
         try {
-          var cached = _modsCtx && _modsCtx.cat === currentCategory
-            && String(_modsCtx.extId) === String(currentItemId) && _modsCtx.loaded;
+          var cached = NEXUS.state._modsCtx && NEXUS.state._modsCtx.cat === NEXUS.state.currentCategory
+            && String(NEXUS.state._modsCtx.extId) === String(NEXUS.state.currentItemId) && NEXUS.state._modsCtx.loaded;
           if (cached) {
             nexusRenderMods();
             nexusRenderModsSearch();
@@ -2627,10 +2696,10 @@
         var r = await sb.from('mods').select('id,name,source,url,version_juego,notes,created_at')
           .eq('media_item_id', mediaId).order('created_at', { ascending: true });
         if (r.error) throw new Error(r.error.message);
-        _modsList = r.data || [];
+        NEXUS.state._modsList = r.data || [];
         nexusRenderMods();
         nexusRenderModsSearch();
-        if (_modsCtx) _modsCtx.loaded = true;
+        if (NEXUS.state._modsCtx) NEXUS.state._modsCtx.loaded = true;
         document.getElementById('mod-nombre').oninput = nexusValidarFormMods;
         document.getElementById('mod-url').oninput = nexusValidarFormMods;
         initCustomSelect('fuente-dropdown', nexusValidarFormMods);
@@ -2641,15 +2710,15 @@
 
     function nexusRenderMods() {
       var count = document.getElementById('mods-count');
-      count.textContent = _modsList.length ? (_modsList.length + (_modsList.length === 1 ? t('mods.unit') : t('mods.unitp'))) : '';
-      if (!_modsList.length) { modsSetList('<div class="mods-empty">' + t('mods.empty') + '</div>'); return; }
+      count.textContent = NEXUS.state._modsList.length ? (NEXUS.state._modsList.length + (NEXUS.state._modsList.length === 1 ? t('mods.unit') : t('mods.unitp'))) : '';
+      if (!NEXUS.state._modsList.length) { modsSetList('<div class="mods-empty">' + t('mods.empty') + '</div>'); return; }
       var groups = {}, order = [];
-      _modsList.forEach(function(m) {
+      NEXUS.state._modsList.forEach(function(m) {
         var v = (m.version_juego && String(m.version_juego).trim()) ? String(m.version_juego).trim() : t('mods.noversion');
         if (!groups[v]) { groups[v] = []; order.push(v); }
         groups[v].push(m);
       });
-      var openV = _modsOpenVersion; _modsOpenVersion = null;
+      var openV = NEXUS.state._modsOpenVersion; NEXUS.state._modsOpenVersion = null;
       modsSetList(order.map(function(v) {
         var rows = groups[v].map(function(m) {
           var src = MODS_SOURCE_LABEL[m.source] ? t(MODS_SOURCE_LABEL[m.source]) : m.source;
@@ -2673,7 +2742,7 @@
     }
 
     function nexusRenderModsSearch() {
-      var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
       var title = it ? (it.titulo || '') : '';
       var q = encodeURIComponent(title);
       var appid = it ? String(it.id) : '';
@@ -2715,7 +2784,7 @@
         if (!mediaId) throw new Error(t('err.itemnf'));
         var sb = await nexusSb();
         var r = await sb.from('mods').insert({
-          profile_id: _nexusUser.id, media_item_id: mediaId,
+          profile_id: NEXUS.state._nexusUser.id, media_item_id: mediaId,
           name: nombre, source: fuente,
           url: url || null, version_juego: version || null, notes: notas || null
         });
@@ -2723,7 +2792,7 @@
         ['mod-nombre', 'mod-url', 'mod-version', 'mod-notas'].forEach(function(id) { document.getElementById(id).value = ''; });
         modsSwitchTab('list');
         showToast && showToast(t('mods.saved'), 'success');
-        _modsOpenVersion = version || t('mods.noversion');
+        NEXUS.state._modsOpenVersion = version || t('mods.noversion');
         await nexusLoadMods();
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
@@ -2737,7 +2806,7 @@
         var sb = await nexusSb();
         var r = await sb.from('mods').delete().eq('id', id);
         if (r.error) throw new Error(r.error.message);
-        _modsList = _modsList.filter(function(m) { return m.id !== id; });
+        NEXUS.state._modsList = NEXUS.state._modsList.filter(function(m) { return m.id !== id; });
         nexusRenderMods();
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
@@ -2797,7 +2866,7 @@
 
     function nexusStarPick(containerId, persona, idx) {
       // clicar la misma estrella limpia la valoracion (patron allowClear de Mantine/W3C)
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       var cur = it ? (Number(it['estrellas' + persona]) || 0) : 0;
       var v = (idx === cur) ? 0 : idx;
       renderEstrellas(containerId, v, persona);
@@ -2879,7 +2948,7 @@
     }
 
     function generarBarraLecturaCard(it) {
-      if (currentCategory !== 'Libros' && currentCategory !== 'Mangas') return '';
+      if (NEXUS.state.currentCategory !== 'Libros' && NEXUS.state.currentCategory !== 'Mangas') return '';
       const total = obtenerTotalCapitulosItem(it);
       const pers = nexusItemPersonas(it);
       let html = '';
@@ -2905,7 +2974,7 @@
       curEl.value = actual > 0 ? actual : '';
       totEl.value = total > 0 ? total : '';
 
-      if (currentCategory === 'Mangas') {
+      if (NEXUS.state.currentCategory === 'Mangas') {
         totEl.disabled = true;
         totEl.placeholder = t('chap.auto');
         hintEl.innerText = t('chap.autoapi');
@@ -2946,7 +3015,7 @@
     }
 
     function guardarTotalCapsDesdeModal(persona) {
-      if (currentCategory === 'Mangas') return;
+      if (NEXUS.state.currentCategory === 'Mangas') return;
       const k = persona.toLowerCase();
       const total = Math.max(0, parseInt(document.getElementById('chap-tot-' + k).value, 10) || 0);
       // sincroniza el total con TODAS las demás secciones de persona del modal
@@ -2961,17 +3030,17 @@
         refrescarPorcentajeUI(kk, act, total);
       });
 
-      const it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      const it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (it) {
         it.capitulosTotales = total;
-        try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+        try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
         filtrarItems();
       }
-      nexusApi.guardarTotalCapitulos(currentCategory, currentItemId, total).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarTotalCapitulos(NEXUS.state.currentCategory, NEXUS.state.currentItemId, total).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarTracking(persona, estrellasOverride) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var est = document.getElementById('select-estado-' + k).value || 'No jugado';
@@ -2983,14 +3052,29 @@
       it['progreso' + persona] = prog;
 
       actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + persona]), it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarProgresoItem(currentCategory, currentItemId, persona, est, pts, prog).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+    }
+
+    // hint de tiempo estimado (IGDB) bajo el input de horas — estimacion
+    // de catálogo + comparativa con las horas declaradas por el usuario
+    function nexusUpdateTtbHint(k, it) {
+      var el = document.getElementById('ttb-hint-' + k);
+      if (!el) return;
+      var m = Number(it && it.ttbMain) || 0;
+      var c = Number(it && it.ttbCompletionist) || 0;
+      if (!m && !c) { el.textContent = ''; return; }
+      var inp = document.getElementById('horas-' + k);
+      var h = inp ? parseFloat(inp.value) : NaN;
+      var txt = tf('pa.ttb', { m: m || '—', c: c || '—' });
+      if (h > 0 && m) txt += tf('pa.ttbvs', { h: Math.round(h * 10) / 10, p: Math.round(h / m * 100) });
+      el.textContent = txt;
     }
 
     function guardarHoras(persona) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var inp = document.getElementById('horas-' + k);
@@ -3001,63 +3085,61 @@
       if (v !== null && v > 9999) v = 9999;
       inp.value = v === null ? '' : v;
       it['horas' + persona] = v;
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      if (currentCategory === 'Estadisticas') renderizarEstadisticas();
-      nexusApi.guardarHorasItem(currentCategory, currentItemId, persona, v)
-        .withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusUpdateTtbHint(k, it);
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
+      nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
+        .catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function toggleDeseado(persona) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       var nuevo = !Boolean(it['deseado' + persona]);
       it['deseado' + persona] = nuevo;
 
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, nuevo, it['nota' + persona]);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarDeseadoItem(currentCategory, currentItemId, persona, nuevo).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function guardarNotaJugador(persona, valor) {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
       it['nota' + persona] = valor;
       actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
-      try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(itemsByCategory[currentCategory])); } catch (e) {}
-      nexusApi.guardarNotaItem(currentCategory, currentItemId, persona, valor).withFailureHandler(function(){ showToast(t('toast.savefail'), 'error'); });
+      try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
+      nexusApi.guardarNotaItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
     }
 
     function repararItemActual() {
       var btn = document.getElementById('btn-repair');
       btn.disabled = true; btn.innerText = t('toast.actualizando');
-      nexusApi
-        .withSuccessHandler(function(res) {
-          btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
-          if (res.success && res.data) {
-            var lista = itemsByCategory[currentCategory];
-            var idx = lista.findIndex(x => String(x.id) === String(currentItemId));
-            if (idx !== -1) lista[idx] = res.data;
-            try { localStorage.setItem(nexusMediaKey(currentCategory), JSON.stringify(lista)); } catch (e) {}
-            abrirModal(res.data.id);
-            filtrarItems();
-            showToast(t('toast.actualizada'), 'success');
-          } else showToast(res.msg || t('toast.errupd'), 'error');
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .repararItemIndividual(currentCategory, currentItemId);
+      nexusApi.repararItemIndividual(NEXUS.state.currentCategory, NEXUS.state.currentItemId).then(function(res) {
+        btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
+        if (res.success && res.data) {
+          var lista = NEXUS.state.itemsByCategory[NEXUS.state.currentCategory];
+          var idx = lista.findIndex(x => String(x.id) === String(NEXUS.state.currentItemId));
+          if (idx !== -1) lista[idx] = res.data;
+          try { localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(lista)); } catch (e) {}
+          abrirModal(res.data.id);
+          filtrarItems();
+          showToast(t('toast.actualizada'), 'success');
+        } else showToast(res.msg || t('toast.errupd'), 'error');
+      }).catch(function(err) {
+        btn.disabled = false; btn.innerHTML = `${svgIcon('i-wrench', 'ico-sm')} ${t('toast.repair')}`;
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     // Abre el modal de alta manual en modo edición para el item actual
     // (solo visible en coleccionables provider='manual' — ver btn-edit-manual)
     function abrirEdicionCollectibleManual() {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it || it.provider !== 'manual') return;
       cerrarModal();
       if (typeof window.abrirModalCollectibleManual === 'function') {
@@ -3066,37 +3148,35 @@
     }
 
     // ---- Confirm modal genérico (reemplaza confirm() nativo) ----
-    var _confirmResolve = null;
+    NEXUS.state._confirmResolve = null;
     function nexusConfirm(opts) {
       opts = opts || {};
       return new Promise(function(resolve) {
-        if (_confirmResolve) { var prev = _confirmResolve; _confirmResolve = null; prev(false); }
+        if (NEXUS.state._confirmResolve) { var prev = NEXUS.state._confirmResolve; NEXUS.state._confirmResolve = null; prev(false); }
         var m = document.getElementById('modal-confirm');
         if (!m) { resolve(!!opts.defaultYes); return; }
-        _confirmResolve = resolve;
+        NEXUS.state._confirmResolve = resolve;
         document.getElementById('confirm-title').textContent = opts.title || '';
         document.getElementById('confirm-msg').textContent = opts.message || '';
         var yes = document.getElementById('confirm-yes');
         yes.textContent = opts.confirmText || t('confirm.yes');
         yes.className = 'pf-btn bk-btn ' + (opts.danger ? 'pf-btn-danger' : 'pf-btn-save');
-        m.style.display = 'flex';
-        requestAnimationFrame(function() { requestAnimationFrame(function() { m.style.opacity = '1'; }); });
-        history.pushState(null, '', window.location.href);
+        nexusOverlayOpen('modal-confirm');
       });
     }
     function confirmAccept() {
-      var cb = _confirmResolve; _confirmResolve = null;
+      var cb = NEXUS.state._confirmResolve; NEXUS.state._confirmResolve = null;
       cerrarConfirmModal();
       if (cb) cb(true);
     }
     function cerrarConfirmModal() {
       var m = document.getElementById('modal-confirm');
       if (m) { m.style.opacity = '0'; setTimeout(function() { m.style.display = 'none'; }, 220); }
-      if (_confirmResolve) { var cb = _confirmResolve; _confirmResolve = null; cb(false); }
+      if (NEXUS.state._confirmResolve) { var cb = NEXUS.state._confirmResolve; NEXUS.state._confirmResolve = null; cb(false); }
     }
 
     async function eliminarItemActual() {
-      var it = (itemsByCategory[currentCategory] || []).find(x => String(x.id) === String(currentItemId));
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       var ok = await nexusConfirm({
         title: t('confirm.title'),
         message: t('confirm.msg').replace('{title}', it ? it.titulo : ''),
@@ -3104,24 +3184,21 @@
         danger: true
       });
       if (!ok) return;
-      nexusApi
-        .withSuccessHandler(function(res) {
-          if (res.success) {
-            showToast(t('toast.movido'), 'warning');
-            cerrarModal();
-            forzarSincronizacion();
-          } else {
-            showToast(res.msg || t('toast.noelim'), 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .eliminarItem(currentCategory, currentItemId);
+      nexusApi.eliminarItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId).then(function(res) {
+        if (res.success) {
+          showToast(t('toast.movido'), 'warning');
+          cerrarModal();
+          forzarSincronizacion();
+        } else {
+          showToast(res.msg || t('toast.noelim'), 'error');
+        }
+      }).catch(function(err) {
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function cambiarPerfilStats(prof) {
-      currentStatsProfile = prof;
+      NEXUS.state.currentStatsProfile = prof;
       document.querySelectorAll('.stats-prof-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-prof') === prof);
       });
@@ -3129,7 +3206,7 @@
     }
 
     function cambiarCategoriaStats(cat) {
-      currentStatsCategory = cat;
+      NEXUS.state.currentStatsCategory = cat;
       document.querySelectorAll('.stats-cat-btn').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-statcat') === cat);
       });
@@ -3144,11 +3221,11 @@
     function nexusRenderStatsProfButtons() {
       var wrap = document.getElementById('stats-prof-buttons');
       if (!wrap) return;
-      var h = '<button class="stats-prof-btn' + (currentStatsProfile === 'ambos' ? ' active' : '') +
+      var h = '<button class="stats-prof-btn' + (NEXUS.state.currentStatsProfile === 'ambos' ? ' active' : '') +
         '" data-prof="ambos" data-act="cambiarPerfilStats" data-args="[&quot;ambos&quot;]">' +
         svgIcon('i-users', 'ico-sm') + ' ' + t('st.todos') + '</button>';
-      (_personas || []).forEach(function(p) {
-        h += '<button class="stats-prof-btn' + (currentStatsProfile === p.key ? ' active' : '') +
+      (NEXUS.state._personas || []).forEach(function(p) {
+        h += '<button class="stats-prof-btn' + (NEXUS.state.currentStatsProfile === p.key ? ' active' : '') +
           '" data-prof="' + p.key + '" data-act="cambiarPerfilStats" data-args="[&quot;' + p.key + '&quot;]">' +
           nexusProfIcon(p) + ' <span class="stat-prof-name">' + vinculosEsc(nexusPersonaDisplay(p.label || p.key)) + '</span></button>';
       });
@@ -3160,9 +3237,9 @@
       if (!card) return;
       try {
         await nexusEnsureProfile();
-        var p = _nexusProfile || {};
+        var p = NEXUS.state._nexusProfile || {};
         var nombre = p.display_name || t('vinc.user');
-        var user = _nexusUser || {};
+        var user = NEXUS.state._nexusUser || {};
         card.innerHTML =
           '<div class="stats-profile-avatar">' + escaparHTML(nombre[0] || 'U') + '</div>' +
           '<div class="stats-profile-info">' +
@@ -3183,44 +3260,58 @@
 
     async function nexusChallengesCounts() {
       // completados en el año en curso, por categoria (tracking propio)
+      // + _horas: suma de playtime_hours de los Juegos completados este año
       var sb = await nexusSb();
       var yearStart = new Date(chYear(), 0, 1).toISOString(); // medianoche local, no UTC
       var r = await sb.from('user_media_tracking')
-        .select('media_item_id')
-        .eq('profile_id', _nexusUser.id)
+        .select('media_item_id, playtime_hours')
+        .eq('profile_id', NEXUS.state._nexusUser.id)
         .eq('status', 'completed')
         .gte('completed_at', yearStart);
       if (r.error || !r.data || !r.data.length) return {};
       var ids = [...new Set(r.data.map(function(x) { return x.media_item_id; }))];
-      var counts = {};
+      var catById = {};
       // por lotes de 200 por si la biblioteca crece
       for (var i = 0; i < ids.length; i += 200) {
         var m = await sb.from('media_items').select('id,category').in('id', ids.slice(i, i + 200));
-        (m.data || []).forEach(function(x) { counts[x.category] = (counts[x.category] || 0) + 1; });
+        (m.data || []).forEach(function(x) { catById[x.id] = x.category; });
       }
+      var counts = {}, seen = {};
+      r.data.forEach(function(x) {
+        if (seen[x.media_item_id]) return;
+        seen[x.media_item_id] = 1;
+        var cat = catById[x.media_item_id];
+        if (!cat) return;
+        counts[cat] = (counts[cat] || 0) + 1;
+        if (cat === 'Juegos') counts._horas = Math.round(((counts._horas || 0) + (Number(x.playtime_hours) || 0)) * 10) / 10;
+      });
       return counts;
     }
 
     function nexusChallengesGoals() {
-      var p = _nexusProfile || {};
+      var p = NEXUS.state._nexusProfile || {};
       var ch = (p.preferences && p.preferences.challenges) || {};
       return ch[chYear()] || {};
     }
 
-    function nexusChallengesRow(cat, done, goal, idx) {
+    function nexusChallengesRow(cat, done, goal, idx, meta) {
       var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
       var ok = goal > 0 && done >= goal;
-      var cfg = CAT_CONFIG[cat] || {};
+      var cfg = meta || CAT_CONFIG[cat] || {};
+      var label = meta ? meta.label : catText(cat, 'label');
+      var numTxt = meta && meta.unit ? (Math.round(done * 10) / 10) + meta.unit + '/' + goal + meta.unit : done + '/' + goal;
       return '<div class="ch-row">' +
-        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(cat, 'label')) + '</span></span>' +
+        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
         '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></span>' +
-        '<span class="ch-num">' + done + '/' + goal + '</span>' +
+        '<span class="ch-num">' + numTxt + '</span>' +
       '</div>';
     }
 
+    var CH_HORAS = '_horas'; // pseudo-meta: horas jugadas en Juegos completados del año
+
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
-      if (!card || !NEXUS_MODE) return;
+      if (!card) return;
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
@@ -3229,6 +3320,7 @@
         var goals = nexusChallengesGoals();
         var counts = await nexusChallengesCounts();
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        var hasHoras = (goals[CH_HORAS] || 0) > 0;
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
         var tot = document.getElementById('ch-total');
@@ -3247,13 +3339,14 @@
             try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
           });
         }
-        if (!active.length) {
+        if (!active.length && !hasHoras) {
           body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
           return;
         }
         body.innerHTML = active.map(function(c, i) {
           return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
-        }).join('');
+        }).join('') +
+        (hasHoras ? nexusChallengesRow(CH_HORAS, counts[CH_HORAS] || 0, goals[CH_HORAS], active.length, { icon: 'i-clock', label: t('ch.horas'), unit: 'h' }) : '');
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
@@ -3261,7 +3354,7 @@
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (!body || !editor) return;
-      if (!NEXUS_MODE || !_nexusUser || !_nexusProfile) return;
+      if (!NEXUS.state._nexusUser || !NEXUS.state._nexusProfile) return;
       var goals = nexusChallengesGoals();
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}
@@ -3277,6 +3370,13 @@
             '</span>' +
           '</label>';
         }).join('') +
+        '<label class="ch-editrow">' +
+          '<span class="ch-cat">' + svgIcon('i-clock', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(t('ch.horas')) + '</span></span>' +
+          '<span class="ch-edit-r">' +
+            '<input type="number" min="0" max="99999" step="1" class="na-in ch-input" data-chcat="' + CH_HORAS + '" value="' + (goals[CH_HORAS] || '') + '" placeholder="0">' +
+            '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[CH_HORAS] || 0) + ' h') + '</span>' +
+          '</span>' +
+        '</label>' +
         '<div class="bk-btns ch-edit-btns">' +
           '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
           '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
@@ -3289,7 +3389,7 @@
 
     async function nexusChallengesSave() {
       var editor = document.getElementById('ch-editor');
-      if (!editor || !_nexusUser) return;
+      if (!editor || !NEXUS.state._nexusUser) return;
       var goals = {};
       editor.querySelectorAll('.ch-input').forEach(function(inp) {
         var v = parseInt(inp.value, 10);
@@ -3297,13 +3397,13 @@
       });
       try {
         var sb = await nexusSb();
-        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {});
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {});
         var ch = Object.assign({}, prefs.challenges || {});
         if (Object.keys(goals).length) ch[chYear()] = goals; else delete ch[chYear()];
         prefs.challenges = ch;
-        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', _nexusUser.id);
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) throw new Error(r.error.message);
-        _nexusProfile.preferences = prefs;
+        NEXUS.state._nexusProfile.preferences = prefs;
         showToast && showToast(t('toast.profile'), 'success');
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
@@ -3327,30 +3427,30 @@
       nexusRenderStatsProfButtons();
       nexusRenderProfileHeader();
       nexusRenderChallenges();
-      var pers = (_personas || []).slice();
-      if (currentStatsProfile !== 'ambos' && !pers.some(function(p) { return p.key === currentStatsProfile; })) {
-        currentStatsProfile = 'ambos';
+      var pers = (NEXUS.state._personas || []).slice();
+      if (NEXUS.state.currentStatsProfile !== 'ambos' && !pers.some(function(p) { return p.key === NEXUS.state.currentStatsProfile; })) {
+        NEXUS.state.currentStatsProfile = 'ambos';
       }
-      var selPers = currentStatsProfile === 'ambos' ? pers :
-        pers.filter(function(p) { return p.key === currentStatsProfile; });
-      var profTitulo = currentStatsProfile === 'ambos' ? t('st.todos') :
+      var selPers = NEXUS.state.currentStatsProfile === 'ambos' ? pers :
+        pers.filter(function(p) { return p.key === NEXUS.state.currentStatsProfile; });
+      var profTitulo = NEXUS.state.currentStatsProfile === 'ambos' ? t('st.todos') :
         (selPers[0] ? nexusPersonaDisplay(selPers[0].label || selPers[0].suffix) : t('st.todos'));
 
-      var catsToProcess = currentStatsCategory === 'todas' ? ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'] : [currentStatsCategory];
-      var catTitulo = currentStatsCategory === 'todas' ? 'Global' : catText(currentStatsCategory, 'label');
+      var catsToProcess = NEXUS.state.currentStatsCategory === 'todas' ? ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'] : [NEXUS.state.currentStatsCategory];
+      var catTitulo = NEXUS.state.currentStatsCategory === 'todas' ? 'Global' : catText(NEXUS.state.currentStatsCategory, 'label');
 
       let totalElementos = 0;
       var stats = {};
-      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0 }; });
+      pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0, horasComp: 0, compHoras: 0 }; });
       let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
 
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(cat => {
-        var lista = itemsByCategory[cat] || [];
+        var lista = NEXUS.state.itemsByCategory[cat] || [];
         distribucion[cat === 'Peliculas_Series' ? 'Cine/Series' : (cat === 'Mangas' ? 'Mangas' : (cat === 'Libros' ? 'Libros' : (cat === 'Coleccionables' ? 'Coleccionables' : 'Juegos')))] = lista.length;
       });
 
       catsToProcess.forEach(cat => {
-        var lista = itemsByCategory[cat] || [];
+        var lista = NEXUS.state.itemsByCategory[cat] || [];
         totalElementos += lista.length;
 
         lista.forEach(it => {
@@ -3363,7 +3463,9 @@
             if (est === 'En proceso') st.proc++;
             if (it['deseado' + s]) st.wish++;
             if (nota > 0) { st.suma += nota; st.cuenta++; }
-            st.horas += Number(it['horas' + s]) || 0;
+            var hs = Number(it['horas' + s]) || 0;
+            st.horas += hs;
+            if (cat === 'Juegos' && est === 'Completado' && hs > 0) { st.horasComp += hs; st.compHoras++; }
           });
         });
       });
@@ -3409,6 +3511,57 @@
       }
 
       // ---- Phase 3.5A: Release Calendar (wishlist + fecha futura <=90d) ----
+      var estrenos = nexusStatsEstrenos(selPers);
+
+      // ---- Phase 3.5B: Balance del año + retos auto ----
+      var anioActual = new Date().getFullYear();
+      var balance = nexusStatsBalance(selPers, stats, anioActual);
+
+      // ---- horas jugadas (solo si la vista incluye Juegos) ----
+      var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo);
+
+      container.innerHTML = [
+        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion)),
+        nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp')),
+        nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc')),
+        nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish')),
+        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota()),
+        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html),
+        horasCard,
+        nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
+          '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
+          '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
+          '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true)
+      ].filter(Boolean).join('');
+    }
+
+    // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
+    // y contenido desplegable
+    function nexusStatCard(titulo, valor, descKey, subRight, inner, wide) {
+      return '<div class="stat-card' + (wide ? ' stat-card-wide' : '') + '" data-act="toggleStatCard" data-self>' +
+        '<div class="stat-card-header">' +
+          '<div class="stat-card-title">' + titulo + '</div>' +
+          '<span class="stat-toggle-lbl">' + t('st.expand') + ' ' + svgIcon('i-chevron-down', 'ico-sm') + '</span>' +
+        '</div>' +
+        '<div class="stat-card-value">' + valor + '</div>' +
+        '<div class="stat-card-sub"><span>' + t(descKey) + '</span><span>' + escaparHTML(subRight) + '</span></div>' +
+        '<div class="stat-accordion-content"><div class="sac-inner">' + inner + '</div></div>' +
+      '</div>';
+    }
+
+    // desglose por categoria dentro de la tarjeta "Total"
+    function nexusStatsBreakdown(distribucion) {
+      return '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">' + t('st.breakdown') + '</div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-gamepad', 'ico-sm') + ' Juegos: <strong>' + distribucion.Juegos + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' Cine/Series: <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' Libros: <strong>' + distribucion.Libros + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' Mangas: <strong>' + distribucion.Mangas + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' Coleccionables: <strong>' + distribucion.Coleccionables + '</strong></div>';
+    }
+
+    // estrenos: wishlist con fecha futura <=90 dias
+    function nexusStatsEstrenos(selPers) {
       function nexusParseFecha(f) {
         var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (!m) return null;
@@ -3419,7 +3572,7 @@
       var limite35 = new Date(ahora35.getTime() + 90 * 86400000);
       var proximos35 = [], sinFecha35 = 0;
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(function(cat) {
-        (itemsByCategory[cat] || []).forEach(function(it) {
+        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
           var enWishlist = selPers.some(function(p) { return it['deseado' + p.suffix]; });
           if (!enWishlist) return;
           var d = nexusParseFecha(it.fecha);
@@ -3432,14 +3585,16 @@
       var listaEstrenos = proximos35.slice(0, 12).map(function(x) {
         return '<div class="stat-detail-line">' + svgIcon(iconoCat[x.cat], 'ico-sm') + ' ' +
           '<strong>' + x.d.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' }) + '</strong> — ' +
-          escaparHTML(x.it.titulo) + ' <span style="color:var(--muted);">(' + CAT_CONFIG[x.cat].label + ')</span></div>';
+          escaparHTML(x.it.titulo) + ' <span class="txt-muted">(' + CAT_CONFIG[x.cat].label + ')</span></div>';
       }).join('');
-      if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
+      if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line txt-muted">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
       if (sinFecha35 > 0) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);margin-top:4px;">' + svgIcon('i-note', 'ico-sm') + ' ' + tf('st.nofecha', { n: sinFecha35 }) + '</div>';
-      if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line" style="color:var(--muted);">' + t('st.noup') + '</div>';
+      if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line txt-muted">' + t('st.noup') + '</div>';
+      return { count: proximos35.length, html: listaEstrenos };
+    }
 
-      // ---- Phase 3.5B: Balance del año + retos auto ----
-      var anioActual = new Date().getFullYear();
+    // balance del año por persona + retos auto-sugeridos
+    function nexusStatsBalance(selPers, stats, anioActual) {
       var lineasBalance = selPers.map(function(p) {
         var st = stats[p.suffix];
         var pctWish = (st.comp + st.wish) > 0 ? Math.round((st.comp / (st.comp + st.wish)) * 100) : 0;
@@ -3452,7 +3607,7 @@
             '<span class="br-chip"><b>' + st.wish + '</b> wishlist</span>' +
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
-            '<span style="color:var(--muted);">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
+            '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
         '</div>';
       }).join('');
       var retosAuto = selPers.map(function(p) {
@@ -3467,142 +3622,28 @@
           metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') + ' ' + m.txt + '</div>'; }).join('') +
         '</div>';
       }).join('');
-
-      const toggleHdr = `<span class="stat-toggle-lbl">${t('st.expand')} ${svgIcon('i-chevron-down', 'ico-sm')}</span>`;
-
-      // ---- horas jugadas (solo si la vista incluye Juegos) ----
-      var horasCard = '';
-      if (catsToProcess.indexOf('Juegos') !== -1) {
-        var lineasHoras = selPers.map(function(p) {
-          var h = Math.round(stats[p.suffix].horas * 10) / 10;
-          return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
-            vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong></div>';
-        }).join('');
-        horasCard = `
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.horas')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${svgIcon('i-clock', 'ico-lg')} ${valHoras} h</div>
-          <div class="stat-card-sub"><span>${t('st.horasdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${lineasHoras}
-          </div></div>
-        </div>`;
-      }
-
-      container.innerHTML = `
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.total')} (${escaparHTML(catTitulo)})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${totalElementos}</div>
-          <div class="stat-card-sub"><span>${t('st.items')}</span><span>${escaparHTML(catTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">${t('st.breakdown')}</div>
-            <div class="stat-detail-line">${svgIcon('i-gamepad', 'ico-sm')} Juegos: <strong>${distribucion.Juegos}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-film', 'ico-sm')} Cine/Series: <strong>${distribucion['Cine/Series']}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-book', 'ico-sm')} Libros: <strong>${distribucion.Libros}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-manga', 'ico-sm')} Mangas: <strong>${distribucion.Mangas}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-star', 'ico-sm')} Coleccionables: <strong>${distribucion.Coleccionables}</strong></div>
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.comp')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valCompletados}</div>
-          <div class="stat-card-sub"><span>${t('st.compdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('comp')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.proc')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valProceso}</div>
-          <div class="stat-card-sub"><span>${t('st.procdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('proc')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.wish')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valDeseados}</div>
-          <div class="stat-card-sub"><span>${t('st.wishdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('wish')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.avg')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${svgIcon('i-star', 'ico-lg ico-gold')} ${notaMediaVal} / 10</div>
-          <div class="stat-card-sub"><span>${t('st.avgdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${lineasNota()}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.upcoming')} (${anioActual})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${proximos35.length}</div>
-          <div class="stat-card-sub"><span>${t('st.upcomingdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${listaEstrenos}
-          </div></div>
-        </div>
-
-        ${horasCard}
-
-        <div class="stat-card stat-card-wide" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.balance')} (${anioActual})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${agg('comp')}</div>
-          <div class="stat-card-sub"><span>${t('st.compacc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            <div class="br-cols">
-              <div>
-                <div class="br-h">${svgIcon('i-users', 'ico-sm')} ${t('st.balperson')}</div>
-                <div class="br-col-lines">${lineasBalance}</div>
-              </div>
-              <div>
-                <div class="br-h">${svgIcon('i-trophy', 'ico-sm')} ${t('st.retos')}</div>
-                <div class="br-col-lines">${retosAuto}</div>
-              </div>
-            </div>
-          </div></div>
-        </div>
-      `;
+      return { lineas: lineasBalance, retos: retosAuto };
     }
 
-    var currentMatchCategory = 'Juegos';
+    // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
+    function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo) {
+      if (catsToProcess.indexOf('Juegos') === -1) return '';
+      var lineasHoras = selPers.map(function(p) {
+        var st = stats[p.suffix];
+        var h = Math.round(st.horas * 10) / 10;
+        var avg = st.compHoras > 0 ? ' <span class="txt-muted">' + tf('st.havg', { h: Math.round(st.horasComp / st.compHoras * 10) / 10 }) + '</span>' : '';
+        return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
+          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</div>';
+      }).join('');
+      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras);
+    }
+
+    NEXUS.state.currentMatchCategory = 'Juegos';
     function abrirMatchModal() {
       ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
       var modal = document.getElementById('modal-match');
-      modal.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => modal.style.opacity = '1'));
-      renderMatchGrid(currentMatchCategory);
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-match');
+      renderMatchGrid(NEXUS.state.currentMatchCategory);
     }
 
     function cerrarMatchModal() {
@@ -3612,7 +3653,7 @@
     }
 
     function cambiarMatchCat(cat) {
-      currentMatchCategory = cat;
+      NEXUS.state.currentMatchCategory = cat;
       document.querySelectorAll('.match-tab').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-matchcat') === cat);
       });
@@ -3621,7 +3662,7 @@
 
     function seleccionarMatchItem(cat, id) {
       cerrarMatchModal();
-      if (currentCategory !== cat) {
+      if (NEXUS.state.currentCategory !== cat) {
         cambiarCategoria(cat);
       }
       abrirModal(id);
@@ -3629,7 +3670,7 @@
 
     function renderMatchGrid(cat) {
       var gridEl = document.getElementById('match-grid');
-      var lista = itemsByCategory[cat] || [];
+      var lista = NEXUS.state.itemsByCategory[cat] || [];
 
       var matches = lista.filter(it => {
         var set = {};
@@ -3667,12 +3708,9 @@
       var m = document.getElementById('modal-papelera');
       var l = document.getElementById('lista-papelera');
       l.innerHTML = '<div class="spinner" style="margin:20px auto;"></div>';
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-papelera');
 
-      nexusApi
-        .withSuccessHandler(function(items) {
+      nexusApi.getItemsEliminados().then(function(items) {
           if (!items || items.length === 0) {
             l.innerHTML = nexusStateBox('empty', 'i-trash', t('pb.empty'), t('pb.desc'));
             return;
@@ -3686,11 +3724,9 @@
               <button class="btn btn-primary" style="width:auto;padding:5px 12px;border-radius:20px;font-size:11px;" data-act="restaurarDesdePapelera" data-args='[${nexusJQ(it.categoria)},${nexusJQ(it.id)}]'>${t('pb.restore')}</button>
             </div>
           `).join('');
-        })
-        .withFailureHandler(function(err) {
-          l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" data-act="abrirPapelera">' + t('toast.reintentar') + '</button>');
-        })
-        .getItemsEliminados();
+      }).catch(function(err) {
+        l.innerHTML = nexusStateBox('err', 'i-x', t('pb.errload'), err.message || '', '<button class="sb-action" data-act="abrirPapelera">' + t('toast.reintentar') + '</button>');
+      });
     }
 
     function cerrarPapelera() {
@@ -3704,9 +3740,9 @@
     // (metadata.release_date -> it.fecha, todas las categorías) y
     // (b) sets TCG anunciados (Magic/Pokémon vía releases-calendar).
     var CAL_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
-    var _calFilter = 'todas';
-    var _calSets = null;   // null = sin cargar
-    var _calSetsErr = false;
+    NEXUS.state._calFilter = 'todas';
+    NEXUS.state._calSets = null;   // null = sin cargar
+    NEXUS.state._calSetsErr = false;
 
     function _calParseFecha(f) {
       var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -3719,7 +3755,7 @@
       var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
       var out = [];
       CAL_CATS.forEach(function(cat) {
-        (itemsByCategory[cat] || []).forEach(function(it) {
+        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
           var d = _calParseFecha(it.fecha);
           if (!d || d < hoy) return;
           var wish = Object.keys(it).some(function(k) { return k.indexOf('deseado') === 0 && it[k]; });
@@ -3735,7 +3771,7 @@
 
     function abrirItemCalendario(cat, id) {
       cerrarCalendario();
-      if (currentCategory !== cat) cambiarCategoria(cat);
+      if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
       setTimeout(function() { abrirModal(id); }, 400);
     }
 
@@ -3743,12 +3779,10 @@
       var m = document.getElementById('modal-calendario');
       var body = document.getElementById('calendario-body');
       body.innerHTML = '<div class="spinner" style="margin:24px auto;"></div>';
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-calendario');
 
       // asegurar que todas las categorías estén cargadas (cache o red)
-      var missing = CAL_CATS.filter(function(c) { return !itemsByCategory[c]; });
+      var missing = CAL_CATS.filter(function(c) { return !NEXUS.state.itemsByCategory[c]; });
       if (!missing.length) { renderCalendarioView(); return; }
       var pending = missing.length, finished = false;
       var to = setTimeout(finish, 12000);
@@ -3759,7 +3793,7 @@
       }
       missing.forEach(function(c) {
         var poll = setInterval(function() {
-          if (itemsByCategory[c]) {
+          if (NEXUS.state.itemsByCategory[c]) {
             clearInterval(poll);
             if (--pending <= 0) finish();
           }
@@ -3775,12 +3809,12 @@
     }
 
     // ---- MODAL INSTALAR APP (PWA) ----
-    var _nexusInstallPrompt = null;
+    NEXUS.state._nexusInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function(e) {
       e.preventDefault();
-      _nexusInstallPrompt = e;
+      NEXUS.state._nexusInstallPrompt = e;
     });
-    window.addEventListener('appinstalled', function() { _nexusInstallPrompt = null; });
+    window.addEventListener('appinstalled', function() { NEXUS.state._nexusInstallPrompt = null; });
 
     function nexusIsStandalone() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -3808,7 +3842,7 @@
         var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var isAndroid = /Android/i.test(ua);
         var isDesktopChromium = !isIOS && !isAndroid && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|OPR\//.test(ua);
-        var canPrompt = !!_nexusInstallPrompt;
+        var canPrompt = !!NEXUS.state._nexusInstallPrompt;
 
         if (isIOS) {
           body.innerHTML = instBlockHTML('inst.ios.title', ['inst.ios.s1', 'inst.ios.s2', 'inst.ios.s3']);
@@ -3823,9 +3857,7 @@
         }
       }
 
-      m.style.display = 'flex';
-      requestAnimationFrame(() => requestAnimationFrame(() => m.style.opacity = '1'));
-      history.pushState(null, '', window.location.href);
+      nexusOverlayOpen('modal-install');
     }
 
     function cerrarModalInstall() {
@@ -3835,9 +3867,9 @@
     }
 
     function instalarApp() {
-      if (!_nexusInstallPrompt) return;
-      var p = _nexusInstallPrompt;
-      _nexusInstallPrompt = null;
+      if (!NEXUS.state._nexusInstallPrompt) return;
+      var p = NEXUS.state._nexusInstallPrompt;
+      NEXUS.state._nexusInstallPrompt = null;
       p.prompt();
       p.userChoice.then(function() {});
     }
@@ -3849,55 +3881,55 @@
       items.forEach(function(x) { catsPresent[x.cat] = true; });
 
       // chips: Todas + categorías con estrenos + Sets TCG
-      var chips = '<button class="cal-chip' + (_calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
+      var chips = '<button class="cal-chip' + (NEXUS.state._calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
       CAL_CATS.forEach(function(c) {
         if (!catsPresent[c]) return;
-        chips += '<button class="cal-chip' + (_calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ([c]) + "'>" +
+        chips += '<button class="cal-chip' + (NEXUS.state._calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ([c]) + "'>" +
           svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(CAT_CONFIG[c].label) + '</button>';
       });
-      chips += '<button class="cal-chip' + (_calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['sets']) + "'>" +
+      chips += '<button class="cal-chip' + (NEXUS.state._calFilter === 'sets' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['sets']) + "'>" +
         svgIcon('i-calendar', 'ico-sm') + ' ' + escaparHTML(t('cal.sets')) + '</button>';
 
       var listHtml = '';
-      if (_calFilter === 'sets') {
+      if (NEXUS.state._calFilter === 'sets') {
         listHtml = renderCalendarioSets();
       } else {
-        var lista = items.filter(function(x) { return _calFilter === 'todas' || x.cat === _calFilter; });
+        var lista = items.filter(function(x) { return NEXUS.state._calFilter === 'todas' || x.cat === NEXUS.state._calFilter; });
         listHtml = renderCalendarioItemsHtml(lista);
       }
       body.innerHTML = '<div class="cal-chips">' + chips + '</div>' + listHtml;
     }
 
     function calSetFilter(f) {
-      _calFilter = f;
-      if (f === 'sets' && _calSets === null && !_calSetsLoading) {
+      NEXUS.state._calFilter = f;
+      if (f === 'sets' && NEXUS.state._calSets === null && !NEXUS.state._calSetsLoading) {
         cargarCalendarioSets();
         return; // renderCalendarioView se llama al terminar
       }
       renderCalendarioView();
     }
 
-    var _calSetsLoading = false;
+    NEXUS.state._calSetsLoading = false;
     function cargarCalendarioSets() {
-      _calSetsLoading = true;
+      NEXUS.state._calSetsLoading = true;
       nexusSb().then(function(sb) {
         return sb.functions.invoke('releases-calendar', { body: { lang: NEXUS_LANG } });
       }).then(function(r) {
         if (r.error) throw new Error(r.error.message);
-        _calSets = (r.data && r.data.releases) || [];
-        _calSetsErr = false;
+        NEXUS.state._calSets = (r.data && r.data.releases) || [];
+        NEXUS.state._calSetsErr = false;
       }).catch(function() {
-        // no fijar _calSets=[] — null permite reintento al volver a pulsar el chip
-        _calSetsErr = true;
+        // no fijar NEXUS.state._calSets=[] — null permite reintento al volver a pulsar el chip
+        NEXUS.state._calSetsErr = true;
       }).then(function() {
-        _calSetsLoading = false;
+        NEXUS.state._calSetsLoading = false;
         renderCalendarioView();
       });
     }
 
     function reintentarCalendarioSets() {
-      _calSetsErr = false;
-      _calSetsLoading = false;
+      NEXUS.state._calSetsErr = false;
+      NEXUS.state._calSetsLoading = false;
       calSetFilter('sets');
     }
 
@@ -3940,13 +3972,13 @@
     }
 
     function renderCalendarioSets() {
-      if (_calSetsErr) {
+      if (NEXUS.state._calSetsErr) {
         return nexusStateBox('err', 'i-x', t('cal.err'), '', '<button class="sb-action" data-act="reintentarCalendarioSets">' + t('toast.reintentar') + '</button>');
       }
-      if (_calSets === null) {
+      if (NEXUS.state._calSets === null) {
         return '<div class="spinner" style="margin:24px auto;"></div>';
       }
-      var releases = _calSets || [];
+      var releases = NEXUS.state._calSets || [];
       if (!releases.length) {
         return nexusStateBox('empty', 'i-calendar', t('cal.empty'), t('cal.emptydesc'));
       }
@@ -3982,8 +4014,8 @@
     }
 
     // ---- BACKUP DE BIBLIOTECA (export/import JSON) ----
-    var _bkData = null;
-    var _bkArmed = false;
+    NEXUS.state._bkData = null;
+    NEXUS.state._bkArmed = false;
 
     function exportarBackup() {
       nexusSb().then(function(sb) { return sb.rpc('export_library_backup'); })
@@ -4030,8 +4062,8 @@
           if (!data || data.version !== 1 || !Array.isArray(data.entries)) {
             throw new Error('schema');
           }
-          _bkData = data;
-          _bkArmed = false;
+          NEXUS.state._bkData = data;
+          NEXUS.state._bkArmed = false;
           renderBackupPanel(data);
         } catch (err) {
           var p = document.getElementById('bk-panel');
@@ -4072,7 +4104,7 @@
         btn.innerHTML = '<svg class="ico ico-sm"><use href="#i-upload"/></svg> ' +
           escaparHTML(isReplace ? t('bk.confirmreplace') : t('bk.restore'));
       }
-      _bkArmed = false;
+      NEXUS.state._bkArmed = false;
     }
 
     function _bkResultHtml(res) {
@@ -4087,12 +4119,12 @@
     }
 
     function previsualizarBackup() {
-      if (!_bkData) return;
+      if (!NEXUS.state._bkData) return;
       var mode = (document.getElementById('bk-mode') || {}).value || 'merge';
       var res = document.getElementById('bk-res');
       if (res) { res.className = 'bk-res'; res.innerHTML = escaparHTML(t('bk.previewing')); }
       nexusSb().then(function(sb) {
-        return sb.rpc('import_library_backup', { p_backup: _bkData, p_mode: mode, p_dry_run: true });
+        return sb.rpc('import_library_backup', { p_backup: NEXUS.state._bkData, p_mode: mode, p_dry_run: true });
       }).then(function(r) {
         if (r.error) throw new Error(r.error.message);
         if (res) res.innerHTML = _bkResultHtml(r.data);
@@ -4102,12 +4134,12 @@
     }
 
     function restaurarBackup() {
-      if (!_bkData) return;
+      if (!NEXUS.state._bkData) return;
       var mode = (document.getElementById('bk-mode') || {}).value || 'merge';
       var res = document.getElementById('bk-res');
       // replace exige doble click (armado) — la primera vez solo avisa
-      if (mode === 'replace' && !_bkArmed) {
-        _bkArmed = true;
+      if (mode === 'replace' && !NEXUS.state._bkArmed) {
+        NEXUS.state._bkArmed = true;
         var btn = document.getElementById('bk-restore-btn');
         if (btn) btn.innerHTML = '<svg class="ico ico-sm"><use href="#i-trash"/></svg> ' + escaparHTML(t('bk.confirmreplace'));
         if (res) { res.className = 'bk-res bk-warn'; res.style.display = 'block'; res.innerHTML = escaparHTML(t('bk.warnreplace')); }
@@ -4115,11 +4147,11 @@
       }
       if (res) { res.className = 'bk-res'; res.innerHTML = escaparHTML(t('bk.restoring')); }
       nexusSb().then(function(sb) {
-        return sb.rpc('import_library_backup', { p_backup: _bkData, p_mode: mode, p_dry_run: false });
+        return sb.rpc('import_library_backup', { p_backup: NEXUS.state._bkData, p_mode: mode, p_dry_run: false });
       }).then(function(r) {
         if (r.error) throw new Error(r.error.message);
         showToast(t('bk.done'), 'success');
-        _bkData = null; _bkArmed = false;
+        NEXUS.state._bkData = null; NEXUS.state._bkArmed = false;
         setTimeout(nexusFadeReload, 900);
       }).catch(function(err) {
         if (res) { res.className = 'bk-res bk-res-danger'; res.innerHTML = escaparHTML(t('bk.err') + ': ' + (err && err.message ? err.message : '')); }
@@ -4134,24 +4166,21 @@
     });
 
     function restaurarDesdePapelera(cat, id) {
-      nexusApi
-        .withSuccessHandler(function(res) {
-          if (res.success) {
-            showToast(tf('pb.restored', { c: cat }), 'success');
-            cerrarPapelera();
-            cargarCategoria(cat, true);
-          } else {
-            showToast(t('pb.errrestore'), 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          showToast(t('err.prefix') + err.message, 'error');
-        })
-        .restaurarItem(cat, id);
+      nexusApi.restaurarItem(cat, id).then(function(res) {
+        if (res.success) {
+          showToast(tf('pb.restored', { c: cat }), 'success');
+          cerrarPapelera();
+          cargarCategoria(cat, true);
+        } else {
+          showToast(t('pb.errrestore'), 'error');
+        }
+      }).catch(function(err) {
+        showToast(t('err.prefix') + err.message, 'error');
+      });
     }
 
     function elegirAleatorio() {
-      var pool = filteredItems.length > 0 ? filteredItems : (itemsByCategory[currentCategory] || []);
+      var pool = NEXUS.state.filteredItems.length > 0 ? NEXUS.state.filteredItems : (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []);
       if (pool.length === 0) return showToast(t('pb.none'), 'warning');
       var el = pool[Math.floor(Math.random() * pool.length)];
       showToast(tf('pb.picked', { t: el.titulo }), 'success');
@@ -4201,7 +4230,7 @@
     }
 
     // ---- MODAL A11Y: Escape cierra el modal superior + focus al abrir ----
-    var _modalCloseMap = [
+    NEXUS.state._modalCloseMap = [
       ['perfil-edit', cerrarPerfilEdit],
       ['modal-vinculos', cerrarVinculosModal],
       ['modal-match', cerrarMatchModal],
@@ -4218,9 +4247,9 @@
       if (e.key !== 'Escape') return;
       var _lb = document.getElementById('nexus-lightbox');
       if (_lb && _lb.style.display === 'flex') { nexusCloseLightbox(); return; }
-      for (var i = 0; i < _modalCloseMap.length; i++) {
-        var el = document.getElementById(_modalCloseMap[i][0]);
-        if (el && (el.style.display === 'flex' || el.classList.contains('open'))) { _modalCloseMap[i][1](); return; }
+      for (var i = 0; i < NEXUS.state._modalCloseMap.length; i++) {
+        var el = document.getElementById(NEXUS.state._modalCloseMap[i][0]);
+        if (el && (el.style.display === 'flex' || el.classList.contains('open'))) { NEXUS.state._modalCloseMap[i][1](); return; }
       }
       if (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open')) { cerrarMenuPanel(); return; }
       nexusCloseLightbox();
@@ -4299,7 +4328,7 @@
     nexusSyncOffline();
 
     // ---- GAME UPDATE HISTORY (Steam news RSS via Edge Function steam-updates) ----
-    var _updatesLoaded = false;
+    NEXUS.state._updatesLoaded = false;
 
     function detenerUpdates() {
       var box = document.getElementById('m-updates-box');
@@ -4315,7 +4344,7 @@
       box.style.display = 'block';
       btn.classList.add('active');
       btn.innerHTML = `${svgIcon('i-x', 'ico-sm')} ${t('upd.hide')}`;
-      if (!_updatesLoaded) await nexusFetchUpdates();
+      if (!NEXUS.state._updatesLoaded) await nexusFetchUpdates();
     }
 
     function nexusFmtDate(pub) {
@@ -4330,12 +4359,12 @@
       box.innerHTML = '<div class="upd-empty">' + t('upd.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var appid = it ? String(it.id) : '';
         var r = await sb.functions.invoke('steam-updates', { body: { appid: appid, lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en steam-updates');
         var items = (r.data && r.data.items) || [];
-        _updatesLoaded = true;
+        NEXUS.state._updatesLoaded = true;
         if (!items.length) { box.innerHTML = '<div class="upd-empty">' + t('upd.none') + '</div>'; return; }
         box.innerHTML = items.map(function(u) {
           return '<div class="upd-item">'
@@ -4352,7 +4381,7 @@
     }
 
     // ---- BOOK EDITIONS (OpenLibrary works/{key}/editions via Edge Function book-editions) ----
-    var _editionsLoaded = false;
+    NEXUS.state._editionsLoaded = false;
 
     function detenerEditions() {
       var box = document.getElementById('m-editions-box');
@@ -4381,7 +4410,7 @@
       btn.classList.add('active');
       svg.setAttribute('href', '#i-x');
       span.textContent = t('ed.hide');
-      if (!_editionsLoaded) await nexusFetchEditions();
+      if (!NEXUS.state._editionsLoaded) await nexusFetchEditions();
     }
 
     // ---- BOOK EDITIONS Half B: "mi edición" (user_media_tracking.edition, texto) ----
@@ -4400,7 +4429,7 @@
         var mediaId = await nexusMediaId(category, externalId);
         if (!mediaId) return null;
         var r = await sb.from('user_media_tracking')
-          .select('edition').eq('profile_id', _nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
+          .select('edition').eq('profile_id', NEXUS.state._nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
         return (r.data && r.data.edition) ? String(r.data.edition) : null;
       } catch (e) { return null; }
     }
@@ -4439,13 +4468,13 @@
       box.innerHTML = '<div class="upd-empty">' + t('ed.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var r = await sb.functions.invoke('book-editions', { body: { id: it ? String(it.id) : '', lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en book-editions');
         var editions = (r.data && r.data.editions) || [];
-        _editionsLoaded = true;
+        NEXUS.state._editionsLoaded = true;
         if (!editions.length) { box.innerHTML = '<div class="upd-empty">' + escaparHTML((r.data && r.data.error) || t('ed.none')) + '</div>'; return; }
-        var myEdition = it ? await nexusFetchMyEdition(currentCategory, it.id) : null;
+        var myEdition = it ? await nexusFetchMyEdition(NEXUS.state.currentCategory, it.id) : null;
         // ediciones de vinculados visibles via matriz (edicion{Suf} del merge)
         var pedHtml = '';
         if (it) {
@@ -4474,7 +4503,7 @@
         }).join('')
         + '<div class="ed-custom"><input id="ed-custom-in" type="text" placeholder="' + escaparHTML(t('ed.customph')) + '" maxlength="160">'
         + '<button id="ed-custom-btn">' + escaparHTML(t('ed.custombtn')) + '</button></div>';
-        nexusRenderEditionMine(box, currentCategory, it ? it.id : currentItemId, myEdition);
+        nexusRenderEditionMine(box, NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, myEdition);
         var cbtn = document.getElementById('ed-custom-btn');
         cbtn.onclick = async function() {
           var inp = document.getElementById('ed-custom-in');
@@ -4482,9 +4511,9 @@
           if (!v) return;
           if (cbtn.disabled) return;
           cbtn.disabled = true;
-          var ok = await nexusSetMyEdition(currentCategory, it ? it.id : currentItemId, v);
+          var ok = await nexusSetMyEdition(NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, v);
           cbtn.disabled = false;
-          if (ok) { inp.value = ''; nexusRenderEditionMine(box, currentCategory, it ? it.id : currentItemId, v); }
+          if (ok) { inp.value = ''; nexusRenderEditionMine(box, NEXUS.state.currentCategory, it ? it.id : NEXUS.state.currentItemId, v); }
         };
       } catch (e) {
         box.innerHTML = '<div class="upd-empty">' + escaparHTML(t('err.prefix') + (e.message || '')) + '</div>';
@@ -4492,7 +4521,7 @@
     }
 
     // ---- STEAM REVIEWS BREAKDOWN (Edge Function steam-reviews) ----
-    var _resenasLoaded = false;
+    NEXUS.state._resenasLoaded = false;
 
     function detenerResenas() {
       var box = document.getElementById('m-resenas-box');
@@ -4508,7 +4537,7 @@
       box.style.display = 'block';
       btn.classList.add('active');
       btn.innerHTML = `${svgIcon('i-x', 'ico-sm')} ${t('rv.hide')}`;
-      if (!_resenasLoaded) await nexusFetchResenas();
+      if (!NEXUS.state._resenasLoaded) await nexusFetchResenas();
     }
 
     function nexusRenderResenas(d) {
@@ -4542,11 +4571,11 @@
       box.innerHTML = '<div class="upd-empty">' + t('rv.load') + '</div>';
       try {
         var sb = await nexusSb();
-        var it = (itemsByCategory[currentCategory] || []).find(function(x) { return String(x.id) === String(currentItemId); });
+        var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
         var appid = it ? String(it.id) : '';
         var r = await sb.functions.invoke('steam-reviews', { body: { appid: appid, lang: NEXUS_LANG } });
         if (r.error) throw new Error(r.error.message || 'Error en steam-reviews');
-        _resenasLoaded = true;
+        NEXUS.state._resenasLoaded = true;
         if (!r.data || r.data.pct == null) { box.innerHTML = '<div class="upd-empty">' + t('rv.none') + '</div>'; return; }
         box.innerHTML = nexusRenderResenas(r.data);
       } catch (e) {
@@ -4591,9 +4620,9 @@
     }
 
     // ---- IMAGE LIGHTBOX (covers/screenshots fullscreen in-app) ----
-    var _lbUrls = [], _lbIdx = 0;
+    NEXUS.state._lbUrls = [], NEXUS.state._lbIdx = 0;
     function nexusOpenLightbox(urls, idx) {
-      _lbUrls = urls || []; _lbIdx = idx || 0;
+      NEXUS.state._lbUrls = urls || []; NEXUS.state._lbIdx = idx || 0;
       var lb = document.getElementById('nexus-lightbox');
       if (!lb) {
         lb = document.createElement('div');
@@ -4612,7 +4641,7 @@
         // drag con seguimiento del dedo sobre el track de 3 slides
         var _lbTx = 0, _lbTy = 0, _lbDragging = false, _lbDx = 0;
         lb.addEventListener('touchstart', function(e) {
-          if (e.touches.length !== 1 || _lbUrls.length < 2) return;
+          if (e.touches.length !== 1 || NEXUS.state._lbUrls.length < 2) return;
           _lbTx = e.touches[0].clientX; _lbTy = e.touches[0].clientY;
           _lbDragging = true; _lbDx = 0;
           var tr = lb.querySelector('.lb-track');
@@ -4649,11 +4678,11 @@
           if (e.key === 'ArrowRight') nexusLightboxNav(1);
         });
       }
-      lb.style.display = 'flex';
+      nexusOverlayOpen('nexus-lightbox');
+      // el lightbox se crea dinamico: el MutationObserver de modal-open no
+      // lo cubre — la clase se pone a mano (nexusCloseLightbox la quita)
       document.documentElement.classList.add('modal-open');
       document.body.classList.add('modal-open');
-      try { history.pushState({ nxlb: 1 }, '', window.location.href); } catch (e) {}
-      requestAnimationFrame(function() { requestAnimationFrame(function() { lb.style.opacity = '1'; }); });
       nexusLightboxRender();
     }
     function nexusLightboxRender() {
@@ -4661,31 +4690,31 @@
       if (!lb) return;
       var imgs = lb.querySelectorAll('.lb-img');
       var track = lb.querySelector('.lb-track');
-      var multi = _lbUrls.length > 1;
+      var multi = NEXUS.state._lbUrls.length > 1;
       var _lbAlt = (document.getElementById('m-titulo') || {}).textContent || 'Captura';
       if (multi) {
         // prev / actual / next — los 3 quedan precargados por el navegador
-        imgs[0].src = _lbUrls[(_lbIdx - 1 + _lbUrls.length) % _lbUrls.length];
-        imgs[1].src = _lbUrls[_lbIdx];
-        imgs[2].src = _lbUrls[(_lbIdx + 1) % _lbUrls.length];
+        imgs[0].src = NEXUS.state._lbUrls[(NEXUS.state._lbIdx - 1 + NEXUS.state._lbUrls.length) % NEXUS.state._lbUrls.length];
+        imgs[1].src = NEXUS.state._lbUrls[NEXUS.state._lbIdx];
+        imgs[2].src = NEXUS.state._lbUrls[(NEXUS.state._lbIdx + 1) % NEXUS.state._lbUrls.length];
         imgs[0].alt = _lbAlt + ' — anterior'; imgs[1].alt = _lbAlt; imgs[2].alt = _lbAlt + ' — siguiente';
       } else {
-        imgs[1].src = _lbUrls[0] || '';
+        imgs[1].src = NEXUS.state._lbUrls[0] || '';
         imgs[1].alt = _lbAlt;
       }
       if (track) {
         track.style.transition = 'none';
         track.style.transform = 'translateX(-100%)';
       }
-      lb.querySelector('.lb-counter').textContent = (_lbIdx + 1) + ' / ' + _lbUrls.length;
+      lb.querySelector('.lb-counter').textContent = (NEXUS.state._lbIdx + 1) + ' / ' + NEXUS.state._lbUrls.length;
       lb.querySelector('.lb-prev').style.display = multi ? 'flex' : 'none';
       lb.querySelector('.lb-next').style.display = multi ? 'flex' : 'none';
     }
     function nexusLightboxNav(d) {
       var lb = document.getElementById('nexus-lightbox');
-      if (!lb || _lbUrls.length < 2) return;
+      if (!lb || NEXUS.state._lbUrls.length < 2) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        _lbIdx = (_lbIdx + d + _lbUrls.length) % _lbUrls.length;
+        NEXUS.state._lbIdx = (NEXUS.state._lbIdx + d + NEXUS.state._lbUrls.length) % NEXUS.state._lbUrls.length;
         nexusLightboxRender();
         return;
       }
@@ -4693,7 +4722,7 @@
       track.style.transition = 'transform var(--t-pop) var(--ease-out)';
       track.style.transform = 'translateX(' + (d > 0 ? '-200%' : '0%') + ')';
       setTimeout(function() {
-        _lbIdx = (_lbIdx + d + _lbUrls.length) % _lbUrls.length;
+        NEXUS.state._lbIdx = (NEXUS.state._lbIdx + d + NEXUS.state._lbUrls.length) % NEXUS.state._lbUrls.length;
         nexusLightboxRender();
       }, 280);
     }
@@ -4726,7 +4755,7 @@
       btn.classList.add('active');
       btn.innerHTML = `${svgIcon('i-x', 'ico-sm')} ${t('trail.hide')}`;
 
-      var ytId = extraerYouTubeId(currentTrailerUrl);
+      var ytId = extraerYouTubeId(NEXUS.state.currentTrailerUrl);
       if (ytId) {
         var iframe = document.createElement('iframe');
         iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
@@ -4740,35 +4769,35 @@
       video.controls = true; video.playsInline = true; video.autoplay = true;
       box.appendChild(video);
 
-      if (currentTrailerUrl.includes('.m3u8')) {
+      if (NEXUS.state.currentTrailerUrl.includes('.m3u8')) {
         const iniciarHls = () => {
           if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-            hlsInstance = new Hls();
-            hlsInstance.loadSource(currentTrailerUrl);
-            hlsInstance.attachMedia(video);
-          } else { video.src = currentTrailerUrl; }
+            NEXUS.state.hlsInstance = new Hls();
+            NEXUS.state.hlsInstance.loadSource(NEXUS.state.currentTrailerUrl);
+            NEXUS.state.hlsInstance.attachMedia(video);
+          } else { video.src = NEXUS.state.currentTrailerUrl; }
         };
         if (typeof Hls === 'undefined') {
           const s = document.createElement('script');
           s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
           s.onload = iniciarHls;
-          s.onerror = function() { video.src = currentTrailerUrl; };
+          s.onerror = function() { video.src = NEXUS.state.currentTrailerUrl; };
           document.head.appendChild(s);
         } else { iniciarHls(); }
-      } else { video.src = currentTrailerUrl; }
+      } else { video.src = NEXUS.state.currentTrailerUrl; }
     }
 
     function detenerTrailer() {
       var box = document.getElementById('m-trailer-box');
       var btn = document.getElementById('btn-toggle-trailer');
-      if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+      if (NEXUS.state.hlsInstance) { try { NEXUS.state.hlsInstance.destroy(); } catch (e) {} NEXUS.state.hlsInstance = null; }
       if (box) { box.innerHTML = ''; box.style.display = 'none'; }
       if (btn) { btn.classList.remove('active'); btn.innerHTML = `${svgIcon('i-play', 'ico-sm')} ${t('trail.show')}`; }
     }
 
     var _nexusCSCheckSVG = '<svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-    var _nexusCSCallbacks = {};
-    var _nexusCSGlobalBound = false;
+    NEXUS.state._nexusCSCallbacks = {};
+    NEXUS.state._nexusCSGlobalBound = false;
     // si el select vive dentro de un acordeán de persona, libera el
     // overflow:hidden mientras su menú está abierto (si no, se clipea)
     function nexusCSAccSync(wrap) {
@@ -4781,8 +4810,8 @@
     }
 
     function nexusCSBindGlobal() {
-      if (_nexusCSGlobalBound) return;
-      _nexusCSGlobalBound = true;
+      if (NEXUS.state._nexusCSGlobalBound) return;
+      NEXUS.state._nexusCSGlobalBound = true;
       document.addEventListener('click', function(e) {
         document.querySelectorAll('.custom-select.open').forEach(function(w) {
           if (!w.contains(e.target)) {
@@ -4879,7 +4908,7 @@
       nexusCSBindGlobal();
       var hiddenInput = wrap.querySelector('input[type="hidden"]');
       if (!hiddenInput) return;
-      if (onChange) _nexusCSCallbacks[id] = onChange;
+      if (onChange) NEXUS.state._nexusCSCallbacks[id] = onChange;
       if (wrap.dataset.csInit) { nexusCSSyncSelect(wrap); return; }
       wrap.dataset.csInit = '1';
 
@@ -4912,7 +4941,7 @@
         var lbl = wrap.querySelector('.custom-select-label');
         if (lbl) lbl.textContent = li.dataset.text || li.querySelector('span').textContent;
         closeMenu();
-        var cb = _nexusCSCallbacks[id];
+        var cb = NEXUS.state._nexusCSCallbacks[id];
         if (cb) cb(hiddenInput.value);
         hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
       });

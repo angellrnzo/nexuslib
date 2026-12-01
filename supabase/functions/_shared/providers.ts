@@ -26,7 +26,8 @@ const ITAD_API_KEY = (Deno.env.get('ITAD_API_KEY') || '').trim();
 // {itadId, low:{price,regular,cut,timestamp,shop}} o null.
 async function itadLowForApp(appId: string): Promise<{
   itadId?: string;
-  low?: { price: string; regular: string; cut: number; date: string; shop: string };
+  low?: { price: string; regular: string; cut: number; date: string; shop: string; amount?: number };
+  history?: [string, number][];
 } | null> {
   if (!ITAD_API_KEY) return null;
   try {
@@ -57,7 +58,31 @@ async function itadLowForApp(appId: string): Promise<{
     if (!hl.ok) return { itadId };
     const hlJson: any = await hl.json();
     const low = Array.isArray(hlJson) && hlJson[0] && hlJson[0].low ? hlJson[0].low : null;
-    if (!low || !low.price) return { itadId };
+
+    // historial de precios Steam (ultimos ~12 meses) para sparkline —
+    // la API solo devuelve cambios de precio; se guarda [fecha, amount]
+    let history: [string, number][] | undefined;
+    try {
+      // ITAD rechaza milisegundos en 'since' — formato YYYY-MM-DDTHH:MM:SSZ
+      const since = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 19) + 'Z';
+      const hh = await fetch(
+        'https://api.isthereanydeal.com/games/history/v2?id=' + encodeURIComponent(itadId) +
+        '&country=US&shops=61&since=' + encodeURIComponent(since),
+        { headers: { 'ITAD-API-Key': ITAD_API_KEY }, signal: AbortSignal.timeout(8000) }
+      );
+      if (hh.ok) {
+        const arr: any = await hh.json();
+        if (Array.isArray(arr)) {
+          history = arr
+            .map((x: any) => [String(x && x.timestamp || '').slice(0, 10), Number(x && x.deal && x.deal.price && x.deal.price.amount)] as [string, number])
+            .filter((p: [string, number]) => p[0] && isFinite(p[1]))
+            .slice(0, 120)
+            .reverse(); // la API devuelve mas reciente primero -> cronologico
+        }
+      }
+    } catch { /* historial opcional */ }
+
+    if (!low || !low.price) return history && history.length ? { itadId, history } : { itadId };
     const fmt = (p: any) => p && p.amount != null
       ? p.currency + ' ' + Number(p.amount).toFixed(2) : '';
     return {
@@ -68,7 +93,9 @@ async function itadLowForApp(appId: string): Promise<{
         cut: Number(low.cut) || 0,
         date: String(low.timestamp || '').slice(0, 10),
         shop: low.shop && low.shop.name ? String(low.shop.name) : '',
+        amount: Number(low.price && low.price.amount) || undefined,
       },
+      history,
     };
   } catch {
     return null;
@@ -319,14 +346,7 @@ async function igdbToken(): Promise<string | null> {
 async function igdbGames(body: string): Promise<any[]> {
   const token = await igdbToken();
   if (!token) return [];
-  const res = await fetchTO('https://api.igdb.com/v4/games', {
-    method: 'POST',
-    headers: { 'Client-ID': IGDB_ID, 'Authorization': 'Bearer ' + token, 'Content-Type': 'text/plain' },
-    body,
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) return [];
-  try { return await res.json(); } catch { return []; }
+  return igdbPost('games', body, token);
 }
 
 async function buscarIgdb(query: string): Promise<SearchResult[]> {
@@ -337,6 +357,47 @@ async function buscarIgdb(query: string): Promise<SearchResult[]> {
     subtitulo: 'IGDB' + (g.first_release_date ? ' • ' + new Date(g.first_release_date * 1000).getFullYear() : ''),
     portada: g.cover?.url ? 'https:' + g.cover.url.replace('t_thumb', 't_cover_big') : '',
   }));
+}
+
+// Tiempo estimado de juego via IGDB (game_time_to_beats.normtimes, segundos).
+// Se busca el juego por titulo; devuelve horas con 1 decimal o null.
+async function igdbTtbForTitle(title: string): Promise<{
+  main?: number; completionist?: number;
+} | null> {
+  if (!IGDB_ID || !IGDB_SECRET || !title) return null;
+  try {
+    const token = await igdbToken();
+    if (!token) return null;
+    const q = String(title).replace(/"/g, '').slice(0, 120);
+    const games = await igdbPost('games', 'search "' + q + '"; fields id,name,first_release_date; limit 5;', token);
+    if (!games.length) return null;
+    const norm = (s: string) => String(s || '').toLowerCase().normalize('NFD')
+      .replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const nt = norm(title);
+    const pick = games.find((g: any) => norm(g.name) === nt) ||
+      games.find((g: any) => { const n = norm(g.name); return n && (n.includes(nt) || nt.includes(n)); }) ||
+      games[0];
+    const ttb = await igdbPost('game_time_to_beats', 'fields normtimes; where game = ' + pick.id + '; limit 1;', token);
+    const nt2 = ttb[0] && ttb[0].normtimes;
+    if (!nt2) return null;
+    const h = (sec: number) => sec ? Math.round(sec / 360) / 10 : undefined;
+    const main = h(nt2.main), completionist = h(nt2.completionist);
+    if (main === undefined && completionist === undefined) return null;
+    return { main, completionist };
+  } catch {
+    return null;
+  }
+}
+
+async function igdbPost(endpoint: string, body: string, token: string): Promise<any[]> {
+  const res = await fetchTO('https://api.igdb.com/v4/' + endpoint, {
+    method: 'POST',
+    headers: { 'Client-ID': IGDB_ID, 'Authorization': 'Bearer ' + token, 'Content-Type': 'text/plain' },
+    body,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  try { return await res.json(); } catch { return []; }
 }
 
 async function buscarOmdb(query: string): Promise<SearchResult[]> {
@@ -765,6 +826,10 @@ export async function obtenerMetadataSteam(appId: string, lang: Lang = 'es'): Pr
       base.descripcion = decodificarHtml(d.short_description) || base.descripcion;
       base.generos = genres || 'N/A';
       base.precio = price;
+      if (d.price_overview && d.price_overview.final != null) {
+        base.precioAmount = Number(d.price_overview.final) / 100;
+        base.precioCurrency = d.price_overview.currency || 'USD';
+      }
       base.modos = d.categories ? d.categories.map((c: any) => c.description).join(', ') : 'N/A';
       base.dlcs = d.dlc ? (d.dlc.length + ' DLCs') : ui('ninguno', lang);
       base.trailer = trailerUrl;
@@ -923,7 +988,15 @@ export async function obtenerMetadataSteam(appId: string, lang: Lang = 'es'): Pr
     if (itad) {
       base.itadId = itad.itadId;
       if (itad.low) base.itadLow = itad.low;
+      if (itad.history && itad.history.length) base.priceHistory = itad.history;
     }
+  }
+
+  // tiempo estimado de juego via IGDB (opcional, nunca bloquea)
+  const ttb = await igdbTtbForTitle(String(base.titulo || ''));
+  if (ttb) {
+    if (ttb.main !== undefined) base.ttbMain = ttb.main;
+    if (ttb.completionist !== undefined) base.ttbCompletionist = ttb.completionist;
   }
 
   return base;
@@ -1736,15 +1809,23 @@ export function flatMetaToRow(category: Category, meta: FlatMeta,
     set('developer', strOrUndef(meta.creador));
     set('publisher', strOrUndef(meta.editorial));
     set('price', strOrUndef(meta.precio));
-    const itadLow = meta.itadLow as { price?: string; regular?: string; cut?: number; date?: string; shop?: string } | undefined;
+    const itadLow = meta.itadLow as { price?: string; regular?: string; cut?: number; date?: string; shop?: string; amount?: number } | undefined;
     if (itadLow && itadLow.price) {
       set('price_low', itadLow.price);
       set('price_low_regular', itadLow.regular);
       set('price_low_cut', itadLow.cut);
       set('price_low_date', itadLow.date);
       set('price_low_shop', itadLow.shop);
+      set('price_low_amount', itadLow.amount);
     }
+    set('price_amount', numOrUndef(meta.precioAmount));
+    set('price_currency', strOrUndef(meta.precioCurrency));
     set('itad_id', strOrUndef(meta.itadId));
+    set('time_to_beat_main', numOrUndef(meta.ttbMain));
+    set('time_to_beat_completionist', numOrUndef(meta.ttbCompletionist));
+    if (Array.isArray(meta.priceHistory) && meta.priceHistory.length) {
+      m.price_history = meta.priceHistory;
+    }
     set('steam_deck', strOrUndef(meta.steamdeck));
     set('screenshots', strOrUndef(meta.capturas));
     set('modes', strOrUndef(meta.modos));

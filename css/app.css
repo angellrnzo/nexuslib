@@ -81,10 +81,12 @@
     }
 
     html.modal-open, body.modal-open { overflow: hidden !important; overscroll-behavior: none; }
-    /* con modal abierto, header/menus quedan bajo la capa del modal */
+    /* con modal abierto, header/menus quedan ocultos bajo la capa del modal
+       (el overlay es translúcido: sin visibility se ven "fantasma" y el texto
+       del header pierde contraste contra el backdrop) */
     html.modal-open .top-header,
     html.modal-open .filter-panel,
-    html.modal-open .menu-panel { z-index: var(--layer-sticky); }
+    html.modal-open .menu-panel { visibility: hidden; }
     body.view-stats {
       padding-top: calc(62px + env(safe-area-inset-top, 0px));
     }
@@ -278,6 +280,7 @@
       background: color-mix(in srgb, var(--bright) 6%, transparent); border: 1px solid var(--border);
       border-radius: 8px; color: var(--text); font-size: 13px;
       outline: none; transition: border-color var(--t-fast) var(--ease-out);
+      resize: vertical;
     }
     .modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
     .btn-add-manual {
@@ -1346,6 +1349,7 @@
     .modal-subtitle span:first-child { overflow-wrap: break-word; min-width: 0; }
     .modal-price { color: var(--price); font-weight: 800; font-size: 13px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
     .m-price-low { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .price-spark { display: block; width: 100%; height: 30px; margin-top: 5px; }
 
     .version-badges { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .badge-ver { padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 800; }
@@ -1489,6 +1493,7 @@
     .horas-box { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .horas-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .horas-input { margin-bottom: 0; flex: 1; min-width: 0; }
+    .ttb-hint { font-size: 11px; color: var(--muted); margin: -2px 0 6px; }
 
     /* custom-select dentro de acordeón de persona: el menú absoluto quedaría
        clipeado por overflow:hidden de .player-accordion/.pd-inner — se libera
@@ -2188,3 +2193,21 @@
     .inst-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
     .inst-steps li { font-size: 12.5px; color: var(--text); line-height: 1.45; }
     .inst-note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+
+    /* ---- utilidades (reemplazan style= inline repetidos) ---- */
+    .fld-lbl { font-size: 11px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .txt-muted { color: var(--muted); }
+    .txt-muted-11 { color: var(--muted); font-size: 11px; }
+    .txt-accent { color: var(--accent); }
+    .txt-danger { color: var(--danger-text); }
+    .txt-links { color: var(--links); }
+    .txt-text { color: var(--text); }
+    .txt-12 { font-size: 12px; }
+    .pre-wrap { white-space: pre-wrap; }
+    .sec-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .sec-lbl-links { font-size: 11px; color: var(--links); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .sec-lbl-warn { font-size: 11px; color: #ffd479; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .btn-text-sm { padding: 6px 12px; font-size: 12px; }
+    .mb-6 { margin-bottom: 6px; }
+    .mb-14 { margin-bottom: 14px; }
