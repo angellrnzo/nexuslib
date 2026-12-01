@@ -1,6 +1,6 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último trabajo: **fase 2 de los epics precios+playtime en `beta`** (SW v135, standby desplegado — pendiente merge a main y deploy prod de functions).
+Estado actual para la próxima sesión. Último trabajo: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código

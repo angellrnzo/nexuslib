@@ -101,4 +101,4 @@ ficha + Estadísticas (total del año, promedio, top por horas).
   `playtime_hours` de Juegos completados del año;
   `preferences.challenges.{year}.horas` guarda la meta; editor con
   i18n `ch.hours`/`ch.hourshave`).
-- **Pendiente:** deploy a prod + merge beta→main; credenciales IGDB.
+- **Estado:** EN PROD (merge 37d22dd). Credenciales IGDB renovadas 2026-12-01 — ttb verificado (GoW Ragnarök 38.4h/58.7h).

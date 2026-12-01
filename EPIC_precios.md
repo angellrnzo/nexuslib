@@ -96,6 +96,4 @@ Estado: **Fase 1 IMPLEMENTADA** (2026-12-01, commit `c885623`).
   Dedup `pricedrop|low:{mid}:{fecha}:{monto}` en notification_log.
   Toggle `nt-prices` ("Ofertas de precio") en el panel de
   notificaciones — pref `prices`, default ON.
-- **Pendiente:** deploy de functions a prod + merge beta→main.
-  IGDB `time_to_beat` (playtime f2b) sigue bloqueado por credenciales
-  Twitch inválidas — ver EPIC_playtime.md.
+- **Estado:** EN PROD (merge 37d22dd). Migración 26 (`pricedrop` en notification_log) aplicada en ambas BDs.
