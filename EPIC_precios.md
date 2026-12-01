@@ -1,6 +1,28 @@
 # Epic: Precio histórico / alertas de precio
 
-Estado: PROPUESTO (pedido 2026-12-01).
+Estado: **Fase 1 IMPLEMENTADA** (2026-12-01, commit `c885623`).
+
+## Implementado
+
+- `ITAD_API_KEY` en secrets prod+standby (IsThereAnyDeal, shop Steam=61)
+- `providers.ts`: `itadLowForApp()` — lookup appid→UUID + historylow,
+  enganchado en `obtenerMetadataSteam` solo si el juego está en tienda.
+  Metadata nueva: `price_low`, `price_low_regular`, `price_low_cut`,
+  `price_low_date`, `price_low_shop`, `itad_id`.
+- `get_items_merged` emite `precioMin`, `precioMinFecha`, `precioMinShop`,
+  `precioMinDto` (solo Juegos).
+- Ficha: línea "mín. histórico: USD X (-N%) · tienda · fecha" bajo el
+  precio actual. i18n ES/EN.
+- Funciones redeployadas prod+standby: catalog-add, item-refresh,
+  catalog-ttl-refresh, catalog-search, collectibles-search.
+
+## Fase 2 pendiente
+
+- Sparkline de precios (endpoint `/games/history/v2`).
+- Alerta "bajó de precio" en notify-users (snapshot + dedup).
+- Nota: el dato llega al hacer refresh de metadata del item
+  (item-refresh / re-búsqueda) — items ya catalogados sin `price_low`
+  lo ganan en el próximo refresh.
 
 ## Contexto
 

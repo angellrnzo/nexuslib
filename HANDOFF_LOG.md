@@ -180,3 +180,7 @@ Batch grande (~130 commits). Resumen por tema:
 - Moderador: bot tiene MANAGE_ROLES pero no puede crear rol con perms que el no tiene (subset rule) -> usuario debe dar al rol NexusLib: Manage Messages, Kick, Ban, Moderate Members, Manage Nicknames; luego se crea @Moderador por API. Alternativa: crearlo a mano.
 - Playtime verificado E2E a nivel DB: get_items_merged emite horas<Sufijo> (12.5 en Gloomhaven devintest2 standby). Pendiente verificacion visual en app.
 - Epic precios -> EPIC_precios.md: precio actual ya existe; historico requiere IsThereAnyDeal API key (gratis) — spec lista.
+
+## 2026-12-01 (noche 3)
+- @Moderador rol creado en Discord (1577252364329680927). Canales nuevos creados via API.
+- ITAD precio historico FASE 1 en prod: ITAD_API_KEY configurada, provider steam enriquece con price_low*, RPC emite precioMin*, ficha muestra min historico. c885623->main c54e689. Funciones catalog-* redeployadas.
