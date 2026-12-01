@@ -168,3 +168,9 @@ Batch grande (~130 commits). Resumen por tema:
 - APIs: GOOGLE_BOOKS_API_KEY + IGDB_CLIENT_ID/SECRET configuradas prod+standby (IGDB = fallback auto en busqueda Juegos).
 - Epic horas jugadas extraido a EPIC_playtime.md.
 - Revision con agente: 12 hallazgos → fixeados 8 (dedup partner, paginacion, batching, guards, push race, SW claim); merge a main 7760e5c; notify-users redeployado prod+standby.
+
+## 2026-12-01 (cierre)
+- Deploy: beta->main 971e2c7 (Mods centrado + deuda tecnica + playtime). notify-users redeployado prod. DISCORD_CHANNEL_ID -> tcg-drops del usuario (1577243843156377600); huerfano borrado.
+- Playtime IMPLEMENTADO: migracion 21 en standby+prod, input horas en ficha Juegos (solo persona propia), stat-card Horas Jugadas, i18n ES/EN. EPIC_playtime.md actualizado.
+- Discord: bot NO puede crear rol Moderador (sin Manage Roles). Usuario debe dar Manage Roles (+Manage Messages/Kick/Ban si quiere que modere) al rol NexusLib en Server Settings -> Roles, o crear el rol a mano.
+- Roadmap abierto: playtime fase 2 (time_to_beat IGDB, promedio, reto horas), precio historico Steam, rol Moderador (esperando perms), reorg canales Discord (canales del plan Gemini pendientes), APIs opcionales OMDB.

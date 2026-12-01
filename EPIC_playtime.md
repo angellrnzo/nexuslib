@@ -1,7 +1,25 @@
 # Epic: Horas jugadas (playtime del usuario)
 
-Estado: PROPUESTO (evaluado en F5 de notificaciones, 2026-12-01).
-Prioridad: media — mejora stats y ficha de Juegos.
+Estado: **IMPLEMENTADO** (2026-12-01, commit `2015b06`, migración
+`database/21_playtime.sql` aplicada en standby + prod).
+
+## Lo implementado
+
+- `user_media_tracking.playtime_hours numeric(7,1)` (nullable, >= 0)
+- `get_items_merged` emite `horas<Sufijo>` solo para tracking propio y
+  solo en categoría Juegos (no entra en la matriz de visibilidad)
+- Ficha de juego: input "Horas jugadas" en el acordeón de persona
+  (solo persona propia), guarda con 1 decimal, tope 9999h
+- Estadísticas: stat-card "Horas Jugadas" con total + desglose por
+  persona (visible cuando el filtro incluye Juegos)
+- i18n ES/EN, icono `i-clock` nuevo en el sprite
+
+## Fase 2 pendiente (no implementada)
+
+- Promedio de horas por juego completado.
+- Comparativa con `time_to_beat` de IGDB ("lo completaste en Xh vs
+  estimado Yh") — IGDB_CLIENT_* ya configurados.
+- Reto anual "100 horas en 2026" en la card de retos.
 
 ## Objetivo
 
