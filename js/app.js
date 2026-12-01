@@ -2278,6 +2278,36 @@
       headerGrid.className = 'modal-header-grid ' + (currentCategory === 'Coleccionables' ? 'collectibles' : (CAT_CONFIG[currentCategory].poster ? 'poster' : 'landscape'));
 
       var mImg = document.getElementById('m-img');
+      nexusModalSetImagen(mImg, it);
+
+      var meta = nexusModalSetTexto(it);
+      document.getElementById('m-badges').innerHTML = nexusModalBadges(it);
+      var esJuegoNexus = nexusModalSetBarras(it);
+      nexusModalSetDetalles(it, meta, esJuegoNexus);
+      nexusModalSetCapturas(it);
+      nexusModalSetEnlaces(it);
+
+      var esLectura = (currentCategory === 'Libros' || currentCategory === 'Mangas');
+      var showProg = (currentCategory === 'Peliculas_Series');
+      nexusRenderPersonasModal(it, esLectura, showProg);
+      nexusSyncShareUI(it);
+      nexusRefreshItemPrivacy(it);
+
+      var modsAcc = document.getElementById('mods-accordion');
+      modsAcc.style.display = (currentCategory === 'Juegos') ? '' : 'none';
+      modsAcc.classList.remove('open');
+      _modsCtx = null;
+      _modsList = [];
+
+      resetearDesplegablesModal();
+
+      var modal = document.getElementById('modal');
+      nexusOverlayOpen('modal');
+    }
+
+    // ---- secciones de la ficha del modal (extraidas de abrirModal) ----
+
+    function nexusModalSetImagen(mImg, it) {
       mImg.onerror = function() { this.onerror = null; this.src = FALLBACK_SVG; };
       // coleccionables: marco dinamico segun la proporcion real de la imagen
       // (cartas verticales, vinilos square, cajas horizontales) — clamp 1:2 a 2:1
@@ -2306,7 +2336,11 @@
         }
         if (urls.length) nexusOpenLightbox(urls, 0);
       };
+    }
 
+    // titulo/autor/precio/genres/desc + hint de idioma; devuelve los textos
+    // que reutiliza la tabla de detalles
+    function nexusModalSetTexto(it) {
       var autorTexto = (it.creador && String(it.creador).trim() && String(it.creador).trim().toLowerCase() !== 'undefined')
         ? String(it.creador).trim()
         : ((it.autor && String(it.autor).trim() && String(it.autor).trim().toLowerCase() !== 'undefined')
@@ -2350,8 +2384,10 @@
         langHint.hidden = true;
         langHint.textContent = '';
       }
+      return { autorTexto: autorTexto, puntLimpia: puntLimpia };
+    }
 
-      var badges = document.getElementById('m-badges');
+    function nexusModalBadges(it) {
       if (currentCategory === 'Juegos') {
         var rawBuild = String(it.buildEstable || it.versionEstable || 'N/A').trim();
         var buildTexto = /^estable:/i.test(rawBuild) ? rawBuild : ('Build: ' + rawBuild);
@@ -2362,20 +2398,24 @@
         var badgeBeta = (it.beta && it.beta !== 'N/A' && it.beta !== '-')
           ? `<div class="badge-ver badge-beta">${t('md.beta')}: ${escaparHTML(it.beta)}</div>`
           : '';
-        badges.innerHTML = badgeBuild + badgeFecha + badgeBeta;
-      } else if (currentCategory === 'Libros') {
+        return badgeBuild + badgeFecha + badgeBeta;
+      }
+      if (currentCategory === 'Libros') {
         var bBook1 = (it.estadoEmision && it.estadoEmision !== 'N/A') ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
         var bBook2 = (it.extension && it.extension !== 'N/A') ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : `<div class="badge-ver badge-patch">N/A</div>`;
         var bBook3 = (it.fecha && it.fecha !== 'N/A') ? `<div class="badge-ver badge-beta">${escaparHTML(it.fecha)}</div>` : '';
         var bBook4 = (it.isbn && it.isbn !== 'N/A') ? `<div class="badge-ver badge-patch">ISBN: ${escaparHTML(it.isbn)}</div>` : '';
-        badges.innerHTML = bBook1 + bBook2 + bBook3 + bBook4;
-      } else {
-        var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
-        var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
-        var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
-        badges.innerHTML = b1 + b2 + b3;
+        return bBook1 + bBook2 + bBook3 + bBook4;
       }
+      var b1 = it.estadoEmision ? `<div class="badge-ver badge-estable">${escaparHTML(metaTr(it.estadoEmision))}</div>` : '';
+      var b2 = it.extension ? `<div class="badge-ver badge-patch">${escaparHTML(metaTr(it.extension))}</div>` : '';
+      var b3 = (nexusIT(it, 'plataformas') || it.demografia) ? `<div class="badge-ver badge-beta">${escaparHTML(metaTrList(nexusIT(it, 'plataformas') || it.demografia))}</div>` : '';
+      return b1 + b2 + b3;
+    }
 
+    // barras trailer/ediciones/resenas/updates + reseteo de sus paneles;
+    // devuelve si el item es juego Nexus (updates+resenas aplican)
+    function nexusModalSetBarras(it) {
       var trBar = document.getElementById('m-trailer-bar');
       var admiteTrailer = (currentCategory === 'Juegos' || currentCategory === 'Peliculas_Series');
       var rawTr = String(it.trailer || '').trim();
@@ -2423,8 +2463,13 @@
         ubtn.innerHTML = `${svgIcon('i-sync', 'ico-sm')} ${t('upd.hist')}`;
         _updatesLoaded = false;
       }
+      return esJuegoNexus;
+    }
 
-      var rows = [[t('md.id'), it.id], [t('md.autor'), autorTexto], [t('md.lanz'), it.fecha], [t('md.editorial'), it.editorial]];
+    // tabla de detalles + ficha de coleccionable
+    function nexusModalSetDetalles(it, meta, esJuegoNexus) {
+      var puntLimpia = meta.puntLimpia;
+      var rows = [[t('md.id'), it.id], [t('md.autor'), meta.autorTexto], [t('md.lanz'), it.fecha], [t('md.editorial'), it.editorial]];
       if (currentCategory === 'Juegos') {
         rows.push(
           [t('md.build'), it.buildEstable],
@@ -2452,7 +2497,10 @@
           .map(r => `<div class="detail-row"><span class="detail-label">${r[0]}:</span><span class="detail-val">${escaparHTML(r[1])}</span></div>`)
           .join('');
       }
+    }
 
+    // carrusel de capturas (solo juegos)
+    function nexusModalSetCapturas(it) {
       var carWrap = document.getElementById('m-screenshots-container');
       var car = document.getElementById('m-screenshots');
       car.innerHTML = '';
@@ -2469,7 +2517,10 @@
           nexusInitCarouselDots(car, document.getElementById('m-screenshots-dots'));
         } else carWrap.style.display = 'none';
       } else carWrap.style.display = 'none';
+    }
 
+    // enlaces externos por categoria
+    function nexusModalSetEnlaces(it) {
       var b1El = document.getElementById('btn-ext-1');
       var b2El = document.getElementById('btn-ext-2');
       if (currentCategory === 'Juegos') {
@@ -2496,23 +2547,6 @@
         b1El.href = isAL ? `https://anilist.co/manga/${String(it.id).replace('al-', '')}` : `https://myanimelist.net/manga/${it.id}`;
         b2El.innerText = t('ext.anisearch'); b2El.href = `https://anilist.co/search/manga?search=${encodeURIComponent(it.titulo)}`;
       }
-
-      var esLectura = (currentCategory === 'Libros' || currentCategory === 'Mangas');
-      var showProg = (currentCategory === 'Peliculas_Series');
-      nexusRenderPersonasModal(it, esLectura, showProg);
-      nexusSyncShareUI(it);
-      nexusRefreshItemPrivacy(it);
-
-      var modsAcc = document.getElementById('mods-accordion');
-      modsAcc.style.display = (currentCategory === 'Juegos') ? '' : 'none';
-      modsAcc.classList.remove('open');
-      _modsCtx = null;
-      _modsList = [];
-
-      resetearDesplegablesModal();
-
-      var modal = document.getElementById('modal');
-      nexusOverlayOpen('modal');
     }
 
     // ---- MODS TRACKER (per-user, tabla mods + RLS mods_self) ----
@@ -3407,6 +3441,57 @@
       }
 
       // ---- Phase 3.5A: Release Calendar (wishlist + fecha futura <=90d) ----
+      var estrenos = nexusStatsEstrenos(selPers);
+
+      // ---- Phase 3.5B: Balance del año + retos auto ----
+      var anioActual = new Date().getFullYear();
+      var balance = nexusStatsBalance(selPers, stats, anioActual);
+
+      // ---- horas jugadas (solo si la vista incluye Juegos) ----
+      var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo);
+
+      container.innerHTML = [
+        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion)),
+        nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp')),
+        nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc')),
+        nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish')),
+        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota()),
+        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html),
+        horasCard,
+        nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
+          '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
+          '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
+          '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true)
+      ].filter(Boolean).join('');
+    }
+
+    // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
+    // y contenido desplegable
+    function nexusStatCard(titulo, valor, descKey, subRight, inner, wide) {
+      return '<div class="stat-card' + (wide ? ' stat-card-wide' : '') + '" data-act="toggleStatCard" data-self>' +
+        '<div class="stat-card-header">' +
+          '<div class="stat-card-title">' + titulo + '</div>' +
+          '<span class="stat-toggle-lbl">' + t('st.expand') + ' ' + svgIcon('i-chevron-down', 'ico-sm') + '</span>' +
+        '</div>' +
+        '<div class="stat-card-value">' + valor + '</div>' +
+        '<div class="stat-card-sub"><span>' + t(descKey) + '</span><span>' + escaparHTML(subRight) + '</span></div>' +
+        '<div class="stat-accordion-content"><div class="sac-inner">' + inner + '</div></div>' +
+      '</div>';
+    }
+
+    // desglose por categoria dentro de la tarjeta "Total"
+    function nexusStatsBreakdown(distribucion) {
+      return '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">' + t('st.breakdown') + '</div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-gamepad', 'ico-sm') + ' Juegos: <strong>' + distribucion.Juegos + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' Cine/Series: <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' Libros: <strong>' + distribucion.Libros + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' Mangas: <strong>' + distribucion.Mangas + '</strong></div>' +
+        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' Coleccionables: <strong>' + distribucion.Coleccionables + '</strong></div>';
+    }
+
+    // estrenos: wishlist con fecha futura <=90 dias
+    function nexusStatsEstrenos(selPers) {
       function nexusParseFecha(f) {
         var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (!m) return null;
@@ -3435,9 +3520,11 @@
       if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
       if (sinFecha35 > 0) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);margin-top:4px;">' + svgIcon('i-note', 'ico-sm') + ' ' + tf('st.nofecha', { n: sinFecha35 }) + '</div>';
       if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line" style="color:var(--muted);">' + t('st.noup') + '</div>';
+      return { count: proximos35.length, html: listaEstrenos };
+    }
 
-      // ---- Phase 3.5B: Balance del año + retos auto ----
-      var anioActual = new Date().getFullYear();
+    // balance del año por persona + retos auto-sugeridos
+    function nexusStatsBalance(selPers, stats, anioActual) {
       var lineasBalance = selPers.map(function(p) {
         var st = stats[p.suffix];
         var pctWish = (st.comp + st.wish) > 0 ? Math.round((st.comp / (st.comp + st.wish)) * 100) : 0;
@@ -3465,132 +3552,18 @@
           metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') + ' ' + m.txt + '</div>'; }).join('') +
         '</div>';
       }).join('');
+      return { lineas: lineasBalance, retos: retosAuto };
+    }
 
-      const toggleHdr = `<span class="stat-toggle-lbl">${t('st.expand')} ${svgIcon('i-chevron-down', 'ico-sm')}</span>`;
-
-      // ---- horas jugadas (solo si la vista incluye Juegos) ----
-      var horasCard = '';
-      if (catsToProcess.indexOf('Juegos') !== -1) {
-        var lineasHoras = selPers.map(function(p) {
-          var h = Math.round(stats[p.suffix].horas * 10) / 10;
-          return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
-            vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong></div>';
-        }).join('');
-        horasCard = `
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.horas')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${svgIcon('i-clock', 'ico-lg')} ${valHoras} h</div>
-          <div class="stat-card-sub"><span>${t('st.horasdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${lineasHoras}
-          </div></div>
-        </div>`;
-      }
-
-      container.innerHTML = `
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.total')} (${escaparHTML(catTitulo)})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${totalElementos}</div>
-          <div class="stat-card-sub"><span>${t('st.items')}</span><span>${escaparHTML(catTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">${t('st.breakdown')}</div>
-            <div class="stat-detail-line">${svgIcon('i-gamepad', 'ico-sm')} Juegos: <strong>${distribucion.Juegos}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-film', 'ico-sm')} Cine/Series: <strong>${distribucion['Cine/Series']}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-book', 'ico-sm')} Libros: <strong>${distribucion.Libros}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-manga', 'ico-sm')} Mangas: <strong>${distribucion.Mangas}</strong></div>
-            <div class="stat-detail-line">${svgIcon('i-star', 'ico-sm')} Coleccionables: <strong>${distribucion.Coleccionables}</strong></div>
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.comp')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valCompletados}</div>
-          <div class="stat-card-sub"><span>${t('st.compdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('comp')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.proc')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valProceso}</div>
-          <div class="stat-card-sub"><span>${t('st.procdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('proc')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.wish')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${valDeseados}</div>
-          <div class="stat-card-sub"><span>${t('st.wishdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${barras('wish')}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.avg')}</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${svgIcon('i-star', 'ico-lg ico-gold')} ${notaMediaVal} / 10</div>
-          <div class="stat-card-sub"><span>${t('st.avgdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${lineasNota()}
-          </div></div>
-        </div>
-
-        <div class="stat-card" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.upcoming')} (${anioActual})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${proximos35.length}</div>
-          <div class="stat-card-sub"><span>${t('st.upcomingdesc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            ${listaEstrenos}
-          </div></div>
-        </div>
-
-        ${horasCard}
-
-        <div class="stat-card stat-card-wide" data-act="toggleStatCard" data-self>
-          <div class="stat-card-header">
-            <div class="stat-card-title">${t('st.balance')} (${anioActual})</div>
-            ${toggleHdr}
-          </div>
-          <div class="stat-card-value">${agg('comp')}</div>
-          <div class="stat-card-sub"><span>${t('st.compacc')}</span><span>${escaparHTML(profTitulo)}</span></div>
-          <div class="stat-accordion-content"><div class="sac-inner">
-            <div class="br-cols">
-              <div>
-                <div class="br-h">${svgIcon('i-users', 'ico-sm')} ${t('st.balperson')}</div>
-                <div class="br-col-lines">${lineasBalance}</div>
-              </div>
-              <div>
-                <div class="br-h">${svgIcon('i-trophy', 'ico-sm')} ${t('st.retos')}</div>
-                <div class="br-col-lines">${retosAuto}</div>
-              </div>
-            </div>
-          </div></div>
-        </div>
-      `;
+    // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
+    function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo) {
+      if (catsToProcess.indexOf('Juegos') === -1) return '';
+      var lineasHoras = selPers.map(function(p) {
+        var h = Math.round(stats[p.suffix].horas * 10) / 10;
+        return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
+          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong></div>';
+      }).join('');
+      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras);
     }
 
     var currentMatchCategory = 'Juegos';
