@@ -3134,12 +3134,13 @@
 
     // ---- Retos anuales ----
     var CH_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
-    var _chYear = new Date().getFullYear();
+    // funcion, no constante: la PWA puede quedar abierta dias y cruzar el ano nuevo
+    function chYear() { return new Date().getFullYear(); }
 
     async function nexusChallengesCounts() {
       // completados en el año en curso, por categoria (tracking propio)
       var sb = await nexusSb();
-      var yearStart = _chYear + '-01-01T00:00:00Z';
+      var yearStart = new Date(chYear(), 0, 1).toISOString(); // medianoche local, no UTC
       var r = await sb.from('user_media_tracking')
         .select('media_item_id')
         .eq('profile_id', _nexusUser.id)
@@ -3159,7 +3160,7 @@
     function nexusChallengesGoals() {
       var p = _nexusProfile || {};
       var ch = (p.preferences && p.preferences.challenges) || {};
-      return ch[_chYear] || {};
+      return ch[chYear()] || {};
     }
 
     function nexusChallengesRow(cat, done, goal, idx) {
@@ -3185,7 +3186,7 @@
         var counts = await nexusChallengesCounts();
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
         var yr = document.getElementById('ch-year');
-        if (yr) yr.textContent = _chYear;
+        if (yr) yr.textContent = chYear();
         var tot = document.getElementById('ch-total');
         if (tot) {
           var td = 0, tg = 0;
@@ -3203,7 +3204,7 @@
           });
         }
         if (!active.length) {
-          body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', _chYear)) + '</div>';
+          body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
           return;
         }
         body.innerHTML = active.map(function(c, i) {
@@ -3221,7 +3222,7 @@
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}
       editor.innerHTML =
-        '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', _chYear)) + '</div>' +
+        '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
         CH_CATS.map(function(c) {
           var cfg = CAT_CONFIG[c] || {};
           return '<label class="ch-editrow">' +
@@ -3254,7 +3255,7 @@
         var sb = await nexusSb();
         var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {});
         var ch = Object.assign({}, prefs.challenges || {});
-        if (Object.keys(goals).length) ch[_chYear] = goals; else delete ch[_chYear];
+        if (Object.keys(goals).length) ch[chYear()] = goals; else delete ch[chYear()];
         prefs.challenges = ch;
         var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', _nexusUser.id);
         if (r.error) throw new Error(r.error.message);
