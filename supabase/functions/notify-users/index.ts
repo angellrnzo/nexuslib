@@ -532,5 +532,45 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // ---- monitoreo client_errors: spike en 24h -> alerta a Discord ----
+  // (canal dedicado DISCORD_ERRORS_CHANNEL_ID; sin él solo queda en logs)
+  try {
+    const dayAgo = new Date(Date.now() - 86400000).toISOString();
+    const { count } = await admin
+      .from('client_errors')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', dayAgo);
+    const n = count || 0;
+    if (n >= 10) {
+      const botToken = Deno.env.get('DISCORD_BOT_TOKEN') || '';
+      const errChannel = Deno.env.get('DISCORD_ERRORS_CHANNEL_ID') || '';
+      if (botToken && errChannel) {
+        const { data: top } = await admin
+          .from('client_errors')
+          .select('message')
+          .gte('created_at', dayAgo)
+          .order('created_at', { ascending: false })
+          .limit(3);
+        const lines = (top || []).map((r: any) => `• ${String(r.message).slice(0, 120)}`).join('\n');
+        await fetch(`https://discord.com/api/v10/channels/${errChannel}/messages`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bot ${botToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            embeds: [{
+              title: 'NexusLib — picos de errores cliente',
+              description: `${n} errores en las últimas 24h.\n${lines}`,
+              color: 15158332,
+              timestamp: new Date().toISOString(),
+            }],
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+      }
+      console.log(`client_errors spike: ${n} en 24h`);
+    }
+  } catch (e) {
+    console.log('client_errors check failed:', (e as Error).message);
+  }
+
   return json({ ok: errors.length === 0, notified, errors });
 });
