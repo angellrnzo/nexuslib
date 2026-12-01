@@ -6,6 +6,31 @@ Deploy versions for the Apps Script web app are noted per entry.
 
 ## [Unreleased]
 
+### Added (2026-12-01 — epics fase 2 + monitoreo)
+
+- **Playtime f2** — promedio de horas por juego completado en Estadísticas; reto anual de horas (pseudo-meta `_horas`); `time_to_beat` de IGDB en metadata + comparativa en ficha (estimación vs horas propias, hint en 2 niveles).
+- **Precios f2** — historial de precios ITAD (`/games/history/v2`) persistido en `metadata.price_history`; sparkline SVG como background semi-transparente (5%) del bloque financiero en la ficha; alerta "mínimo histórico" en `notify-users` (wishlist Juegos, dedup `pricedrop`, toggle "Ofertas de precio").
+- **Monitoreo `client_errors`** — `notify-users` postea embed a Discord `#errores-clientes` si hay ≥10 errores en 24h (secret `DISCORD_ERRORS_CHANNEL_ID`).
+- **IGDB/Twitch OAuth** — `time_to_beat` vía client credentials (POST token, scoring de match por título).
+
+### Changed (2026-12-01 — deuda técnica cerrada)
+
+- **Split `app.js`** — `js/i18n.js` (diccionario STR ~463 líneas), `js/stats.js`, `js/calendar.js`, `js/backup.js` extraídos; `app.js` ~3.970 líneas. SW precache/preload actualizados.
+- **Bloque financiero del modal** — reorganizado: badges de versión arriba, precio + mínimo histórico + sparkline integrados; oculto si no hay datos.
+- **Inline styles → clases** — clusters `.dd-msg*`, `.pa-btn-*`, `.chap-hdr*`, `.vinc-row*`, `.spinner-center`, `.detail-row-col`.
+- **Runtime hardening** — fetch custom con `AbortController` 60s para supabase-js; `nexusLsSet` con toast de cuota localStorage; navegación por teclado en tabs de personas (APG); debounce `requestAnimationFrame` en MutationObserver de steppers.
+- **Providers** — ComicVine eliminado del search de figuras (devolvía volúmenes de cómic); providers inline son search-layer, `_shared` es detail-layer.
+
+### Fixed (2026-12-01 — auditorías)
+
+- **`guardarTracking` borraba estrellas** — el dispatcher `data-act` pasaba el MouseEvent como `estrellasOverride`; guard `typeof === 'number'`.
+- **`abrirItemCalendario`** — `setTimeout` 400ms fijo → polling cada 150ms (paridad con `nexusTouchOpen`).
+- **`manejarAgregar`** — MouseEvent como `silencioso` → normalizado a boolean.
+- **`resetFiltros`** — mismo patrón: evento truthy saltaba `filtrarItems()`; "Limpiar Filtros" no restauraba la vista.
+- **Header fantasma bajo modal** — `.top-header`/`.filter-panel`/`.menu-panel` con `visibility:hidden` cuando `html.modal-open` (z-index 600 quedaba tras overlay 10000).
+- **`notification_log.kind`** — CHECK constraint sin `'pricedrop'` → migración `26_pricedrop_kind.sql` (sin ella el upsert rompía el dedup de TODOS los tipos).
+- **CSS responsive/a11y** — steppers 34px en `pointer:coarse`, inputs 16px en móvil (iOS zoom), `.grid-2` colapsa ≤560px, `var(--on-accent)` en botón guardar, `var(--warning-text)` en vez de `#ffd479`.
+
 ### Added (2026-11-29/30 — release candidate beta→main)
 
 - **Coleccionables providers completos** — `collectibles-search` ahora agrega Vendor Tools (Funko, Pokémon, LEGO, Comics), Discogs (OAuth) y BoardGameGeek (xmlapi2 Bearer); portadas Deezer para resultados Discogs; metadata de providers persistida en `media_items.metadata`; `provider`/`meta`/ownership emitidos por `get_items_merged` (migración `14_collectibles_ficha.sql`).

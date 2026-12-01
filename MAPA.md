@@ -4,19 +4,19 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 
 | Archivo | Líneas | Contenido |
 |---|---|---|
-| `index.html` | ~843 | Solo markup: head, icon sprite SVG, header, grid, todos los modales |
-| `css/app.css` | ~2.238 | Todo el CSS (tokens `:root`, componentes, media queries) |
-| `js/core.js` | ~1.929 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
+| `index.html` | ~852 | Solo markup: head, icon sprite SVG, header, grid, todos los modales |
+| `css/app.css` | ~2.273 | Todo el CSS (tokens `:root`, componentes, media queries) |
+| `js/core.js` | ~1.944 | Entorno/proyectos, cliente Supabase, auth UI, `nexusBoot`, perfil/vínculos helpers |
 | `js/i18n.js` | ~463 | Diccionario i18n ES/EN (`STR`) — extraído de app.js |
 | `js/stats.js` | ~216 | Estadísticas: renderizarEstadisticas + tarjetas |
 | `js/calendar.js` | ~287 | Calendario de lanzamientos (items propios + sets TCG) |
 | `js/backup.js` | ~152 | Backup/export-import JSON de la biblioteca |
 | `js/app.js` | ~3.970 | App principal: categorías, grid, filtros, modales, social 5D |
-| `js/boot.js` | ~374 | Beacon de errores → `client-errors`, resultado de import, registro del service worker |
-| `js/umami.js` | ~1 |
-| `service-worker.js` | ~55 | Cache `nexuslib-cache-vNNN` — network-first same-origin, CDN nunca cacheado |
+| `js/boot.js` | ~374 | Beacon de errores → `client-errors`, registro del service worker |
+| `js/umami.js` | ~1 | Analítica Umami |
+| `service-worker.js` | ~92 | Cache `nexuslib-cache-vNNN` (actual v149) — network-first same-origin, CDN nunca cacheado |
 
-Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/boot.js` (+ `js/umami.js` analítica) con `defer` (orden garantizado). Preload de los JS en `<head>`.
+Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/boot.js` con `defer` (orden garantizado). Preload de core/i18n/app/boot en `<head>`.
 
 `search.py` en la raíz busca patrones en los archivos: `python search.py <patron>`.
 
@@ -39,7 +39,7 @@ Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` 
 
 ## 2. `index.html` — markup estático
 
-- `<head>`: meta/OG, manifest, preconnects, fonts (print→all), preload de los 3 JS
+- `<head>`: meta/OG, manifest, preconnects, fonts (print→all), preload de core/i18n/app/boot
 - Icon sprite SVG: `<symbol id="i-*">` — `i-gamepad i-film i-tv i-book i-manga i-discord i-dice...` (añadir icono = nuevo `<symbol>` + `<use href="#i-x">`)
 - `#nexus-boot` — splash de arranque (logo pulsante hasta que auth resuelve)
 - `#offline-banner`, header, `.controls` (búsqueda/añadir/filtros), `#panel-filtros`, `#grid`, menú hamburguesa, `#stats-view`
@@ -60,13 +60,11 @@ Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` 
 
 ## 4. `js/app.js` — app principal
 
-**Arranque:** `CATEGORY_ORDER` ~2, `NEXUS_LANG` ~184, `STR` dicts `es`/`en` ~187-620 (**paridad obligatoria — 518 claves**), `CACHE_VERSION = 'v25'` ~179, `nexusInitApp` ~783, boot en ~779.
+**Arranque:** `CATEGORY_ORDER` ~2, `CACHE_VERSION = 'v25'` ~179, `t()`/`tf()`/`metaTr*`/`catText` (leen `STR` global de i18n.js) ~200, `applyStaticI18n` ~330, `cambiarIdioma`/`nexusSyncLocale`, `nexusInitApp` ~433, boot en ~430.
 
-**Categorías/grid:** `cambiarCategoria` ~988, `cargarCategoria`/`precargarCategoriaSilenciosa` ~898, `filtrarItems` (debounced) ~718, `toggleMenu` ~1240.
+**Categorías/grid:** `cambiarCategoria` ~660, `cargarCategoria`/`precargarCategoriaSilenciosa`, `filtrarItems` (debounced), `toggleMenu`.
 
-**i18n:** `applyStaticI18n` ~694, `t()`/`tf()`/`metaTr*`/`catText`/`cambiarIdioma`/`nexusSyncLocale` — buscar por nombre.
-
-**Modales:** `abrirModal` ~2081, `renderFichaColeccionable` ~1958, calendario `abrirCalendarioLanzamientos` ~3306, backup `exportarBackup` ~3484, import parser y chunks (final del archivo), `abrirVinculosModal` está en core.
+**Modales:** `abrirModal` ~1831 (+ helpers `nexusModalSet*` ~1886), `renderFichaColeccionable`, social 5D (toques/inbox), stats inline helpers.
 
 **A11y/UX global:** listeners top-level (popstate cierra modales, click fuera, Escape, focus trap, scroll-lock, bottom-sheet, lightbox, swipe) — registrados fuera de `nexusInitApp` a propósito (un fallo de init no debe matarlos).
 
@@ -74,12 +72,17 @@ Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` 
 
 **Custom-selects:** `initCustomSelect`/`nexusCustomSelectWrap` — los `<select>` visibles se envuelven; el hidden input dispara `change` sintético.
 
----
+## 4b. `js/i18n.js` / `js/stats.js` / `js/calendar.js` / `js/backup.js`
+
+- **`i18n.js`**: `var STR = { es: {...}, en: {...} }` global — **paridad obligatoria ES=EN**. Solo el diccionario; las funciones `t()`/`tf()` siguen en app.js.
+- **`stats.js`**: `renderizarEstadisticas` + helpers (`nexusStatCard`, `nexusStatsEstrenos`, `nexusStatsBalance`, `nexusStatsHorasCard`, `nexusStatsBreakdown`).
+- **`calendar.js`**: `abrirCalendarioLanzamientos` + items propios + sets TCG (`CAL_CATS`).
+- **`backup.js`**: `exportarBackup`/`importarBackup` + modal Copia de seguridad.
 
 ## 5. `js/boot.js` — arranque tardío
 
 - `nexusReportError` — beacon a edge function `client-errors` (dedup, máx 10/sesión)
-- Resultado del import bulk + `parseImportFile` (CSV/JSON)
+- Import bulk: `parseCSVRow`/`parseCSV`/`parseImportFile` ~272-310, `cerrarModalImport` ~92, submit del import ~354
 - Registro del service worker (`load` event)
 
 ---
@@ -87,7 +90,7 @@ Carga: `css/app.css` en `<head>`; `js/core.js` → `js/i18n.js` → `js/app.js` 
 ## 6. Service worker (`service-worker.js`)
 
 - `CACHE_NAME = 'nexuslib-cache-vNNN'` — **bump en cada deploy** que toque assets
-- Precache: index.html, css, 3 js, manifest, iconos
+- Precache: index.html, css, los 8 js, manifest, iconos
 - Fetch: **same-origin GET → network-first** (fresco tras deploy, cache fallback offline); **externo → siempre red** (nunca cachear APIs/CDN)
 
 ---
@@ -103,7 +106,7 @@ python search.py <patron>        # busca en index.html + js/ + css/ con números
 | Tokens/colores | `css/app.css` → `:root`, `var(--` |
 | Un modal | `id="modal-` en index.html + tabla de funciones arriba |
 | Delegación de clicks | `data-act` / dispatcher `document.addEventListener('click'` |
-| Claves i18n | `STR = {` en app.js — paridad `es:`/`en:` obligatoria |
+| Claves i18n | `STR = {` en `js/i18n.js` — paridad `es:`/`en:` obligatoria |
 | RPC Supabase | `nexusSb().rpc(` / `functions.invoke(` |
 | Cache local | `CACHE_VERSION`, `media_lib_` |
 | Auth/login | `js/core.js` → `nexusShowLogin`, `nexusBoot` |

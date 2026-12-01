@@ -5,7 +5,15 @@
 
 ---
 
-Generado 2026-11-26. Último commit: `19135db`.
+## 2026-12-01 — Epics f2 + repaso 3 agentes + deuda técnica CERRADA + docs al día
+
+- **Epics fase 2 COMPLETOS y en prod:** playtime (promedio h/completado, reto anual `_horas`, `time_to_beat` IGDB + comparativa en ficha) y precios (historial ITAD `/games/history/v2` → `metadata.price_history`, sparkline background 5% en bloque financiero, alerta `pricedrop` en notify-users con dedup + toggle UI). Migraciones **25** (`catalog_extras`) y **26** (`pricedrop_kind`) en standby+prod. Credenciales IGDB renovadas (secret `i856e54b...` → Twitch client credentials, POST a `id.twitch.tv`); scoring de match por título (exacto > diff palabras > orden) arregló "Deluxe Edition" sin ttb.
+- **Repaso con 3 agentes:** bug ALTO `guardarTracking` borraba estrellas (MouseEvent como `estrellasOverride` — patrón dispatcher `data-act`), MEDIA `abrirItemCalendario` setTimeout fijo → polling, fixes visuales (caja vacía bloque financiero, touch-target steppers, auto-zoom iOS, grid-2 responsive, contraste). SW real bump a v141 (los v136-v140 nunca aplicaron tras un revert).
+- **Deuda técnica cerrada:** split `app.js` → `js/i18n.js`+`stats.js`+`calendar.js`+`backup.js` (app.js ~3.970); inline styles→clases (3 clusters); fetch timeout 60s supabase-js; `nexusLsSet` cuota LS; teclado APG en tabs personas; debounce rAF MutationObserver; ComicVine fuera de search figuras; docs drift corregidos (MAPA/AUDIT/EPIC/HANDOFF/FUNCTIONS/RESTORE/README/CHANGELOG).
+- **Monitoreo:** `client_errors` spike ≥10/24h → embed Discord `#errores-clientes` (canal `1577362900232708134`, secret `DISCORD_ERRORS_CHANNEL_ID` en ambos proyectos, `notify-users` cron diario).
+- **Reverts:** reorganización modal estilo Gemini revertida (`ca245d1`) por romper apertura desde grilla; reaplicado solo sparkline+punto final y hint TTB 2 niveles (`3e134b6`+). Bloque precio reorganizado después a gusto del usuario (badges / financiero / sparkline background).
+- **`AGENTS.md` nuevo** (normas proyecto: ofrecer split import parser antes de tocarlo; roadmap apps nativas Capacitor sin apuro). `master_nexuslib/` raíz limpiada — temporales a `_local/` (indexados en `SOLO_LOCAL.txt`).
+- **client_errors prod:** limpio desde 2026-12-01.
 
 ## 2026-11-29/30 — Deploy infra + UI massiva + Coleccionables + Social 5D + Calendario/Backup/Discord
 

@@ -17,7 +17,7 @@ Cloud-synced via **Supabase** (Postgres + Auth + Edge Functions), statically hos
 
 [Live App](https://angellrnzo.github.io/nexuslib/) • [CHANGELOG](CHANGELOG.md) • [HANDOFF](HANDOFF.md) • [TESTING](TESTING.md) • [Design System](DESIGN.md) • [Discord](https://discord.gg/UKPUUABgZP)
 
-> **Status (2026-11-30):** v2 (Supabase) in production on `main`. Dev on `beta` with a permanent `standby` Supabase project as a full mirror for testing. Next promotion: `beta` → `main` pending (see `HANDOFF.md` deploy checklist — prod DB needs migrations 11–13 first).
+> **Status (2026-12-01):** v2 (Supabase) in production on `main`. All epics complete (playtime + price history phase 2), technical debt closed, `client_errors` spike alerting to Discord. `beta` is the working branch — merge to `main` once validated on standby (see `HANDOFF.md`).
 
 </div>
 
@@ -74,7 +74,7 @@ Cloud-synced via **Supabase** (Postgres + Auth + Edge Functions), statically hos
 ```mermaid
 flowchart TD
     subgraph Frontend["Frontend Layer (GitHub Pages / PWA)"]
-        UI["index.html + css/app.css + js/{core,app,boot}.js (vanilla JS SPA)"]
+        UI["index.html + css/app.css + js/{core,i18n,app,stats,calendar,backup,boot,umami}.js (vanilla JS SPA)"]
         SW["service-worker.js (network-first same-origin)"]
         Manifest["manifest.json"]
     end
@@ -83,8 +83,8 @@ flowchart TD
         Auth["Supabase Auth (email+password, magic link)"]
         DB[("Postgres (media_items, library_items, user_media_tracking, links, touches...)")]
         RPC["RPCs security definer (get_items_merged, backup, bulk_import, touches)")]
-        EF["Edge Functions (Deno): catalog-search/add, item-refresh, catalog-ttl-refresh, collectibles-search, releases-calendar"]
-        Cron["pg_cron -> pg_net (TTL refresh daily)"]
+        EF["Edge Functions (Deno): catalog-search/add, item-refresh, catalog-ttl-refresh, collectibles-search, releases-calendar, notify-users, discord-announce, client-errors, push-subscribe, steam-reviews/updates, book-editions, health"]
+        Cron["pg_cron -> pg_net (TTL refresh + notify-users daily)"]
     end
 
     subgraph ExternalAPIs["External Metadata Providers"]
@@ -92,6 +92,8 @@ flowchart TD
         TMDB["TMDB API v3"]
         OpenLib["Open Library REST"]
         AniList["AniList GraphQL"]
+        Jikan["Jikan/MAL (manga fallback)"]
+        IGDB["IGDB/Twitch (time_to_beat)"]
         Discogs["Discogs API (OAuth)"]
         VT["Vendor Tools (Funko/Pokémon/LEGO/Comics)"]
         Scryfall["Scryfall /sets"]
@@ -118,7 +120,7 @@ Two Supabase projects: **prod** (`main` branch) and **standby** (`beta` branch, 
 | **Frontend** | Semantic HTML5, CSS3 custom properties (`--*` tokens only), vanilla JS ES6+ split into `css/` + `js/` modules, Service Worker |
 | **Backend** | Supabase (Postgres + Auth + PostgREST + Edge Functions Deno/TS), pg_cron + pg_net |
 | **Database** | Postgres 15, RLS on all user tables, `security definer` RPCs, soft deletes, versioned SQL migrations (`database/NN_*.sql`) |
-| **External APIs** | Steam, TMDB, Open Library, AniList, Discogs, Vendor Tools, Rebrickable, BoardGameGeek, Scryfall, pokemontcg.io, Deezer (covers) |
+| **External APIs** | Steam, TMDB, Open Library, AniList, Jikan/MAL, IGDB (Twitch), TVmaze, Discogs, Vendor Tools, Rebrickable, BoardGameGeek, Scryfall, pokemontcg.io, Deezer (covers) |
 | **CI/CD** | GitHub Pages (native `main` deploy), Supabase GitHub integration (Edge Functions auto-deploy on `main`) |
 | **Community** | Discord server (invite in app menu) |
 
@@ -131,24 +133,32 @@ NexusLib/
 ├── .github/workflows/         # backup-excel.yml (legacy weekly export)
 ├── AppScript/                 # LEGACY v1 backend (frozen — WebAPP.legacy.gs, road.md)
 ├── assets/                    # Static assets
-├── database/                  # SQL migrations (00-17) + apply_schema.py + backup/restore/sync tools
+├── database/                  # SQL migrations (00-26) + apply_schema.py + backup/restore/sync tools
 │   ├── NN_*.sql               # Versioned, idempotent migrations
+│   ├── FUNCTIONS.md           # Canonical version of redefined SQL functions
 │   ├── apply_schema.py        # Applies migrations to a Supabase project
 │   ├── backup_local.py        # Encrypted DB dumps -> ../_local/backups/
 │   ├── RESTORE.md             # Restore procedure
 │   └── SQL_STANDARDS.md       # SQL conventions
 ├── docs/standards/            # Per-flow standards (POR-FLUJO.md)
 ├── icons/                     # PWA icons (192/512/maskable)
-├── supabase/                  # Edge Functions source (catalog-search, catalog-add, item-refresh, ...)
-├── index.html                 # App markup (~720 lines) — head, icon sprite, modales
-├── css/app.css                # All styles (~2k lines, --* tokens)
-├── js/core.js                 # Env/auth/Supabase core (~1.8k lines)
-├── js/app.js                  # App logic + i18n dicts (~4.4k lines)
-├── js/boot.js                 # Error beacon + SW registration (~330 lines)
+├── supabase/                  # Edge Functions source + email templates
+│   └── functions/             # catalog-*, item-refresh, notify-users, discord-announce, ...
+├── index.html                 # App markup (~850 lines) — head, icon sprite, modales
+├── css/app.css                # All styles (~2.3k lines, --* tokens)
+├── js/core.js                 # Env/auth/Supabase core (~1.9k lines)
+├── js/i18n.js                 # STR dictionary ES/EN (~460 lines)
+├── js/app.js                  # App logic: categories, grid, filters, modals, social (~4k lines)
+├── js/stats.js                # Statistics view + cards
+├── js/calendar.js             # Release calendar (own items + TCG sets)
+├── js/backup.js               # Library JSON export/import
+├── js/boot.js                 # Error beacon, bulk import parser, SW registration (~370 lines)
+├── js/umami.js                # Umami analytics
 ├── manifest.json              # PWA manifest
 ├── service-worker.js          # Network-first same-origin, CDN never cached
 ├── privacy.html               # Privacy policy page
 ├── 404.html                   # Themed error page
+├── AGENTS.md                  # Project rules (mandatory norms)
 ├── HANDOFF.md                 # Granular project state + deploy checklist
 ├── HANDOFF_LOG.md             # Session log (append-only)
 ├── CHANGELOG.md               # Release notes
@@ -156,7 +166,10 @@ NexusLib/
 ├── AUDIT.md                   # Static-analysis bug registry
 ├── DESIGN.md                  # Design system conventions
 ├── MAPA.md                    # Frontend code map (html/css/js)
-├── WIKI.md                    # Legacy technical wiki (v1 Apps Script era)
+├── MOVIL.md                   # Native apps plan (Capacitor — roadmap, no rush)
+├── EPIC_playtime.md           # Playtime epic spec (COMPLETE)
+├── EPIC_precios.md            # Price history epic spec (COMPLETE)
+├── WIKI.md                    # Legacy technical wiki (v1 Apps Script era — historical)
 ├── README.md                  # This file
 └── search.py                  # Quick pattern searcher (html+css+js)
 ```
@@ -228,7 +241,11 @@ python -m http.server 8960   # serve repo root, open http://localhost:8960/?env=
 | [AUDIT.md](AUDIT.md) | Static-analysis bug registry + lessons |
 | [DESIGN.md](DESIGN.md) | Visual conventions (tokens, components, motion) |
 | [MAPA.md](MAPA.md) | Frontend code map (html/css/js) |
-| [MOVIL.md](MOVIL.md) | Plan apps Android/iOS (Capacitor) + equivalencias de diseño |
+| [MOVIL.md](MOVIL.md) | Native apps plan (Capacitor — roadmap, no rush) |
+| [AGENTS.md](AGENTS.md) | Project rules — mandatory norms |
+| [EPIC_playtime.md](EPIC_playtime.md) | Playtime epic spec (COMPLETE — phase 1+2 in prod) |
+| [EPIC_precios.md](EPIC_precios.md) | Price history epic spec (COMPLETE — phase 1+2 in prod) |
+| [database/FUNCTIONS.md](database/FUNCTIONS.md) | Canonical version of redefined SQL functions |
 | [database/RESTORE.md](database/RESTORE.md) | DB restore procedure |
 | [database/SQL_STANDARDS.md](database/SQL_STANDARDS.md) | SQL conventions |
 | [docs/standards/](docs/standards/) | Per-flow standards |
