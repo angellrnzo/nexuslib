@@ -8,7 +8,7 @@ no desde la migracion donde se creo.
 
 | Funcion | Canonica | Notas |
 | :--- | :--- | :--- |
-| `get_items_merged(text)` | `22_audit_fixes.sql` | incluye `horas` (21) + `sec_vis` estricto (22) + `precioMin*` |
+| `get_items_merged(text)` | `25_catalog_extras.sql` | incluye `horas` (21) + `sec_vis` (22) + sufijos dedup (24) + `precioMin*`/`precioHist`/`ttb*` (25) |
 | `bulk_import_library_items(uuid,jsonb)` | `22_audit_fixes.sql` | `is_private` opt-in; campos coleccionable de 17 |
 | `request_library_link(text,link_type,text)` | `22_audit_fixes.sql` | excepcion en conflicto (no exito falso) |
 | `respond_library_link(uuid,boolean)` | `22_audit_fixes.sql` | inversa nace `accepted` |

@@ -2004,6 +2004,7 @@
       .cal-chip { min-height: 44px; }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .chapter-num-input { min-height: 40px; font-size: 16px; }
+      .ns-btn { width: 34px; height: 34px; font-size: 15px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2049,6 +2050,8 @@
       }
       #inputBuscar, #inputAgregar { font-size: 16px; }
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
+      /* evita auto-zoom de iOS en inputs <16px */
+      .modal-input, .progress-input, .status-select, .horas-input, .ns-wrap input { font-size: 16px; }
     }
     @media (max-width: 600px) {
       .stats-prof-btn, .stats-cat-btn { font-size: 0; gap: 0; padding: 9px 10px; }
@@ -2218,6 +2221,7 @@
     /* ---- utilidades (reemplazan style= inline repetidos) ---- */
     .fld-lbl { font-size: 11px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
     .txt-muted { color: var(--muted); }
     .txt-muted-11 { color: var(--muted); font-size: 11px; }
     .txt-accent { color: var(--accent); }
@@ -2228,7 +2232,7 @@
     .pre-wrap { white-space: pre-wrap; }
     .sec-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
     .sec-lbl-links { font-size: 11px; color: var(--links); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
-    .sec-lbl-warn { font-size: 11px; color: #ffd479; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .sec-lbl-warn { font-size: 11px; color: var(--warning-text); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
     .btn-text-sm { padding: 6px 12px; font-size: 12px; }
     .mb-6 { margin-bottom: 6px; }
     .mb-14 { margin-bottom: 14px; }
