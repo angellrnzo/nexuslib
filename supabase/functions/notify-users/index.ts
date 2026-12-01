@@ -92,12 +92,27 @@ async function itemTitles(
   return map;
 }
 
-async function postWebhook(url: string, content: string): Promise<boolean> {
+const SITE_ICON = 'https://angellrnzo.github.io/nexuslib/icons/icon-192.png';
+
+// Colores decimales por tipo de seccion (diseno Gemini):
+// cyan NexusLib = novedades, violeta = recordatorios, coral = actividad social
+const EMBED_COLORS = { release: 6734068, reminder: 12028927, partner: 16747683 };
+
+interface DiscordEmbed {
+  title: string;
+  description: string;
+  color: number;
+  footer?: { text: string };
+  author?: { name: string; icon_url?: string };
+  timestamp?: string;
+}
+
+async function postWebhook(url: string, payload: Record<string, unknown>): Promise<boolean> {
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: content.slice(0, 2000), allowed_mentions: { parse: [] } }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10000),
     });
     return res.ok;
@@ -183,6 +198,7 @@ Deno.serve(async (req: Request) => {
       const pendingLogs: Array<{ profile_id: string; kind: string; dedup_key: string }> = [];
 
       const sections: string[] = [];
+      const embeds: DiscordEmbed[] = [];
 
       // ---- releases: wishlist ∩ cached_releases ----
       if (ntf.releases !== false && releases && releases.length) {
@@ -200,7 +216,15 @@ Deno.serve(async (req: Request) => {
             pendingLogs.push({ profile_id: uid, kind: 'release', dedup_key: key });
           }
         }
-        if (hits.length) sections.push(`**Novedades en tu lista de deseos**\n${hits.join('\n')}`);
+        if (hits.length) {
+          sections.push(`**Novedades en tu lista de deseos**\n${hits.join('\n')}`);
+          embeds.push({
+            title: '✨ Novedades en tu lista de deseos',
+            description: hits.join('\n').slice(0, 3900),
+            color: EMBED_COLORS.release,
+            footer: { text: 'Revisa tu lista de deseos en NexusLib' },
+          });
+        }
       }
 
       // ---- reminders: in_progress stale (1/semana) ----
@@ -216,9 +240,14 @@ Deno.serve(async (req: Request) => {
               .slice(0, 5)
               .map(r => `• ${itemTitle(r)}`)
               .join('\n');
-            sections.push(
-              `**Llevas tiempo sin avanzar**\n${stale.length} item(s) en proceso — el más antiguo hace ${days} días.\n${top}`
-            );
+            const remDesc = `${stale.length} item(s) en proceso — el más antiguo hace ${days} días.\n${top}`;
+            sections.push(`**Llevas tiempo sin avanzar**\n${remDesc}`);
+            embeds.push({
+              title: '⏳ Llevas tiempo sin avanzar',
+              description: remDesc.slice(0, 3900),
+              color: EMBED_COLORS.reminder,
+              footer: { text: 'Ánimo, tú puedes retomarlos' },
+            });
             pendingLogs.push({ profile_id: uid, kind: 'reminder', dedup_key: key });
           }
         }
@@ -295,7 +324,15 @@ Deno.serve(async (req: Request) => {
                 pendingLogs.push({ profile_id: uid, kind: 'partner', dedup_key: dkey });
                 if (lines.length >= MAX_LINES) break;
               }
-              if (lines.length) sections.push(`**Actividad de tu pareja**\n${lines.join('\n')}`);
+              if (lines.length) {
+                sections.push(`**Actividad de tu pareja**\n${lines.join('\n')}`);
+                embeds.push({
+                  title: '👥 Actividad de tu pareja',
+                  description: lines.join('\n').slice(0, 3900),
+                  color: EMBED_COLORS.partner,
+                  footer: { text: 'NexusLib • Biblioteca compartida' },
+                });
+              }
             }
           }
         }
@@ -303,9 +340,7 @@ Deno.serve(async (req: Request) => {
 
       if (!sections.length) continue;
 
-      const who = (prof.display_name as string) || (prof.username as string) || '';
       const uname = (prof.username as string) || '';
-      const content = `**NexusLib**${who ? ` — ${who}` : ''}\n\n` + sections.join('\n\n');
       // cuerpo plano para la notificacion push (sin markdown)
       const pushBody = sections.join('\n')
         .replace(/\*\*/g, '')
@@ -314,8 +349,17 @@ Deno.serve(async (req: Request) => {
 
       let delivered = false;
 
-      if (webhook) {
-        if (await postWebhook(webhook, content)) delivered = true;
+      if (webhook && embeds.length) {
+        // branding en la primera embed + timestamp (diseno: una embed por seccion)
+        embeds[0].author = { name: 'NexusLib', icon_url: SITE_ICON };
+        embeds[0].timestamp = new Date(now).toISOString();
+        const payload = {
+          username: 'NexusLib',
+          avatar_url: SITE_ICON,
+          embeds,
+          allowed_mentions: { parse: [] as string[] },
+        };
+        if (await postWebhook(webhook, payload)) delivered = true;
         else errors.push(`${uname || uid}: webhook fail`);
       }
 
