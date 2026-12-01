@@ -330,7 +330,7 @@
           return item;
         });
         var { data, error } = await sb.rpc('bulk_import_library_items', {
-          p_library_id: _nexusLibId,
+          p_library_id: NEXUS.state._nexusLibId,
           p_items: chunk
         });
         if (error) {

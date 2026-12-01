@@ -27,41 +27,42 @@
       document.body.appendChild(_envBadge);
     }
 
-    var _nexusSb = null, _nexusUser = null, _nexusProfile = null, _nexusLibId = null;
+    const NEXUS = { state: {} };
+    NEXUS.state._nexusSb = null; NEXUS.state._nexusUser = null; NEXUS.state._nexusProfile = null; NEXUS.state._nexusLibId = null;
 
     async function nexusSb() {
-      if (!_nexusSb) {
-        _nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY);
-        var s = await _nexusSb.auth.getSession();
-        _nexusUser = (s.data && s.data.session) ? s.data.session.user : null;
+      if (!NEXUS.state._nexusSb) {
+        NEXUS.state._nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY);
+        var s = await NEXUS.state._nexusSb.auth.getSession();
+        NEXUS.state._nexusUser = (s.data && s.data.session) ? s.data.session.user : null;
       }
-      return _nexusSb;
+      return NEXUS.state._nexusSb;
     }
 
-    var _nexusEnsureProfilePromise = null;
+    NEXUS.state._nexusEnsureProfilePromise = null;
     async function nexusEnsureProfile() {
-      if (_nexusEnsureProfilePromise) return _nexusEnsureProfilePromise;
-      _nexusEnsureProfilePromise = (async function() {
+      if (NEXUS.state._nexusEnsureProfilePromise) return NEXUS.state._nexusEnsureProfilePromise;
+      NEXUS.state._nexusEnsureProfilePromise = (async function() {
       var sb = await nexusSb();
-      if (!_nexusUser) {
+      if (!NEXUS.state._nexusUser) {
         var u = await sb.auth.getUser();
-        _nexusUser = u.data.user;
+        NEXUS.state._nexusUser = u.data.user;
       }
-      if (!_nexusProfile && _nexusUser) {
-        var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', _nexusUser.id).single();
-        _nexusProfile = p.data;
-        var lm = await sb.from('library_members').select('library_id').eq('profile_id', _nexusUser.id).limit(1);
-        _nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
+      if (!NEXUS.state._nexusProfile && NEXUS.state._nexusUser) {
+        var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', NEXUS.state._nexusUser.id).single();
+        NEXUS.state._nexusProfile = p.data;
+        var lm = await sb.from('library_members').select('library_id').eq('profile_id', NEXUS.state._nexusUser.id).limit(1);
+        NEXUS.state._nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
       }
-      return _nexusProfile;
-      })().finally(function() { _nexusEnsureProfilePromise = null; });
-      return _nexusEnsureProfilePromise;
+      return NEXUS.state._nexusProfile;
+      })().finally(function() { NEXUS.state._nexusEnsureProfilePromise = null; });
+      return NEXUS.state._nexusEnsureProfilePromise;
     }
 
     function nexusPersona() {
       // el handle visible es username; fallback al primer nombre del display_name
-      if (_nexusProfile && _nexusProfile.username) return _nexusProfile.username;
-      return (_nexusProfile && _nexusProfile.display_name ? _nexusProfile.display_name.trim() : 'Yo').split(/\s+/)[0];
+      if (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.username) return NEXUS.state._nexusProfile.username;
+      return (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.display_name ? NEXUS.state._nexusProfile.display_name.trim() : 'Yo').split(/\s+/)[0];
     }
 
     function nexusPersonaOk(persona) {
@@ -81,7 +82,7 @@
       await nexusEnsureProfile();
       var mediaId = await nexusMediaId(category, externalId);
       if (!mediaId) return { success: false, msg: t('err.itemnf') };
-      var payload = { profile_id: _nexusUser.id, media_item_id: mediaId };
+      var payload = { profile_id: NEXUS.state._nexusUser.id, media_item_id: mediaId };
       Object.keys(fields).forEach(function(k) { payload[k] = fields[k]; });
       var r = await sb.from('user_media_tracking')
         .upsert(payload, { onConflict: 'profile_id,media_item_id' });
@@ -166,10 +167,10 @@
         return this._exec((async function() {
           var sb = await nexusSb(); await nexusEnsureProfile();
           var mediaId = await nexusMediaId(cat, id);
-          if (!mediaId || !_nexusLibId) return { success: false, msg: t('err.elemnf') };
+          if (!mediaId || !NEXUS.state._nexusLibId) return { success: false, msg: t('err.elemnf') };
           var r = await sb.from('library_items')
             .update({ deleted_at: new Date().toISOString() })
-            .eq('library_id', _nexusLibId).eq('media_item_id', mediaId).is('deleted_at', null);
+            .eq('library_id', NEXUS.state._nexusLibId).eq('media_item_id', mediaId).is('deleted_at', null);
           if (r.error) throw new Error(r.error.message);
           return { success: true };
         })());
@@ -178,10 +179,10 @@
         return this._exec((async function() {
           var sb = await nexusSb(); await nexusEnsureProfile();
           var mediaId = await nexusMediaId(cat, id);
-          if (!mediaId || !_nexusLibId) return { success: false };
+          if (!mediaId || !NEXUS.state._nexusLibId) return { success: false };
           var r = await sb.from('library_items')
             .update({ deleted_at: null })
-            .eq('library_id', _nexusLibId).eq('media_item_id', mediaId).not('deleted_at', 'is', null);
+            .eq('library_id', NEXUS.state._nexusLibId).eq('media_item_id', mediaId).not('deleted_at', 'is', null);
           if (r.error) throw new Error(r.error.message);
           return { success: true };
         })());
@@ -189,10 +190,10 @@
       getItemsEliminados: function() {
         return this._exec((async function() {
           var sb = await nexusSb(); await nexusEnsureProfile();
-          if (!_nexusLibId) return [];
+          if (!NEXUS.state._nexusLibId) return [];
           var r = await sb.from('library_items')
             .select('media_items(category,title,external_id)')
-            .eq('library_id', _nexusLibId).not('deleted_at', 'is', null);
+            .eq('library_id', NEXUS.state._nexusLibId).not('deleted_at', 'is', null);
           if (r.error) throw new Error(r.error.message);
           return (r.data || []).map(function(x) {
             var mi = x.media_items || {};
@@ -275,11 +276,11 @@
       // abrir al instante; los datos se rellenan async sin bloquear la animacion
       try {
         await nexusEnsureProfile();
-        var p = _nexusProfile || {};
+        var p = NEXUS.state._nexusProfile || {};
         document.getElementById('pf-display').value = p.display_name || '';
         document.getElementById('pf-username').value = p.username || '';
         var sb = await nexusSb();
-        var lib = await sb.from('libraries').select('invite_code').eq('created_by', _nexusUser.id).eq('kind', 'personal').maybeSingle();
+        var lib = await sb.from('libraries').select('invite_code').eq('created_by', NEXUS.state._nexusUser.id).eq('kind', 'personal').maybeSingle();
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
         // notificaciones: preferencias persistidas en profiles.preferences.notifications
         var ntf = (p.preferences && p.preferences.notifications) || {};
@@ -406,7 +407,7 @@
       try {
         var nombre = document.getElementById('pf-display').value.trim();
         if (!nombre) { showToast && showToast(t('err.noname'), 'error'); return; }
-        var oldUname = (_nexusProfile && _nexusProfile.username) || '';
+        var oldUname = (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.username) || '';
         var uname = document.getElementById('pf-username').value.trim().toLowerCase()
           .replace(/[^a-z0-9_]/g, '').slice(0, 30);
         if (!uname) { showToast && showToast(t('err.nouser'), 'error'); return; }
@@ -419,17 +420,17 @@
           partner: document.getElementById('nt-partner').checked,
           discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
         };
-        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {}, { notifications: ntf });
-        var r = await sb.from('profiles').update({ display_name: nombre, username: uname, preferences: prefs }).eq('id', _nexusUser.id);
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf });
+        var r = await sb.from('profiles').update({ display_name: nombre, username: uname, preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) {
           if (/duplicate|unique|already/i.test(r.error.message || '')) {
             showToast && showToast(t('prof.userused'), 'error'); return;
           }
           throw new Error(r.error.message);
         }
-        _nexusProfile.display_name = nombre;
-        _nexusProfile.username = uname;
-        _nexusProfile.preferences = prefs;
+        NEXUS.state._nexusProfile.display_name = nombre;
+        NEXUS.state._nexusProfile.username = uname;
+        NEXUS.state._nexusProfile.preferences = prefs;
         nexusRenderProfileHeader();
         // el username genera los sufijos persona{Sufijo} del RPC — si cambio,
         // los items cacheados en localStorage llevan sufijos viejos: limpiar y recargar
@@ -437,7 +438,7 @@
           try {
             // solo las claves del usuario actual (media_lib_*_<uid>_<cat>):
             // no tocar el cache de otras cuentas en el mismo navegador
-            var uid = _nexusUser && _nexusUser.id;
+            var uid = NEXUS.state._nexusUser && NEXUS.state._nexusUser.id;
             if (uid) {
               Object.keys(localStorage)
                 .filter(function(k) { return k.indexOf('media_lib_') === 0 && k.indexOf(uid) !== -1; })
@@ -626,7 +627,7 @@
       async function finishLogin(user) {
         var sb = await nexusSb();
         if (await nexusSyncLocale(sb, user)) return; // reload con idioma del perfil
-        _nexusUser = user;
+        NEXUS.state._nexusUser = user;
         ov.remove();
         if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
         if (onReady) onReady();
@@ -766,7 +767,7 @@
           // nexusIsRecovery() debe seguir detectando type=recovery
           history.replaceState(null, '', window.location.pathname);
           nexusShowPasswordReset(function() {
-            _nexusUser = _vr.data.session.user;
+            NEXUS.state._nexusUser = _vr.data.session.user;
             boot();
           });
           return;
@@ -775,7 +776,7 @@
         if (nexusIsRecovery()) {
           nexusShowPasswordReset(function() {
             if (s.data && s.data.session) {
-              _nexusUser = s.data.session.user;
+              NEXUS.state._nexusUser = s.data.session.user;
               boot();
             } else {
               nexusShowLogin(boot);
@@ -785,7 +786,7 @@
         }
         if (s.data && s.data.session) {
           if (await nexusSyncLocale(sb, s.data.session.user)) return;
-          _nexusUser = s.data.session.user;
+          NEXUS.state._nexusUser = s.data.session.user;
           boot();
         } else {
           nexusShowLogin(boot);
@@ -793,7 +794,7 @@
           sb.auth.onAuthStateChange(async function(ev, sess) {
             if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && sess && sess.session) {
               if (await nexusSyncLocale(sb, sess.session.user)) return;
-              _nexusUser = sess.session.user;
+              NEXUS.state._nexusUser = sess.session.user;
               var ov = document.getElementById('nexus-login');
               if (ov) ov.remove();
               boot();
@@ -815,8 +816,8 @@
       var sb = await nexusSb();
       await nexusEnsureProfile();
       var out = { invite_code: null, links: [], rpcError: null };
-      if (_nexusLibId) {
-        var l = await sb.from('libraries').select('invite_code').eq('id', _nexusLibId).single();
+      if (NEXUS.state._nexusLibId) {
+        var l = await sb.from('libraries').select('invite_code').eq('id', NEXUS.state._nexusLibId).single();
         if (l.data) out.invite_code = l.data.invite_code;
       }
       var r = await sb.rpc('get_my_library_links');
@@ -1265,7 +1266,7 @@
       if (!mediaId) return { is_private: false, shared_with: null };
       var r = await sb.from('user_media_tracking')
         .select('is_private,shared_with')
-        .eq('profile_id', _nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
+        .eq('profile_id', NEXUS.state._nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
       if (r.error) throw new Error(r.error.message);
       return r.data || { is_private: false, shared_with: null };
     }

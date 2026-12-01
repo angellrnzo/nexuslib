@@ -179,7 +179,7 @@
     const CACHE_VERSION = 'v25';
     // Cache namespaced por usuario: sin el uid, dos cuentas en el mismo
     // navegador compartian items cacheados hasta 12h (fuga entre usuarios)
-    function nexusCacheUid() { return (_nexusUser && _nexusUser.id) || 'anon'; }
+    function nexusCacheUid() { return (NEXUS.state._nexusUser && NEXUS.state._nexusUser.id) || 'anon'; }
     function nexusMediaKey(cat) { return 'media_lib_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
     function nexusMediaTimeKey(cat) { return 'media_lib_time_' + CACHE_VERSION + '_' + nexusCacheUid() + '_' + cat; }
     // purga unica de claves con formato viejo (sin uid) — quedan huerfanas si no
@@ -2755,7 +2755,7 @@
         if (!mediaId) throw new Error(t('err.itemnf'));
         var sb = await nexusSb();
         var r = await sb.from('mods').insert({
-          profile_id: _nexusUser.id, media_item_id: mediaId,
+          profile_id: NEXUS.state._nexusUser.id, media_item_id: mediaId,
           name: nombre, source: fuente,
           url: url || null, version_juego: version || null, notes: notas || null
         });
@@ -3192,9 +3192,9 @@
       if (!card) return;
       try {
         await nexusEnsureProfile();
-        var p = _nexusProfile || {};
+        var p = NEXUS.state._nexusProfile || {};
         var nombre = p.display_name || t('vinc.user');
-        var user = _nexusUser || {};
+        var user = NEXUS.state._nexusUser || {};
         card.innerHTML =
           '<div class="stats-profile-avatar">' + escaparHTML(nombre[0] || 'U') + '</div>' +
           '<div class="stats-profile-info">' +
@@ -3219,7 +3219,7 @@
       var yearStart = new Date(chYear(), 0, 1).toISOString(); // medianoche local, no UTC
       var r = await sb.from('user_media_tracking')
         .select('media_item_id')
-        .eq('profile_id', _nexusUser.id)
+        .eq('profile_id', NEXUS.state._nexusUser.id)
         .eq('status', 'completed')
         .gte('completed_at', yearStart);
       if (r.error || !r.data || !r.data.length) return {};
@@ -3234,7 +3234,7 @@
     }
 
     function nexusChallengesGoals() {
-      var p = _nexusProfile || {};
+      var p = NEXUS.state._nexusProfile || {};
       var ch = (p.preferences && p.preferences.challenges) || {};
       return ch[chYear()] || {};
     }
@@ -3293,7 +3293,7 @@
       var body = document.getElementById('ch-body');
       var editor = document.getElementById('ch-editor');
       if (!body || !editor) return;
-      if (!_nexusUser || !_nexusProfile) return;
+      if (!NEXUS.state._nexusUser || !NEXUS.state._nexusProfile) return;
       var goals = nexusChallengesGoals();
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}
@@ -3321,7 +3321,7 @@
 
     async function nexusChallengesSave() {
       var editor = document.getElementById('ch-editor');
-      if (!editor || !_nexusUser) return;
+      if (!editor || !NEXUS.state._nexusUser) return;
       var goals = {};
       editor.querySelectorAll('.ch-input').forEach(function(inp) {
         var v = parseInt(inp.value, 10);
@@ -3329,13 +3329,13 @@
       });
       try {
         var sb = await nexusSb();
-        var prefs = Object.assign({}, (_nexusProfile && _nexusProfile.preferences) || {});
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {});
         var ch = Object.assign({}, prefs.challenges || {});
         if (Object.keys(goals).length) ch[chYear()] = goals; else delete ch[chYear()];
         prefs.challenges = ch;
-        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', _nexusUser.id);
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) throw new Error(r.error.message);
-        _nexusProfile.preferences = prefs;
+        NEXUS.state._nexusProfile.preferences = prefs;
         showToast && showToast(t('toast.profile'), 'success');
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
@@ -4357,7 +4357,7 @@
         var mediaId = await nexusMediaId(category, externalId);
         if (!mediaId) return null;
         var r = await sb.from('user_media_tracking')
-          .select('edition').eq('profile_id', _nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
+          .select('edition').eq('profile_id', NEXUS.state._nexusUser.id).eq('media_item_id', mediaId).maybeSingle();
         return (r.data && r.data.edition) ? String(r.data.edition) : null;
       } catch (e) { return null; }
     }
