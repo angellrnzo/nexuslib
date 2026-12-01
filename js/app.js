@@ -1985,11 +1985,13 @@
           finBlock.style.display = tienePrecio ? '' : 'none';
         }
       } else {
-        document.getElementById('m-price').innerHTML = puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '';
+        // fuera de Juegos no hay precio/histórico: el bloque financiero se oculta
+        // y la puntuación va en la tabla de detalles (ver nexusModalSetDetalles)
+        document.getElementById('m-price').innerHTML = '';
         document.getElementById('m-price-low').innerHTML = '';
         document.getElementById('m-sparkline').innerHTML = '';
         var finBlock2 = document.querySelector('.modal-financial-block');
-        if (finBlock2) finBlock2.style.display = puntLimpia ? '' : 'none';
+        if (finBlock2) finBlock2.style.display = 'none';
       }
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
@@ -2113,12 +2115,12 @@
           [t('md.tags'), metaTrList(nexusIT(it, 'tags'))]
         );
       }
-      else if (NEXUS.state.currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))]); }
+      else if (NEXUS.state.currentCategory === 'Peliculas_Series') { rows.push([t('md.tipo'), metaTr(it.tipo)], [t('md.duracion'), metaTr(nexusIT(it, 'extension'))], [t('md.plataformas'), metaTrList(nexusIT(it, 'plataformas'))], [t('md.puntuacion'), puntLimpia || 'N/A']); }
       else if (NEXUS.state.currentCategory === 'Libros') {
         var capsTotal = obtenerTotalCapitulosItem(it);
         rows.push([t('md.paginas'), it.extension], ['ISBN', it.isbn], [t('md.capstot'), capsTotal > 0 ? capsTotal : 'N/A'], [t('md.puntuacion'), puntLimpia || 'N/A']);
       }
-      else if (NEXUS.state.currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)]); }
+      else if (NEXUS.state.currentCategory === 'Mangas') { rows.push([t('md.tomos'), it.extension], [t('md.demografia'), metaTr(it.demografia)], [t('md.puntuacion'), puntLimpia || 'N/A']); }
 
       if (NEXUS.state.currentCategory === 'Coleccionables') {
         document.getElementById('m-details-list').innerHTML = renderFichaColeccionable(it);
