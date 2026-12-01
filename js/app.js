@@ -2382,18 +2382,28 @@
 
       document.getElementById('m-titulo').innerText = it.titulo || t('md.sintitulo');
       document.getElementById('m-dev').innerText = autorTexto;
+      // Bloque financiero: precio actual + mínimo histórico + sparkline
       var puntLimpia = formatearPuntuacionBadge_(it.puntuacion);
-      document.getElementById('m-price').innerHTML = NEXUS.state.currentCategory === 'Juegos'
-        ? escaparHTML(nexusIT(it, 'precio') || '') +
-          (it.precioMin ? '<div class="m-price-low">' + svgIcon('i-tag', 'ico-sm') + ' ' +
+      if (NEXUS.state.currentCategory === 'Juegos') {
+        document.getElementById('m-price').innerHTML = escaparHTML(nexusIT(it, 'precio') || '');
+        var priceLow = document.getElementById('m-price-low');
+        if (it.precioMin) {
+          priceLow.innerHTML = svgIcon('i-tag', 'ico-sm') + ' ' +
             escaparHTML(tf('md.pricelow', {
               p: it.precioMin,
               d: it.precioMinDto ? ' (-' + it.precioMinDto + '%)' : '',
               s: it.precioMinShop || '',
               f: it.precioMinFecha || ''
-            })) + '</div>' : '') +
-          nexusPriceSpark(it.precioHist)
-        : (puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '');
+            }));
+        } else {
+          priceLow.innerHTML = '';
+        }
+        document.getElementById('m-sparkline').innerHTML = nexusPriceSpark(it.precioHist);
+      } else {
+        document.getElementById('m-price').innerHTML = puntLimpia ? `${svgIcon('i-star', 'ico-sm ico-gold')} ${escaparHTML(puntLimpia)}` : '';
+        document.getElementById('m-price-low').innerHTML = '';
+        document.getElementById('m-sparkline').innerHTML = '';
+      }
       var genresTxt = nexusIT(it, 'generos');
       document.getElementById('m-genres').innerHTML = `${svgIcon('i-tag', 'ico-sm')} ${escaparHTML(metaTrList((genresTxt && String(genresTxt).toLowerCase() !== 'undefined') ? genresTxt : t('md.singenres')))}`;
       var descTxt = nexusIT(it, 'descripcion');
