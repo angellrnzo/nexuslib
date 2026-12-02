@@ -120,7 +120,7 @@
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
           '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance'),
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + balance.prog + heatMount, true, 'balance'),
         weekCard,
         horasCard,
         nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp'), null, 'comp'),
@@ -179,6 +179,8 @@
       if (!weekBody && !sparkBody && !heatBody) return;
       var valEl = document.getElementById('act-val');
       var sufs = (selPers || []).map(function(p) { return p.suffix; });
+      var pcolor = {};
+      (selPers || []).forEach(function(p) { pcolor[p.suffix] = p.color || 'var(--accent)'; });
 
       // mapa day -> suf -> {u,d}
       var days = {};
@@ -251,16 +253,34 @@
           if (dayTot(days[keyOff(sOff)]) > 0) streak++; else break;
         }
         var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
-        if (weekBody) weekBody.innerHTML = nexusActWeekAreaHtml(week) +
+        if (weekBody) weekBody.innerHTML = nexusActLegendHtml(selPers) +
+          nexusActWeekAreaHtml(week, sufs, pcolor) +
           '<div class="chart-note act-note">' + weekNote + '</div>';
         if (sparkBody) sparkBody.innerHTML = nexusActSparkWrapHtml(mvals, mkeys);
         if (heatBody) heatBody.innerHTML =
+          '<div class="heat-head"><span>' + t('st.actheat') + '</span>' +
+          '<span class="heat-scale"><i>' + t('st.actless') + '</i>' +
+          '<b class="hs-0"></b><b class="hs-1"></b><b class="hs-2"></b><b class="hs-3"></b><i>' + t('st.actmost') + '</i></span></div>' +
           '<div class="mini-heat">' + heat.map(function(v) {
             var lvl = v === 0 ? '' : (v / maxH <= 0.33 ? ' l1' : (v / maxH <= 0.66 ? ' l2' : ' l3'));
             return '<i class="' + lvl.trim() + '"></i>';
           }).join('') + '</div>' +
-          '<div class="chart-note">' + t('st.actheat') + ' · ' + tf('st.actdone', { n: done30 }) + '</div>';
+          '<div class="chart-note">' + tf('st.actdone', { n: done30 }) + '</div>';
       }
+      // mini-sparks por persona dentro de Balance y Retos (30d de actividad)
+      var openCard0 = document.querySelector('#stats-cards-container .stat-card.open');
+      (selPers || []).forEach(function(p) {
+        var mount = (openCard0 && openCard0.querySelector('[data-brspark="' + p.suffix + '"]')) ||
+          document.querySelector('[data-brspark="' + p.suffix + '"]');
+        if (!mount) return;
+        var pv = [];
+        for (var k = 29; k >= 0; k--) {
+          var dkv = days[keyOff(k)] || {};
+          pv.push(((dkv[p.suffix] || {}).u || 0) + ((dkv[p.suffix] || {}).d || 0));
+        }
+        if (!pv.some(function(v) { return v > 0; })) { mount.innerHTML = ''; return; }
+        mount.innerHTML = nexusActAreaWrap(pv, '', '', '');
+      });
       // si una tarjeta con graficas sigue abierta, resincronizar el panel
       var openCard = document.querySelector('#stats-cards-container .stat-card.open');
       if (openCard && openCard.querySelector('#act-week-body, #act-spark-body, #act-heat-body')) {
@@ -268,9 +288,19 @@
       }
     }
 
+    // leyenda de personas para las graficas con color por persona
+    function nexusActLegendHtml(selPers) {
+      if (!selPers || !selPers.length) return '';
+      return '<div class="act-legend">' + selPers.map(function(p) {
+        return '<span class="act-lg"><i class="act-dot" style="background:' + (p.color || 'var(--accent)') + ';"></i>' +
+          vinculosEsc(p.label || p.key) + '</span>';
+      }).join('') + '</div>';
+    }
+
     // grafica de area generica (mismo lenguaje que la sparkline de Horas):
-    // degradado, gridlines, pico dorado y etiquetas en el pie
-    function nexusActAreaWrap(vals, lblStart, lblEnd, peakText) {
+    // degradado, gridlines, pico dorado y etiquetas en el pie.
+    // `series` (opcional): [{vals, color}] dibuja una linea por persona
+    function nexusActAreaWrap(vals, lblStart, lblEnd, peakText, series) {
       var W = 200, H = 44, base = H - 3;
       var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals);
       var rng = (max - min) || 1;
@@ -284,6 +314,18 @@
       var peak = pts[0];
       pts.forEach(function(p) { if (p.v > peak.v) peak = p; });
       var uid = 'spk' + Math.random().toString(36).slice(2, 8);
+      // series por persona: mismos puntos x, escala compartida con el total
+      var seriesSvg = '';
+      if (series && series.length) {
+        series.forEach(function(s) {
+          var sp = (s.vals || []).map(function(v, i) {
+            var x = 4 + (i / (vals.length - 1 || 1)) * (W - 8);
+            var y = base - 6 - ((v - min) / rng) * (H - 14);
+            return x.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+          seriesSvg += '<polyline fill="none" stroke="' + (s.color || 'var(--accent)') + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="' + sp + '"/>';
+        });
+      }
       return '<div class="spark-wrap">' +
         '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
         '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -292,7 +334,7 @@
         '<line x1="0" y1="12" x2="' + W + '" y2="12" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
         '<line x1="0" y1="28" x2="' + W + '" y2="28" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
         '<path d="' + area + '" fill="url(#' + uid + ')"/>' +
-        '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>' +
+        (seriesSvg || '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>') +
         '<circle cx="' + peak.x.toFixed(1) + '" cy="' + peak.y.toFixed(1) + '" r="3" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>' +
         '</svg>' +
         '<div class="spark-foot"><span>' + escaparHTML(lblStart || '') + '</span>' +
@@ -320,20 +362,24 @@
         realMax > 0 ? tf('st.actpeak', { n: realMax, m: peakMonth }) : '');
     }
 
-    // "Esta semana": misma grafica de area, etiquetas = dias de la semana
-    function nexusActWeekAreaHtml(week) {
+    // "Esta semana": misma grafica de area + una linea de color por persona
+    function nexusActWeekAreaHtml(week, sufs, pcolor) {
       var loc = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
       function dLbl(k) {
         return new Date(String(k) + 'T00:00:00Z').toLocaleDateString(loc, { weekday: 'short' });
       }
       var vals = week.map(function(w) { return w.tot; });
-      var realMax = Math.max.apply(null, vals);
+      var series = (sufs || []).map(function(s) {
+        return { vals: week.map(function(w) { return ((w.dd[s] || {}).u) || 0; }), color: (pcolor || {})[s] || 'var(--accent)' };
+      });
+      var realMax = Math.max.apply(null, vals.concat([0]));
       var pi = realMax > 0 ? vals.indexOf(realMax) : -1;
       var peakDay = (pi >= 0 && week[pi]) ? new Date(week[pi].k + 'T00:00:00Z').toLocaleDateString(loc, { weekday: 'long' }) : '';
       return nexusActAreaWrap(vals,
         week.length ? dLbl(week[0].k) : '',
         week.length ? dLbl(week[week.length - 1].k) : '',
-        realMax > 0 ? tf('st.actpeak', { n: realMax, m: peakDay }) : '');
+        realMax > 0 ? tf('st.actpeak', { n: realMax, m: peakDay }) : '',
+        series);
     }
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
@@ -396,6 +442,7 @@
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
             '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
+          '<div class="br-actspark" data-brspark="' + p.suffix + '"></div>' +
         '</div>';
       }).join('');
       var retosAuto = selPers.map(function(p) {
@@ -408,10 +455,22 @@
         return '<div class="br-person" style="border-left-color:' + (p.color || 'var(--accent)') + ';">' +
           '<div class="br-person-head">' + nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + '</div>' +
           '<div class="br-reto-list">' +
-          metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') + ' ' + m.txt + '</div>'; }).join('') +
+          metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') +
+            '<span class="br-reto-txt">' + m.txt + '</span><span class="br-reto-tag">' + t(m.ok ? 'st.tagok' : 'st.tagpend') + '</span></div>'; }).join('') +
           '</div></div>';
       }).join('');
-      return { lineas: lineasBalance, retos: retosAuto };
+      // barra de progreso: completados vs total en seguimiento
+      var totTrack = 0, totComp = 0;
+      selPers.forEach(function(p) {
+        var st = stats[p.suffix];
+        totTrack += st.comp + st.proc + st.wish;
+        totComp += st.comp;
+      });
+      var progPct = totTrack > 0 ? Math.round(totComp / totTrack * 100) : 0;
+      var prog = '<div class="br-prog"><div class="br-prog-labels"><span>' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.progshare') + '</span>' +
+        '<span class="br-prog-val"><b>' + progPct + '%</b> · ' + totComp + '/' + totTrack + '</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + progPct + '%;background:linear-gradient(90deg,var(--accent),var(--gold));"></div></div></div>';
+      return { lineas: lineasBalance, retos: retosAuto, prog: prog };
     }
 
     // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
