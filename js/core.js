@@ -525,8 +525,8 @@
         '.na-in{width:100%;height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:color-mix(in srgb, var(--bg) 60%, transparent);color:var(--text);margin-bottom:10px;font-size:16px;box-sizing:border-box;font-family:inherit;transition:border-color var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out);}' +
         '.na-in::placeholder{color:var(--muted);opacity:.9;}' +
         '.na-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);}' +
-        '.na-btn{width:100%;height:48px;padding:0;border:none;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent);transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),opacity var(--t-fast) var(--ease-out);}' +
-        '.na-btn:hover{box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);}' +
+        '.na-btn{width:100%;height:48px;padding:0;border:none;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--mods));color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent);transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),opacity var(--t-fast) var(--ease-out),filter var(--t-fast) var(--ease-out);}' +
+        '.na-btn:hover{filter:brightness(1.08);box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent);}' +
         '.na-btn:active{transform:scale(.98);}' +
         '.na-btn:disabled{opacity:.6;cursor:default;transform:none;box-shadow:none;}' +
         '.na-alt{width:100%;height:44px;padding:0;margin-top:10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:13px;cursor:pointer;font-family:inherit;transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);}' +
