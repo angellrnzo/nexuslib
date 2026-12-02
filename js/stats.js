@@ -130,7 +130,8 @@
         : '';
 
       container.innerHTML = [
-        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion), null, 'total'),
+        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo,
+          '<div class="sd-chart">' + nexusStatsBreakdown(distribucion) + '</div>', null, 'total'),
         nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
@@ -294,7 +295,7 @@
           pv.push(((dkv[p.suffix] || {}).u || 0) + ((dkv[p.suffix] || {}).d || 0));
         }
         if (!pv.some(function(v) { return v > 0; })) { mount.innerHTML = ''; return; }
-        mount.innerHTML = nexusActAreaWrap(pv, '', '', '');
+        mount.innerHTML = nexusActAreaWrap(pv, '', '', '', null, p.color || 'var(--accent)');
       });
       // si una tarjeta con graficas sigue abierta, resincronizar el panel
       var openCard = document.querySelector('#stats-cards-container .stat-card.open');
@@ -314,9 +315,11 @@
 
     // grafica de area generica (mismo lenguaje que la sparkline de Horas):
     // degradado, gridlines, pico dorado y etiquetas en el pie.
-    // `series` (opcional): [{vals, color}] dibuja una linea por persona
-    function nexusActAreaWrap(vals, lblStart, lblEnd, peakText, series) {
+    // `series` (opcional): [{vals, color}] dibuja una linea por persona.
+    // `color` (opcional): color de la linea/area principal (default accent)
+    function nexusActAreaWrap(vals, lblStart, lblEnd, peakText, series, color) {
       var W = 200, H = 44, base = H - 3;
+      var col = color || 'var(--accent)';
       var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals);
       var rng = (max - min) || 1;
       var pts = vals.map(function(v, i) {
@@ -344,12 +347,12 @@
       return '<div class="spark-wrap">' +
         '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
         '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/>' +
-        '<stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
+        '<stop offset="0%" stop-color="' + col + '" stop-opacity="0.28"/>' +
+        '<stop offset="100%" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
         '<line x1="0" y1="12" x2="' + W + '" y2="12" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
         '<line x1="0" y1="28" x2="' + W + '" y2="28" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
         '<path d="' + area + '" fill="url(#' + uid + ')"/>' +
-        (seriesSvg || '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>') +
+        (seriesSvg || '<polyline fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>') +
         '<circle cx="' + peak.x.toFixed(1) + '" cy="' + peak.y.toFixed(1) + '" r="3" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>' +
         '</svg>' +
         '<div class="spark-foot"><span>' + escaparHTML(lblStart || '') + '</span>' +
