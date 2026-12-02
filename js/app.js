@@ -3030,7 +3030,7 @@
         svgIcon('i-users', 'ico-sm') + ' ' + t('st.todos') + '</button>';
       (NEXUS.state._personas || []).forEach(function(p) {
         h += '<button class="stats-prof-btn' + (NEXUS.state.currentStatsProfile === p.key ? ' active' : '') +
-          '" data-prof="' + p.key + '" data-act="cambiarPerfilStats" data-args="[&quot;' + p.key + '&quot;]">' +
+          '" style="--pc:' + (p.color || 'var(--accent)') + '" data-prof="' + p.key + '" data-act="cambiarPerfilStats" data-args="[&quot;' + p.key + '&quot;]">' +
           nexusProfIcon(p) + ' <span class="stat-prof-name">' + vinculosEsc(nexusPersonaDisplay(p.label || p.key)) + '</span></button>';
       });
       wrap.innerHTML = h;

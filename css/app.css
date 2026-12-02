@@ -159,7 +159,7 @@
       flex: 1;
       min-width: max-content;
       padding: 6px 10px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 20px;
       background: transparent;
       color: var(--muted);
@@ -174,9 +174,10 @@
       transition: background-color var(--t-base) var(--ease-inout), color var(--t-base) var(--ease-inout), box-shadow var(--t-base) var(--ease-inout), transform var(--t-fast) var(--ease-out);
     }
     .tab-btn.active {
-      background: var(--accent);
-      color: var(--on-accent);
-      box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+      background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--panel-deep));
+      color: var(--bright);
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pc, var(--accent)) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 6%, transparent);
     }
 
     .controls {
@@ -226,7 +227,7 @@
       align-items: center; justify-content: center;
       transition: color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
     }
-    .btn-clear-search:hover { color: var(--bright); background: color-mix(in srgb, var(--bright) 10%, transparent); }
+    .btn-clear-search:hover { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 15%, transparent); }
     #search-wrapper-box.has-text .btn-clear-search { display: inline-flex; }
 
     .add-wrapper {
@@ -367,13 +368,13 @@
     }
     .btn-circle:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
     .btn-circle:active { transform: scale(0.94); }
-    .btn-circle.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+    .btn-circle.active { background: color-mix(in srgb, var(--accent) 18%, var(--panel-deep)); color: var(--accent-text); border-color: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent); }
     .btn-circle.has-filters { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
     .btn-circle.has-filters::after {
       content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px;
       border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent);
     }
-    .btn-circle.active.has-filters::after { background: var(--on-accent); box-shadow: none; }
+    .btn-circle.active.has-filters::after { background: var(--accent); box-shadow: 0 0 4px var(--accent); }
 
     .custom-select { position: relative; width: 100%; min-width: 0; }
     .custom-select-trigger {
@@ -591,12 +592,12 @@
       background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger-text);
       border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
     }
-    .pf-btn-danger:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); border-color: color-mix(in srgb, var(--danger-text) 55%, transparent); }
+    .pf-btn-danger:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); border-color: var(--danger); }
     .pf-btn-ghost {
-      background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--text);
-      border: 1px solid var(--border); text-decoration: none;
+      background: color-mix(in srgb, var(--bright) 4%, transparent); color: var(--muted);
+      border: 1px solid color-mix(in srgb, var(--bright) 8%, transparent); text-decoration: none;
     }
-    .pf-btn-ghost:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-text, var(--accent)); }
+    .pf-btn-ghost:hover { background: color-mix(in srgb, var(--bright) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--bright); }
     @media (max-width: 560px) {
       .pf-grid-2 { grid-template-columns: 1fr; }
       .pf-actions-row { grid-template-columns: 1fr; }
@@ -842,7 +843,7 @@
       flex: 1;
       min-width: max-content;
       padding: 6px 8px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 8px;
       background: transparent;
       color: var(--muted);
@@ -857,18 +858,18 @@
       transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
     }
     .stats-prof-btn:hover, .stats-cat-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--bright); }
+    /* activo = superficie tintada oscura con borde del color propio (--pc:
+       persona o categoria); el texto queda --bright y los iconos conservan
+       su color inline — nada se fuerza a un solo tono */
     .stats-prof-btn.active, .stats-cat-btn.active {
-      background: linear-gradient(135deg, var(--accent) 0%, #3b9ac9 100%);
-      color: var(--on-accent);
-      box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 25%, transparent);
+      background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--panel-deep));
+      color: var(--bright);
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--pc, var(--accent)) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 6%, transparent);
       transform: translateY(-1px);
     }
-    .stats-prof-btn.active .ico-angel,
-    .stats-prof-btn.active .ico-talmai,
-    .tab-btn.active .ico,
-    .match-tab.active .ico {
-      color: var(--on-accent);
-    }
+    .tab-btn.active .ico { color: var(--pc, var(--accent)); }
+    .match-tab.active .ico { color: var(--on-accent); }
 
     .stat-card {
       background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 95%, transparent) 100%);
