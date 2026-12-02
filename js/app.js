@@ -713,6 +713,7 @@
         statsView._exitToken = (statsView._exitToken || 0) + 1;
         void statsView.offsetWidth;
         statsView.classList.add('stats-enter');
+        NEXUS.state._statsPanelClosed = false;
         ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
@@ -2988,6 +2989,7 @@
     function cerrarStatDetail() {
       var cont = document.getElementById('stats-cards-container');
       if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
+      NEXUS.state._statsPanelClosed = true;
       nexusStatsClearDetail();
     }
 
@@ -3012,7 +3014,8 @@
         var wasOpen = cardEl.classList.contains('open');
         var cont = document.getElementById('stats-cards-container');
         if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
-        if (wasOpen) { nexusStatsClearDetail(); return; }
+        if (wasOpen) { NEXUS.state._statsPanelClosed = true; nexusStatsClearDetail(); return; }
+        NEXUS.state._statsPanelClosed = false;
         cardEl.classList.add('open');
         nexusStatsSyncDetail(cardEl);
       } else {

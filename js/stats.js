@@ -98,46 +98,57 @@
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo);
 
       // preservar tarjeta abierta al re-renderizar (cambio de persona/categoría)
-      var prevOpenIdx = -1;
-      var prevCards = container.querySelectorAll('.stat-card');
-      prevCards.forEach(function(c, i) { if (c.classList.contains('open')) prevOpenIdx = i; });
+      var prevOpenKey = null;
+      var prevCards = container.querySelectorAll('.stat-card.open');
+      if (prevCards.length) prevOpenKey = prevCards[0].dataset.stat || null;
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
       // tarjeta Actividad: solo en vista Global (el feed no filtra por categoria)
       var actCard = (NEXUS.state.currentStatsCategory === 'todas')
         ? nexusStatCard(t('st.act'), '<span id="act-val">—</span>', 'st.actdesc', profTitulo,
-            '<div id="act-feed-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>')
+            '<div id="act-feed-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>',
+            null, 'act')
         : '';
 
       container.innerHTML = [
-        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion)),
+        nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion), null, 'total'),
         actCard,
         horasCard,
-        nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp')),
-        nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc')),
-        nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish')),
-        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota()),
+        nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp'), null, 'comp'),
+        nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc'), null, 'proc'),
+        nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish'), null, 'wish'),
+        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota(), null, 'avg'),
         nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
           '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true),
-        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html)
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true, 'balance'),
+        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html, null, 'upcoming')
       ].filter(Boolean).join('');
 
-      // desktop: restaurar la tarjeta abierta o abrir la primera (Total) por defecto
+      // desktop: restaurar la tarjeta abierta (por clave, no por indice —
+      // el set de tarjetas cambia con la categoria) o abrir Total por defecto
+      // solo la primera vez; si el usuario cerro el panel, respetarlo
       if (nexusStatsIsDesktop()) {
-        var cards = container.querySelectorAll('.stat-card');
-        var target = (prevOpenIdx >= 0 && cards[prevOpenIdx]) ? cards[prevOpenIdx] : cards[0];
+        var target = null;
+        if (prevOpenKey) target = container.querySelector('.stat-card[data-stat="' + prevOpenKey + '"]');
+        if (!target && !NEXUS.state._statsPanelClosed) target = container.querySelector('.stat-card[data-stat="total"]') || container.querySelector('.stat-card');
         if (target) { target.classList.add('open'); nexusStatsSyncDetail(target); }
       }
 
       nexusStatsLoadActivity(selPers);
     }
 
+    // el id act-feed-body se duplica cuando el detalle esta abierto en el
+    // panel desktop (el innerHTML se clona) — preferir el de la tarjeta abierta
+    function nexusActFeedBody() {
+      var open = document.querySelector('#stats-cards-container .stat-card.open #act-feed-body');
+      return open || document.getElementById('act-feed-body');
+    }
+
     // ---- feed de actividad (RPC get_activity_feed, cache 60s) ----
     async function nexusStatsLoadActivity(selPers) {
-      var body = document.getElementById('act-feed-body');
+      var body = nexusActFeedBody();
       var valEl = document.getElementById('act-val');
       if (!body) return;
       try {
@@ -156,7 +167,7 @@
     }
 
     function nexusStatsRenderActivity(rows, selPers) {
-      var body = document.getElementById('act-feed-body');
+      var body = nexusActFeedBody();
       var valEl = document.getElementById('act-val');
       if (!body) return;
       var sufs = (selPers || []).map(function(p) { return p.suffix; });
@@ -267,8 +278,9 @@
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
     // y contenido desplegable
-    function nexusStatCard(titulo, valor, descKey, subRight, inner, wide) {
-      return '<div class="stat-card' + (wide ? ' stat-card-wide' : '') + '" data-act="toggleStatCard" data-self>' +
+    function nexusStatCard(titulo, valor, descKey, subRight, inner, wide, statKey) {
+      return '<div class="stat-card' + (wide ? ' stat-card-wide' : '') + '" data-act="toggleStatCard" data-self' +
+        (statKey ? ' data-stat="' + statKey + '"' : '') + '>' +
         '<div class="stat-card-header">' +
           '<div class="stat-card-title">' + titulo + '</div>' +
           '<span class="stat-toggle-lbl">' + t('st.expand') + ' ' + svgIcon('i-chevron-down', 'ico-sm') + '</span>' +
@@ -387,5 +399,5 @@
         return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
           vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</div>';
       }).join('');
-      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras);
+      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras, null, 'horas');
     }
