@@ -1560,6 +1560,7 @@
       return '<div class="player-accordion' + (!p.mine ? ' is-remote' : '') + '" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
         summaryHTML +
         '<div class="player-details"' + (!p.mine ? ' inert' : '') + '><div class="pd-inner">' +
+          '<div class="pa-social" id="viendo-' + k + '" style="display:none;"></div>' +
           '<div class="pa-controls-row">' +
             '<button type="button" id="btn-wish-' + k + '" class="wish-toggle" data-act="toggleDeseado" data-args="[&quot;' + n + '&quot;]"><svg class="ico ico-sm"><use href="#i-heart"/></svg> ' + t('pa.wish') + '</button>' +
             nexusStatusSelectWrap(k) +
@@ -1723,7 +1724,10 @@
       // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
       var tabsMode = pers.length > 1;
       wrap.classList.toggle('tabs-mode', tabsMode);
-      wrap.innerHTML = (tabsMode ?
+      // nota compartida (toques note/miss_you_note) — banner unico sobre las personas
+      var notaZonaHtml = it.notaZona
+        ? '<div class="pa-nota-zona"><span class="pa-nota-lbl">' + escaparHTML(t('pa.notazona')) + '</span>' + svgIcon('i-note', 'ico-sm') + ' ' + escaparHTML(it.notaZona) + '</div>' : '';
+      wrap.innerHTML = notaZonaHtml + (tabsMode ?
         '<div id="personas-tabbar" role="tablist">' +
           pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' +
         '<div class="tracking-panels">' +
@@ -1758,6 +1762,15 @@
         if (esLectura) inicializarCapitulosModal(k, it, prog);
         renderEstrellas('stars-' + k, pts, p.suffix);
         actualizarResumenJugador(k, est, pts, wish, nota);
+        // "viendo": broadcast efimero del vinculado (TTL 12h — mig 13/28)
+        var vb = document.getElementById('viendo-' + k);
+        if (vb && !p.mine) {
+          var vwTs = it['viendo' + p.suffix] ? new Date(it['viendo' + p.suffix]).getTime() : 0;
+          if (vwTs && (Date.now() - vwTs) < 12 * 3600 * 1000) {
+            vb.style.display = '';
+            vb.innerHTML = svgIcon('i-play', 'ico-sm') + ' ' + escaparHTML(tf('pa.viendo', { n: vinculosEsc(p.label || p.key) }));
+          }
+        }
       });
       // restaurar persona activa tras re-render por breakpoint (si sigue
       // existiendo; nexusSetAccordionVisibility corrige si quedo oculta)
@@ -3063,6 +3076,25 @@
     function chYear() { return new Date().getFullYear(); }
 
     async function nexusChallengesCounts() {
+      // cache 60s + dedupe de llamadas en vuelo: renderizarEstadisticas puede
+      // dispararse ~5 veces al entrar (precarga de categorias) y esto hacia
+      // 2+N queries a Supabase en cada render
+      var c = NEXUS.state._chCounts;
+      if (c && c.val !== undefined && (Date.now() - c.ts) < 60000) return c.val;
+      if (c && c.p) return c.p;
+      var p = nexusChallengesCountsFetch();
+      NEXUS.state._chCounts = { ts: Date.now(), p: p };
+      try {
+        var v = await p;
+        NEXUS.state._chCounts = { ts: Date.now(), val: v };
+        return v;
+      } catch (e) {
+        NEXUS.state._chCounts = null;
+        throw e;
+      }
+    }
+
+    async function nexusChallengesCountsFetch() {
       // completados en el año en curso, por categoria (tracking propio)
       // + _horas: suma de playtime_hours de los Juegos completados este año
       var sb = await nexusSb();

@@ -1,5 +1,15 @@
 // Estadisticas — extraido de app.js (deuda: split)
+    // debounce: entrar a Estadisticas precarga 5 categorias y cada fetch
+    // re-dispara el render — agrupar las rafagas en un solo render
+    var _statsRenderTimer = null;
     function renderizarEstadisticas() {
+      if (_statsRenderTimer) return;
+      _statsRenderTimer = setTimeout(function() {
+        _statsRenderTimer = null;
+        nexusStatsRenderNow();
+      }, 80);
+    }
+    function nexusStatsRenderNow() {
       var container = document.getElementById('stats-cards-container');
       nexusRenderStatsProfButtons();
       nexusRenderProfileHeader();

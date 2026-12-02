@@ -249,9 +249,8 @@ supabase-js fijado `@2.119.2` + SRI, Edge Functions con `errMsg()`
 - **A11y residual**: botones dinámicos (`mod-act`, search results) sin
   aria-label; `role="tablist"` contiene `.player-accordion` en móvil
   (HTML imperfecto, funcional).
-- **QoL**: `supabase-js` sin timeout de request (invoke colgado = UI
-  esperando — requiere wrapper con decisión de UX); `RUN`/`nexusRun`
-  naming legacy de Apps Script (rename `NEXUS_API` en refactor);
+- **QoL**: ~~`supabase-js` sin timeout~~ resuelto (`nexusFetchTimeout`
+  en `core.js`); ~~`RUN`/`nexusRun`~~ ya no existe en el código;
   `localStorage` cache plano ~5MB cuota con bibliotecas grandes
   (try/catch silencioso ya lo absorbe — evaluar aviso al usuario).
 
