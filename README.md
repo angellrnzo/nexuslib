@@ -15,7 +15,7 @@ Cloud-synced via **Supabase** (Postgres + Auth + Edge Functions), statically hos
 
 ---
 
-[Live App](https://angellrnzo.github.io/nexuslib/) • [CHANGELOG](CHANGELOG.md) • [HANDOFF](HANDOFF.md) • [TESTING](TESTING.md) • [Design System](DESIGN.md) • [Discord](https://discord.gg/UKPUUABgZP)
+[Live App](https://angellrnzo.github.io/nexuslib/) • [CHANGELOG](CHANGELOG.md) • [HANDOFF](HANDOFF.md) • [TESTING](TESTING.md) • [Design System](docs/DISENO.md) • [Wiki](https://github.com/angellrnzo/nexuslib/wiki) • [Discord](https://discord.gg/UKPUUABgZP)
 
 > **Status (2026-12-01):** v2 (Supabase) in production on `main`. All epics complete (playtime + price history phase 2), technical debt closed, `client_errors` spike alerting to Discord. `beta` is the working branch — merge to `main` once validated on standby (see `HANDOFF.md`).
 
@@ -237,9 +237,10 @@ python -m http.server 8960   # serve repo root, open http://localhost:8960/?env=
 | [HANDOFF.md](HANDOFF.md) | Granular state, pending deploy checklist, conventions |
 | [HANDOFF_LOG.md](HANDOFF_LOG.md) | Session log (append-only) |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
-| [TESTING.md](TESTING.md) | E2E verification checklist |
+| [TESTING.md](TESTING.md) | E2E verification checklist (feature-wide) |
 | [AUDIT.md](AUDIT.md) | Static-analysis bug registry + lessons |
-| [DESIGN.md](DESIGN.md) | Visual conventions (tokens, components, motion) |
+| [DESIGN.md](DESIGN.md) | Component reference — design source of truth is [docs/DISENO.md](docs/DISENO.md) |
+| [docs/](docs/README.md) | Design system + pre-deploy checklist ([wiki mirror](https://github.com/angellrnzo/nexuslib/wiki)) |
 | [MAPA.md](MAPA.md) | Frontend code map (html/css/js) |
 | [MOVIL.md](MOVIL.md) | Native apps plan (Capacitor — roadmap, no rush) |
 | [AGENTS.md](AGENTS.md) | Project rules — mandatory norms |

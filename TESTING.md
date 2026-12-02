@@ -1,5 +1,9 @@
 # NexusLib — Lista absoluta de verificación
 
+> Complementa a [`docs/PRUEBAS.md`](docs/PRUEBAS.md) (gate rápido pre-deploy:
+> estático + DB + live). Esta lista es el E2E amplio por feature; usarla en
+> releases grandes o cuando el cambio toque varias áreas.
+
 Checklist E2E para la ronda de testeo previo al deploy `beta` → `main`.
 Marcar cada punto: `[x]` pasa / `[!]` falla (anotar en notas) / `[-]` no aplica.
 

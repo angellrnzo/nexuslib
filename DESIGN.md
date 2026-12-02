@@ -1,5 +1,13 @@
 # NexusLib — Convenciones Visuales
 
+> **Estado (2026-12):** la **fuente de verdad del sistema de diseño** es
+> [`docs/DISENO.md`](docs/DISENO.md) (tokens, principios, patrones,
+> breakpoints, motion, criterio replicable). Este archivo se conserva como
+> **referencia detallada de componentes** (barras de controles, inputs,
+> iconos, espaciado, modales). Ojo: algunos snippets pueden mostrar
+> `rgba()`/valores antiguos — la norma vigente es `color-mix()` con tokens
+> (`NORMS.md` §4). Ante conflicto, gana `docs/DISENO.md`.
+
 Convenciones de diseño UI/UX para mantener consistencia visual en nuevos elementos.
 
 ## Layout de Controles

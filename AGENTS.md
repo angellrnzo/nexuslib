@@ -27,6 +27,23 @@ Suman a `NORMS.md` y `AGENTS.md` del workspace.
 - La documentación de diseño se actualiza **solo cuando el usuario lo pida**;
   las normas de este archivo y de DISENO.md aplican siempre.
 
+## No-regresión (antes de tocar lo que ya funciona)
+
+Regla del usuario (2026-12): **no modificar funcionalidad que ya funciona
+sin motivo explícito**. Antes de editar código existente:
+
+1. **Entender el comportamiento actual primero** — leer la función completa
+   y sus callers; si el flujo no está claro, trazarlo antes de tocar nada.
+2. **Cambio mínimo y localizado** — nada de refactors oportunistas ni
+   "de paso" dentro del mismo diff. Si el código funciona pero es feo,
+   se anota como deuda y se propone aparte.
+3. **Verificar el flujo concreto tocado** — no basta con que compile:
+   probar el camino exacto que se modificó (en standby si toca DB/UI).
+   Checklist completo en `docs/PRUEBAS.md`; E2E amplio en `TESTING.md`.
+4. **Documentar la desviación** — si la decisión se aparta de
+   `docs/DISENO.md` o de una norma, explicarla en el commit y, si es
+   permanente, en el doc correspondiente.
+
 ## Roadmap
 
 - **Apps nativas** (wrapper PWA → Android/iOS): producto sólido, sin apuro.
