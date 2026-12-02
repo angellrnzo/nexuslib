@@ -6,6 +6,19 @@ Deploy versions for the Apps Script web app are noted per entry.
 
 ## [Unreleased]
 
+### Added (2026-12-03 — stats split desktop, en beta)
+
+- **Perfil/Estadísticas split desktop** — ≥960px: tarjetas en columna vertical (~380px) + panel de detalle sticky a la derecha; primera tarjeta (Total) abierta por defecto; estado abierto preservado al cambiar persona/categoría; listener `matchMedia` resincroniza al cruzar breakpoint. Móvil: acordeón inline sin cambios.
+- **Tarjetas reordenadas** — Total, Horas, Completados, En proceso, Deseados, Nota media, Balance+Retos (wide), Estrenos.
+- **Barra apilada por categoría** — `.stat-catbar` + leyenda dentro del detalle de Total.
+- **Persona sin círculo** — `nexusPersonaDot` ahora glyph SVG plano con `stroke`=color de vínculo (global: chips, badges, stats, tracking, filtros).
+- **Panel detalle** — título + filtro activo (`profTitulo · catTitulo`) + botón cerrar; empty state con icono; animación fade 140ms.
+
+### Fixed (2026-12-03 — stats split, en beta)
+
+- **custom-select** — menú más rápido (120/160ms) y `top: calc(100% - 4px)` para montarse sobre el borde del trigger (antes flotaba como cuadro suelto con scale 0.98).
+- CSS muerto `.stats-cards-grid` eliminado.
+
 ### Added (2026-12-02 — modal por categorías + auditoría 4 agentes)
 
 - **Modal badges por categoría** — puntuación de catálogo visible arriba como badge `★` en todas las categorías (antes solo dentro de la ficha técnica cerrada); badges reescritos: Películas/Series (tipo/estatus/temporadas·episodios o duración/plataformas), Mangas (demografía/estatus/tomos), Libros (estatus/páginas/ISBN), Juegos (+score metacritic).

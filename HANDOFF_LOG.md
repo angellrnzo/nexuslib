@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-03 — Stats split desktop (beta, pendiente validación)
+
+- **Diseño aprobado tras 3 mockups + consulta Gemini:** lista vertical de stat-cards + panel de detalle sticky a la derecha en ≥960px (primera tarjeta Total abierta por defecto); móvil conserva acordeón inline. Selectores de persona/categoría intactos.
+- **Implementación:** `index.html` (.stats-split + #stats-detail-panel), `css/app.css` (layout split, .stat-card.open::before, hover translateX, .stat-catbar, .stats-cards-grid muerto eliminado, custom-select más rápido/anclado), `js/app.js` (nexusPersonaDot → SVG plano sin círculo GLOBAL, toggleStatCard dual-mode, nexusStatsSyncDetail/ClearDetail/cerrarStatDetail, listener matchMedia), `js/stats.js` (reorden tarjetas, prevOpenIdx restore, dataset.filter, nexusStatsCatBar), `i18n.js` (st.select ES/EN). SW v162.
+- **Commits beta:** `b807e7c` + `64abadf`. **NO mergeado a main** — usuario pidió ver cómo queda primero.
+- **Gráficas time-series (heatmap/semanal/sparkline) NO implementadas:** `user_media_tracking` es RLS solo-propia y `get_items_merged` no emite timestamps por persona — requiere RPC nuevo (fase 2).
+- **Mockups de diseño** en raíz del repo (dashboard_mock*.html, stats_redesign_mock.html) — untracked, candidatos a borrar.
+- **Mejoras Gemini aplicadas:** orden de tarjetas, indicador activo, filtro visible en panel, empty state, hover micro-interacción, catbar.
+
+---
+
 ## 2026-12-02 — Modal por categorías + navegación Perfil + auditoría 4 agentes
 
 - **Modal reestructurado:** badges superiores por categoría (★ puntuación visible sin abrir ficha — era la queja "la nota no aparece" porque solo vivía en el acordeón cerrado); ficha técnica enriquecida (Idioma/Estatus/Capítulos por categoría, Puntuación en Juegos). Filas Películas/Series: Tipo, Estatus, Temporadas+Episodios (series) o Duración (películas), Plataformas, Idioma, Puntuación.
