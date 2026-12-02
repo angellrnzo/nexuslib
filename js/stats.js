@@ -87,9 +87,6 @@
         }).join('');
       }
 
-      // ---- Phase 3.5A: Release Calendar (wishlist + fecha futura <=90d) ----
-      var estrenos = nexusStatsEstrenos(selPers);
-
       // ---- Phase 3.5B: Balance del año + retos auto ----
       var anioActual = new Date().getFullYear();
       var balance = nexusStatsBalance(selPers, stats, anioActual);
@@ -129,8 +126,7 @@
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
           '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance'),
-        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html, null, 'upcoming')
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance')
       ].filter(Boolean).join('');
 
       // desktop: restaurar la tarjeta abierta (por clave, no por indice —
@@ -257,11 +253,10 @@
           if (dayTot(days[keyOff(sOff)]) > 0) streak++; else break;
         }
         var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
-        if (weekBody) weekBody.innerHTML = nexusActWeekHtml(week, pcolor, sufs) +
-          '<div class="chart-note">' + weekNote + '</div>';
-        if (sparkBody) sparkBody.innerHTML =
-          '<div class="chart-note" style="margin-top:10px;">' + t('st.actmonth') + '</div>' +
-          nexusActSparkHtml(mvals);
+        if (weekBody) weekBody.innerHTML = nexusActLegendHtml(selPers) +
+          nexusActWeekHtml(week, pcolor, sufs) +
+          '<div class="chart-note act-note">' + weekNote + '</div>';
+        if (sparkBody) sparkBody.innerHTML = nexusActSparkWrapHtml(mvals, mkeys);
         if (heatBody) heatBody.innerHTML =
           '<div class="mini-heat">' + heat.map(function(v) {
             var lvl = v === 0 ? '' : (v / maxH <= 0.33 ? ' l1' : (v / maxH <= 0.66 ? ' l2' : ' l3'));
@@ -293,16 +288,58 @@
       return h + '</div>';
     }
 
-    function nexusActSparkHtml(vals) {
+    // leyenda de personas para las graficas con color por persona
+    function nexusActLegendHtml(selPers) {
+      if (!selPers || !selPers.length) return '';
+      return '<div class="act-legend">' + selPers.map(function(p) {
+        return '<span class="act-lg"><i class="act-dot" style="background:' + (p.color || 'var(--accent)') + ';"></i>' +
+          vinculosEsc(p.label || p.key) + '</span>';
+      }).join('') + '</div>';
+    }
+
+    // sparkline 12m: area con degradado + pico destacado + etiquetas de meses
+    function nexusActSparkWrapHtml(vals, mkeys) {
+      var W = 200, H = 44, base = H - 3;
       var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals);
       var rng = (max - min) || 1;
       var pts = vals.map(function(v, i) {
-        var x = (i / (vals.length - 1 || 1)) * 200;
-        var y = 36 - ((v - min) / rng) * 32;
-        return x.toFixed(1) + ',' + y.toFixed(1);
-      }).join(' ');
-      return '<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none">' +
-        '<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' + pts + '"/></svg>';
+        var x = 4 + (i / (vals.length - 1 || 1)) * (W - 8);
+        var y = base - 6 - ((v - min) / rng) * (H - 14);
+        return { x: x, y: y, v: v };
+      });
+      var line = pts.map(function(p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+      var area = 'M' + pts[0].x.toFixed(1) + ',' + base + ' L' + line.split(' ').join(' L') + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + base + ' Z';
+      var peak = pts[0];
+      pts.forEach(function(p) { if (p.v > peak.v) peak = p; });
+      var uid = 'spk' + Math.random().toString(36).slice(2, 8);
+      // etiquetas de meses extremos (corto, con anio si difiere del actual)
+      function mLbl(mk) {
+        var parts = String(mk).split('-');
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+        var loc = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
+        var lbl = d.toLocaleDateString(loc, { month: 'short' });
+        return (Number(parts[0]) !== new Date().getFullYear() ? parts[0] + ' ' : '') + lbl;
+      }
+      var peakMonth = '';
+      if (mkeys && mkeys.length) {
+        var pi = vals.indexOf(peak.v);
+        if (pi >= 0 && pi < mkeys.length) peakMonth = mLbl(mkeys[pi]);
+      }
+      return '<div class="spark-wrap">' +
+        '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+        '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/>' +
+        '<stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
+        '<line x1="0" y1="12" x2="' + W + '" y2="12" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
+        '<line x1="0" y1="28" x2="' + W + '" y2="28" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>' +
+        '<path d="' + area + '" fill="url(#' + uid + ')"/>' +
+        '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>' +
+        '<circle cx="' + peak.x.toFixed(1) + '" cy="' + peak.y.toFixed(1) + '" r="3" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>' +
+        '</svg>' +
+        '<div class="spark-foot"><span>' + (mkeys && mkeys.length ? mLbl(mkeys[0]) : '') + '</span>' +
+        '<span class="sf-peak">' + (peak.v > 0 ? tf('st.actpeak', { n: peak.v, m: peakMonth }) : '') + '</span>' +
+        '<span>' + (mkeys && mkeys.length ? mLbl(mkeys[mkeys.length - 1]) : '') + '</span></div>' +
+      '</div>';
     }
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
@@ -350,39 +387,6 @@
       return '<div class="tc-bar">' + bar + '</div><div class="tc-grid">' + chips + '</div>';
     }
 
-    // estrenos: wishlist con fecha futura <=90 dias
-    function nexusStatsEstrenos(selPers) {
-      function nexusParseFecha(f) {
-        var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-        if (!m) return null;
-        var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-        return isNaN(d.getTime()) ? null : d;
-      }
-      var ahora35 = new Date();
-      var limite35 = new Date(ahora35.getTime() + 90 * 86400000);
-      var proximos35 = [], sinFecha35 = 0;
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(function(cat) {
-        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
-          var enWishlist = selPers.some(function(p) { return it['deseado' + p.suffix]; });
-          if (!enWishlist) return;
-          var d = nexusParseFecha(it.fecha);
-          if (!d || d < ahora35) { if (!d) sinFecha35++; return; }
-          if (d <= limite35) proximos35.push({ it: it, cat: cat, d: d });
-        });
-      });
-      proximos35.sort(function(a, b) { return a.d - b.d; });
-      var iconoCat = { Juegos: 'i-gamepad', Peliculas_Series: 'i-film', Libros: 'i-book', Mangas: 'i-manga', Coleccionables: 'i-star' };
-      var listaEstrenos = proximos35.slice(0, 12).map(function(x) {
-        return '<div class="stat-detail-line">' + svgIcon(iconoCat[x.cat], 'ico-sm') + ' ' +
-          '<strong>' + x.d.toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es', { day: 'numeric', month: 'short' }) + '</strong> — ' +
-          escaparHTML(x.it.titulo) + ' <span class="txt-muted">(' + escaparHTML(catText(x.cat, 'label')) + ')</span></div>';
-      }).join('');
-      if (proximos35.length > 12) listaEstrenos += '<div class="stat-detail-line txt-muted">' + tf('st.more', { n: proximos35.length - 12 }) + '</div>';
-      if (sinFecha35 > 0) listaEstrenos += '<div class="stat-detail-line" style="color:var(--muted);margin-top:4px;">' + svgIcon('i-note', 'ico-sm') + ' ' + tf('st.nofecha', { n: sinFecha35 }) + '</div>';
-      if (!listaEstrenos) listaEstrenos = '<div class="stat-detail-line txt-muted">' + t('st.noup') + '</div>';
-      return { count: proximos35.length, html: listaEstrenos };
-    }
-
     // balance del año por persona + retos auto-sugeridos
     function nexusStatsBalance(selPers, stats, anioActual) {
       var lineasBalance = selPers.map(function(p) {
@@ -418,12 +422,17 @@
     // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
     function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, extraInner) {
       if (catsToProcess.indexOf('Juegos') === -1) return '';
+      var totalH = selPers.reduce(function(acc, p) { return acc + (stats[p.suffix].horas || 0); }, 0) || 1;
       var lineasHoras = selPers.map(function(p) {
         var st = stats[p.suffix];
         var h = Math.round(st.horas * 10) / 10;
+        var pct = Math.min(100, Math.round(st.horas / totalH * 100));
         var avg = st.compHoras > 0 ? ' <span class="txt-muted">' + tf('st.havg', { h: Math.round(st.horasComp / st.compHoras * 10) / 10 }) + '</span>' : '';
-        return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
-          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</div>';
+        return '<div class="stat-bar-row">' +
+          '<div class="stat-bar-labels"><span style="color:' + p.color + ';">' + nexusPersonaDot(p, 14) + ' ' +
+          vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</span><span>' + pct + '%</span></div>' +
+          '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + pct + '%;background:' + p.color + ';"></div></div>' +
+        '</div>';
       }).join('');
       return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras + (extraInner || ''), null, 'horas');
     }
