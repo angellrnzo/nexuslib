@@ -2,6 +2,9 @@
     // beacon de errores a Supabase (tabla client_errors) — dedup por mensaje,
     // máx 10 reportes por sesión, nunca bloquea ni rompe la app
     NEXUS.state._nexusErrSent = {}, NEXUS.state._nexusErrCount = 0;
+    // PRE-INIT DE ESTADO — todo NEXUS.state._x arriba (ver nota en app.js)
+    NEXUS.state._importCategory = 'Juegos';
+    NEXUS.state._cmEditId = null; // external_id del manual en edición (null = alta nueva)
     function nexusReportError(message, source, stack) {
       try {
         if (NEXUS.state._nexusErrCount >= 10) return;
@@ -30,7 +33,6 @@
     });
 
     // ==================== BULK IMPORT CSV/JSON ====================
-    NEXUS.state._importCategory = 'Juegos';
     var _importSchemas = {
       'Juegos': {
         fields: 'title, category, provider, external_id, status, rating, progress, notes',
@@ -117,9 +119,6 @@
       var keys = ['new_sealed','new_open','used_good','used_fair','damaged'];
       return [{ v: '', text: '—' }].concat(keys.map(function(k) { return { v: k, text: t('cm.c.' + k) }; }));
     };
-
-    // Modo edición: external_id del manual que se está actualizando (null = alta nueva)
-    NEXUS.state._cmEditId = null;
 
     // Rellena el formulario con los datos de un item manual existente
     function _cmPrefill(item) {

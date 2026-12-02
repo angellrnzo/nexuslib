@@ -7,6 +7,9 @@
     NEXUS.state._calFilter = 'todas';
     NEXUS.state._calSets = null;   // null = sin cargar
     NEXUS.state._calSetsErr = false;
+    // PRE-INIT DE ESTADO — todo NEXUS.state._x arriba (ver nota en app.js)
+    NEXUS.state._nexusInstallPrompt = null;
+    NEXUS.state._calSetsLoading = false;
 
     function _calParseFecha(f) {
       var m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -82,7 +85,6 @@
     }
 
     // ---- MODAL INSTALAR APP (PWA) ----
-    NEXUS.state._nexusInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', function(e) {
       e.preventDefault();
       NEXUS.state._nexusInstallPrompt = e;
@@ -182,7 +184,6 @@
       renderCalendarioView();
     }
 
-    NEXUS.state._calSetsLoading = false;
     function cargarCalendarioSets() {
       NEXUS.state._calSetsLoading = true;
       nexusSb().then(function(sb) {

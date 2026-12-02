@@ -15,7 +15,48 @@
     // personas sin vínculo aceptado -> verde neutro (el color codifica la relación)
     var PERSONA_DEFAULT_COLOR = '#7ee0a3';
     NEXUS.state._personas = []; // registro global [{suffix,key,color}] ordenado alfabético
-    NEXUS.state._nexusCSCallbacks = {}; // callbacks de custom-selects por id (init arriba: si el eval aborta a mitad, initCustomSelect no debe romperse)
+    // PRE-INIT DE ESTADO — todo NEXUS.state._x se crea aquí arriba. Si la
+    // evaluación del script aborta a mitad (entorno raro), las funciones
+    // hoisteadas siguen vivas y ningún consumidor rompe por un _x undefined.
+    NEXUS.state._nexusCSCallbacks = {}; // callbacks de custom-selects por id
+    NEXUS.state._nexusCSGlobalBound = false;
+    NEXUS.state._ovStack = [];
+    NEXUS.state._ovClose = {
+      'nexus-lightbox': function() { nexusCloseLightbox(); },
+      'modal-confirm': function() { cerrarConfirmModal(); },
+      'modal': function() { cerrarModal(); },
+      'modal-papelera': function() { cerrarPapelera(); },
+      'modal-match': function() { cerrarMatchModal(); },
+      'modal-calendario': function() { cerrarCalendario(); },
+      'modal-vinculos': function() { cerrarVinculosModal(); },
+      'modal-import': function() { cerrarModalImport(); },
+      'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
+      'modal-install': function() { cerrarModalInstall(); }
+    };
+    NEXUS.state._modalCloseMap = [
+      ['perfil-edit', cerrarPerfilEdit],
+      ['modal-vinculos', cerrarVinculosModal],
+      ['modal-match', cerrarMatchModal],
+      ['modal-papelera', cerrarPapelera],
+      ['modal-calendario', function() { cerrarCalendario(); }],
+      // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
+      ['modal-import', function() { cerrarModalImport(); }],
+      ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
+      ['modal-install', function() { cerrarModalInstall(); }],
+      ['modal-confirm', cerrarConfirmModal],
+      ['modal', cerrarModal]
+    ];
+    NEXUS.state._nexusLastTouchTs = 0;
+    NEXUS.state._scrollPauseT = null;
+    NEXUS.state._gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
+    NEXUS.state._modsCtx = null;   // {cat, extId, mediaId}
+    NEXUS.state._modsList = [];
+    NEXUS.state._modsOpenVersion = null;
+    NEXUS.state._confirmResolve = null;
+    NEXUS.state._updatesLoaded = false;
+    NEXUS.state._editionsLoaded = false;
+    NEXUS.state._resenasLoaded = false;
+    NEXUS.state._lbUrls = []; NEXUS.state._lbIdx = 0;
 
     function nexusScanItemPersonas(it, set) {
       Object.keys(it || {}).forEach(function(k) {
@@ -480,19 +521,6 @@
     // mejor que la cadena de prioridades hardcodeada que habia antes).
     // Para anadir un modal nuevo: registrar su cerrador aqui y abrir con
     // nexusOverlayOpen('su-id') — no hace falta tocar el popstate.
-    NEXUS.state._ovStack = [];
-    NEXUS.state._ovClose = {
-      'nexus-lightbox': function() { nexusCloseLightbox(); },
-      'modal-confirm': function() { cerrarConfirmModal(); },
-      'modal': function() { cerrarModal(); },
-      'modal-papelera': function() { cerrarPapelera(); },
-      'modal-match': function() { cerrarMatchModal(); },
-      'modal-calendario': function() { cerrarCalendario(); },
-      'modal-vinculos': function() { cerrarVinculosModal(); },
-      'modal-import': function() { cerrarModalImport(); },
-      'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-      'modal-install': function() { cerrarModalInstall(); }
-    };
     function nexusOverlayOpen(id) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -1271,7 +1299,6 @@
       return u;
     }
 
-    NEXUS.state._nexusLastTouchTs = 0;
     document.addEventListener('touchstart', function() { NEXUS.state._nexusLastTouchTs = Date.now(); }, true);
 
     // double-tap en tarjeta: burst + toggle wishlist propio (sin abrir modal)
@@ -1294,14 +1321,12 @@
     }
 
     // pausa shimmer durante scroll — menos trabajo del main thread, menos checkerboarding en Android
-    NEXUS.state._scrollPauseT = null;
     document.addEventListener('scroll', function() {
       document.documentElement.classList.add('scrolling');
       clearTimeout(NEXUS.state._scrollPauseT);
       NEXUS.state._scrollPauseT = setTimeout(function() { document.documentElement.classList.remove('scrolling'); }, 150);
     }, { passive: true });
 
-    NEXUS.state._gridRendered = null; // {items, count} — para paginación incremental (append, no replaceChildren)
     function renderGrid(items) {
       var grid = document.getElementById('grid');
       if (!items || items.length === 0) {
@@ -2353,9 +2378,6 @@
     }
 
     // ---- MODS TRACKER (per-user, tabla mods + RLS mods_self) ----
-    NEXUS.state._modsCtx = null;   // {cat, extId, mediaId}
-    NEXUS.state._modsList = [];
-    NEXUS.state._modsOpenVersion = null;
     var MODS_SOURCE_LABEL = { nexus_mods: 'Nexus Mods', steam_workshop: 'Steam Workshop', curseforge: 'CurseForge', otra_url: 'mods.src_otra' };
 
     async function nexusModsMediaId() {
@@ -2938,7 +2960,6 @@
     }
 
     // ---- Confirm modal genérico (reemplaza confirm() nativo) ----
-    NEXUS.state._confirmResolve = null;
     function nexusConfirm(opts) {
       opts = opts || {};
       return new Promise(function(resolve) {
@@ -3426,19 +3447,6 @@
     }
 
     // ---- MODAL A11Y: Escape cierra el modal superior + focus al abrir ----
-    NEXUS.state._modalCloseMap = [
-      ['perfil-edit', cerrarPerfilEdit],
-      ['modal-vinculos', cerrarVinculosModal],
-      ['modal-match', cerrarMatchModal],
-      ['modal-papelera', cerrarPapelera],
-      ['modal-calendario', function() { cerrarCalendario(); }],
-      // window.* asignaciones no son hoisted: resolver perezoso al pulsar Escape
-      ['modal-import', function() { cerrarModalImport(); }],
-      ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
-      ['modal-install', function() { cerrarModalInstall(); }],
-      ['modal-confirm', cerrarConfirmModal],
-      ['modal', cerrarModal]
-    ];
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Escape') return;
       var _lb = document.getElementById('nexus-lightbox');
@@ -3524,7 +3532,6 @@
     nexusSyncOffline();
 
     // ---- GAME UPDATE HISTORY (Steam news RSS via Edge Function steam-updates) ----
-    NEXUS.state._updatesLoaded = false;
 
     function detenerUpdates() {
       var box = document.getElementById('m-updates-box');
@@ -3577,7 +3584,6 @@
     }
 
     // ---- BOOK EDITIONS (OpenLibrary works/{key}/editions via Edge Function book-editions) ----
-    NEXUS.state._editionsLoaded = false;
 
     function detenerEditions() {
       var box = document.getElementById('m-editions-box');
@@ -3717,7 +3723,6 @@
     }
 
     // ---- STEAM REVIEWS BREAKDOWN (Edge Function steam-reviews) ----
-    NEXUS.state._resenasLoaded = false;
 
     function detenerResenas() {
       var box = document.getElementById('m-resenas-box');
@@ -3816,7 +3821,6 @@
     }
 
     // ---- IMAGE LIGHTBOX (covers/screenshots fullscreen in-app) ----
-    NEXUS.state._lbUrls = [], NEXUS.state._lbIdx = 0;
     function nexusOpenLightbox(urls, idx) {
       NEXUS.state._lbUrls = urls || []; NEXUS.state._lbIdx = idx || 0;
       var lb = document.getElementById('nexus-lightbox');
@@ -3992,7 +3996,6 @@
     }
 
     var _nexusCSCheckSVG = '<svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-    NEXUS.state._nexusCSGlobalBound = false;
     // si el select vive dentro de un acordeán de persona, libera el
     // overflow:hidden mientras su menú está abierto (si no, se clipea)
     function nexusCSAccSync(wrap) {

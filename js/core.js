@@ -56,6 +56,16 @@
     }
 
     NEXUS.state._nexusEnsureProfilePromise = null;
+    // PRE-INIT DE ESTADO — todo NEXUS.state._x se crea arriba (junto a los
+    // demás): si el eval aborta a mitad, las funciones hoisteadas no rompen.
+    NEXUS.state._vinculosLinks = [];
+    NEXUS.state._socialBadgeSeq = 0;
+    NEXUS.state._shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
+    NEXUS.state._shareUiSeq = 0;
+    NEXUS.state._touchInboxOpen = false;
+    NEXUS.state._touchTab = 'act';
+    NEXUS.state._touchInboxData = null;
+    NEXUS.state._inboxSeq = 0;
     async function nexusEnsureProfile() {
       if (NEXUS.state._nexusEnsureProfilePromise) return NEXUS.state._nexusEnsureProfilePromise;
       NEXUS.state._nexusEnsureProfilePromise = (async function() {
@@ -849,7 +859,6 @@
 
     // vínculos aceptados cacheados — el color de cada persona se deriva
     // del vínculo + género (ver nexusPersonaColorFor)
-    NEXUS.state._vinculosLinks = [];
     // color de persona: perfil principal y pareja aceptada toman color por
     // genero (hombre azul / mujer rojo); el resto siempre verde
     var PERSONA_GENDER_COLORS = { m: '#66c0f4', f: '#ff8fa3' };
@@ -1062,7 +1071,6 @@
     //  - vinc-badge (menu Vínculos) = solicitudes de vínculo + items
     //    compartidos pendientes de aceptar
     //  - FAB badge (inbox actividad) = lo anterior + toques no leidos
-    NEXUS.state._socialBadgeSeq = 0;
     async function nexusRefreshSocialBadges() {
       var seq = ++NEXUS.state._socialBadgeSeq;
       var pending = 0, unread = 0;
@@ -1273,8 +1281,6 @@
     }
 
     // ---- compartir tracking por item (Phase 5: is_private + shared_with) ----
-    NEXUS.state._shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
-
     async function nexusFetchMyPrivacy(category, externalId) {
       var sb = await nexusSb();
       await nexusEnsureProfile();
@@ -1288,7 +1294,6 @@
     }
 
     // muestra el botón "Compartir" solo en la sección del usuario logueado
-    NEXUS.state._shareUiSeq = 0;
     async function nexusSyncShareUI(it) {
       if (!it) return;
       var seq = ++NEXUS.state._shareUiSeq;
@@ -1709,10 +1714,6 @@
     }
 
     // ---- inbox global de actividad (FAB) ----
-    NEXUS.state._touchInboxOpen = false;
-    NEXUS.state._touchTab = 'act';
-    NEXUS.state._touchInboxData = null;
-
     function cerrarTouchInbox() {
       var box = document.getElementById('touch-inbox');
       if (box) box.style.display = 'none';
@@ -1734,7 +1735,6 @@
       history.pushState(null, '', window.location.href);
     }
 
-    NEXUS.state._inboxSeq = 0;
     async function nexusRefreshInbox() {
       var seq = ++NEXUS.state._inboxSeq;
       var list = document.getElementById('touch-inbox-list');
