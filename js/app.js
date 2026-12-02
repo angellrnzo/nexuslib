@@ -3136,6 +3136,17 @@
           active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
           tot.textContent = tg > 0 ? td + '/' + tg + ' · ' + Math.round(td / tg * 100) + '%' : '';
         }
+        if (!card._chBound) {
+          card._chBound = true;
+          try {
+            // cerrada por defecto — solo abierta si el usuario la abrio
+            if (localStorage.getItem('nexus_ch_open') === '1') card.setAttribute('open', '');
+            else card.removeAttribute('open');
+          } catch (e) {}
+          card.addEventListener('toggle', function() {
+            try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
+          });
+        }
         body.innerHTML =
           '<div class="ch-editbox">' +
           '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +

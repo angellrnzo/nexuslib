@@ -402,8 +402,8 @@
         </div>
       </div>
       </div>
-      <div class="ch-card" id="ch-card">
-        <div class="ch-head">
+      <details class="ch-card" id="ch-card">
+        <summary class="ch-head">
           <span class="ch-head-l">
             <svg class="ico ico-sm"><use href="#i-trophy"/></svg>
             <span class="pf-sub" data-i18n="ch.title">Retos anuales</span>
@@ -411,12 +411,13 @@
           </span>
           <span class="ch-head-r">
             <span class="ch-total" id="ch-total"></span>
+            <svg class="ico ico-sm ch-chev"><use href="#i-chevron-down"/></svg>
           </span>
-        </div>
+        </summary>
         <div class="ch-inner">
           <div id="ch-body"></div>
         </div>
-      </div>
+      </details>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
       <div class="stats-selectors-row">
         <button class="stats-cat-btn active" data-statcat="todas" data-act="cambiarCategoriaStats" data-args='["todas"]'>
