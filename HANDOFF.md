@@ -1,14 +1,15 @@
 # NexusLib — Handoff
 
-Estado actual para la próxima sesión. Último trabajo: **stats split desktop en `beta`** (`b807e7c`+`64abadf`, SW v162 — NO mergeado a main, pendiente validación del usuario): lista vertical + panel detalle sticky ≥960px, Total abierto por defecto, persona SVG sin círculo global, catbar en Total, custom-select más rápido. Antes: auditoría 4 agentes CERRADA en main (SW v161). Antes: deuda técnica cerrada (split app.js, inline styles→clases, alerta Discord client_errors). Antes: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
+Estado actual para la próxima sesión. Último trabajo: **rediseño completo de Estadísticas + Perfil en producción** (`ba4a341`, SW v181, merge beta→main 2026-12): split desktop lista+panel sticky ≥960px, esqueleto de detalle unificado en las 7 tarjetas de métricas, gráficas de actividad por sección (RPC `get_activity_feed`, migración 27 aplicada a prod+standby), Balance y Retos rediseñado, Retos anuales con editor directo, botones con sistema `--pc` por entidad, Biblioteca Total con barra segmentada. Auditoría pre-deploy completa (2 agentes + checks estáticos/DB/live) — bugs corregidos en `ba4a341`. Documentación nueva: `docs/DISENO.md` (sistema de diseño) + `docs/PRUEBAS.md` (checklist pre-deploy); normas web en `AGENTS.md`. Separación de datos verificada: items de biblioteca comunes, tracking/stats independientes por usuario (timestamps espejo de Talmai limpiados a 2020-01-01). Antes: auditoría 4 agentes CERRADA en main (SW v161). Antes: deuda técnica cerrada (split app.js, inline styles→clases, alerta Discord client_errors). Antes: **fase 2 de los epics precios+playtime COMPLETA y en prod** (SW v136, merge `37d22dd` en main, migraciones 25+26 en ambas BDs, functions prod redesplegadas, credenciales IGDB renovadas — ttb verificado: GoW Ragnarök 38.4h/58.7h).
 Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
-**Rama:** `beta` = `main` (fast-forward, todo mergeado). Working tree limpio.
-**Producción:** GitHub Pages `main` en vivo — sirve la versión **split** (ver abajo).
-**DB:** prod + standby en espejo total (schema 00-17 aplicado en ambos; auth/email replicado).
-**Frontend:** `index.html` (~844 líneas markup) + `css/app.css` + `js/core.js` + `js/app.js` + `js/boot.js` — split del monolito hecho en `3b85917` (2026-12), módulos extraídos: `i18n.js`/`stats.js`/`calendar.js`/`backup.js`. SW `nexuslib-cache-v162` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Rama:** `beta` = `main` (`ba4a341`, todo mergeado). Working tree limpio.
+**Producción:** GitHub Pages `main` en vivo — versión stats split + `--pc` (SW v181).
+**DB:** prod + standby en espejo total (schema 00-27 aplicado en ambos; `get_activity_feed` verificado E2E con JWT simulado en ambos usuarios).
+**Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,umami}.js`. SW `nexuslib-cache-v181` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Diseño:** `docs/DISENO.md` es la fuente de verdad visual — leer antes de tocar UI.
 
 ## Deploys recientes
 
