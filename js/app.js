@@ -2991,6 +2991,22 @@
       nexusStatsClearDetail();
     }
 
+    // resize móvil<->desktop: resincronizar panel/acordeón con la tarjeta abierta
+    var _statsMq = window.matchMedia ? window.matchMedia('(min-width: 960px)') : null;
+    if (_statsMq && _statsMq.addEventListener) {
+      _statsMq.addEventListener('change', function() {
+        var cont = document.getElementById('stats-cards-container');
+        if (!cont) return;
+        var open = cont.querySelector('.stat-card.open');
+        if (nexusStatsIsDesktop()) {
+          if (open) nexusStatsSyncDetail(open);
+          else nexusStatsClearDetail();
+        } else {
+          nexusStatsClearDetail();
+        }
+      });
+    }
+
     function toggleStatCard(cardEl) {
       if (nexusStatsIsDesktop()) {
         var wasOpen = cardEl.classList.contains('open');
