@@ -1740,8 +1740,13 @@
         });
       }
       var pers = nexusItemPersonas(it);
-      // re-render por cambio de breakpoint: conservar la persona activa
-      var tabPrevio = wrap.querySelector('#personas-tabbar .persona-tab.active');
+      // conservar la persona activa SOLO en re-renders del mismo item
+      // (breakpoint/resync); otro item u otro open -> todo cerrado.
+      // cerrarModal limpia _paItemId al cerrar el elemento.
+      var itemKey = String(it.id);
+      var mismoItem = wrap._paItemId === itemKey;
+      wrap._paItemId = itemKey;
+      var tabPrevio = mismoItem ? wrap.querySelector('#personas-tabbar .persona-tab.active') : null;
       var activoPrevio = tabPrevio ? tabPrevio.dataset.ptab : null;
       wrap.classList.toggle('single', pers.length === 1);
       // >=2 personas -> modo tabs: barra enriquecida + acordeones sin summary
@@ -2594,6 +2599,14 @@
       detenerResenas();
       document.querySelectorAll('.modal-content').forEach(function(el) { el.scrollTop = 0; });
       resetearDesplegablesModal();
+      // estado interno por elemento: las personas del item quedan cerradas
+      // al cerrar el modal — el proximo item abre sin residuo
+      var tw = document.getElementById('tracking-personas');
+      if (tw) {
+        tw._paItemId = null;
+        tw.querySelectorAll('.persona-tab.active').forEach(function(b) { b.classList.remove('active'); });
+        tw.querySelectorAll('.player-accordion.active').forEach(function(a) { a.classList.remove('active'); });
+      }
       var modal = document.getElementById('modal');
       modal.style.opacity = '0';
       setTimeout(function() {
