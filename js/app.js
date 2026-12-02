@@ -94,15 +94,12 @@
       return '<svg class="' + (cls || 'ico ico-sm') + '" style="color:' + color + ';flex-shrink:0;"><use href="#' + nexusProfGenderId(p) + '"/></svg>';
     }
 
-    // dot de persona: circulo con color propio + icono SVG por genero
-    // (reemplaza la inicial — aplica a chips, badges y vinculos en toda la app)
+    // icono de persona: glyph SVG plano con el color del vinculo
+    // (sin circulo contenedor — aplica a chips, badges y vinculos en toda la app)
     function nexusPersonaDot(p, size) {
       var s = size || 14;
-      var isz = Math.max(8, Math.round(s * 0.62));
       var col = (p && p.color) ? p.color : 'var(--muted)';
-      return '<span style="display:inline-flex;align-items:center;justify-content:center;width:' + s + 'px;height:' + s +
-        'px;border-radius:50%;background:' + col + ';flex-shrink:0;box-shadow:0 0 0 1.5px color-mix(in srgb, var(--bright) 35%, transparent),0 1px 3px color-mix(in srgb, var(--ink) 35%, transparent);">' +
-        '<svg width="' + isz + '" height="' + isz + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>';
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;"><use href="#' + nexusProfGenderId(p) + '"/></svg>';
     }
 
     // chip de persona: expone --pc (color de vínculo) para que .status-none
@@ -2955,8 +2952,56 @@
       renderizarEstadisticas();
     }
 
+    // ===== stats split: desktop = panel fijo derecha, móvil = acordeón =====
+    function nexusStatsIsDesktop() {
+      return window.matchMedia && window.matchMedia('(min-width: 960px)').matches;
+    }
+
+    function nexusStatsSyncDetail(cardEl) {
+      var panel = document.getElementById('stats-detail-panel');
+      if (!panel || !cardEl) return;
+      var titleEl = cardEl.querySelector('.stat-card-title');
+      var innerEl = cardEl.querySelector('.sac-inner');
+      var tEl = document.getElementById('sdp-title');
+      var fEl = document.getElementById('sdp-filter');
+      var bodyEl = document.getElementById('sdp-body');
+      if (tEl) tEl.textContent = titleEl ? titleEl.textContent : '';
+      if (fEl) {
+        var cont = document.getElementById('stats-cards-container');
+        fEl.textContent = (cont && cont.dataset.filter) ? cont.dataset.filter : '';
+      }
+      if (bodyEl) bodyEl.innerHTML = innerEl ? innerEl.innerHTML : '';
+      var empty = document.getElementById('sdp-empty');
+      var content = document.getElementById('sdp-content');
+      if (empty) empty.style.display = 'none';
+      if (content) content.style.display = 'block';
+      if (bodyEl) { bodyEl.style.animation = 'none'; void bodyEl.offsetWidth; bodyEl.style.animation = ''; }
+    }
+
+    function nexusStatsClearDetail() {
+      var empty = document.getElementById('sdp-empty');
+      var content = document.getElementById('sdp-content');
+      if (empty) empty.style.display = 'block';
+      if (content) content.style.display = 'none';
+    }
+
+    function cerrarStatDetail() {
+      var cont = document.getElementById('stats-cards-container');
+      if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
+      nexusStatsClearDetail();
+    }
+
     function toggleStatCard(cardEl) {
-      cardEl.classList.toggle('open');
+      if (nexusStatsIsDesktop()) {
+        var wasOpen = cardEl.classList.contains('open');
+        var cont = document.getElementById('stats-cards-container');
+        if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
+        if (wasOpen) { nexusStatsClearDetail(); return; }
+        cardEl.classList.add('open');
+        nexusStatsSyncDetail(cardEl);
+      } else {
+        cardEl.classList.toggle('open');
+      }
     }
 
     // botones de perfil de stats — uno por persona registrada + "Todos"

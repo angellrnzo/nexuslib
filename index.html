@@ -443,7 +443,21 @@
           <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="cat.Coleccionables">Coleccionables</span>
         </button>
       </div>
-      <div class="stats-cards-grid" id="stats-cards-container"></div>
+      <div class="stats-split">
+        <div class="stats-list-col" id="stats-cards-container"></div>
+        <aside class="stats-detail-panel" id="stats-detail-panel" aria-live="polite">
+          <div class="stats-detail-empty" id="sdp-empty">
+            <svg class="ico" style="width:28px;height:28px;"><use href="#i-target"/></svg>
+            <div data-i18n="st.select">Selecciona una estadística</div>
+          </div>
+          <div id="sdp-content" style="display:none;">
+            <div class="sdp-title"><span id="sdp-title"></span><span class="sdp-filter" id="sdp-filter"></span>
+              <button class="sdp-close" id="sdp-close" data-act="cerrarStatDetail" title="Cerrar"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="sdp-body" id="sdp-body"></div>
+          </div>
+        </aside>
+      </div>
     </div>
   </div>
 

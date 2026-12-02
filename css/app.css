@@ -396,11 +396,11 @@
     #fuente-dropdown .custom-select-menu { border-color: color-mix(in srgb, var(--mods) 35%, transparent); box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 90%, transparent), 0 0 12px color-mix(in srgb, var(--mods) 10%, transparent); }
     .custom-select.open .custom-select-chevron { transform: rotate(180deg); color: var(--accent); }
     .custom-select-menu {
-      position: absolute; top: 100%; left: 0; right: 0; min-width: 150px; max-height: 220px; overflow-y: auto; margin: 0;
+      position: absolute; top: calc(100% - 4px); left: 0; right: 0; min-width: 150px; max-height: 220px; overflow-y: auto; margin: 0;
       padding: 6px; list-style: none; background: var(--panel); border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent);
       border-radius: 10px; box-shadow: var(--shadow-popover); z-index: var(--layer-dropdown);
-      opacity: 0; visibility: hidden; transform: translateY(-4px) scale(0.98);
-      transform-origin: top center; transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), visibility var(--t-fast);
+      opacity: 0; visibility: hidden; transform: translateY(-6px) scale(0.96);
+      transform-origin: top center; transition: opacity 120ms var(--ease-out), transform 160ms var(--ease-out), visibility 120ms;
     }
     .custom-select.open .custom-select-menu { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
     .custom-select-menu li {
@@ -869,11 +869,6 @@
       color: var(--on-accent);
     }
 
-    .stats-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 12px;
-    }
     .stat-card {
       background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 95%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
@@ -915,6 +910,64 @@
     .stat-detail-line { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
     /* Balance y Retos: ocupa todo el ancho del grid con 2 columnas */
     .stat-card-wide { grid-column: 1 / -1; }
+
+    /* ===== SPLIT desktop: lista vertical + panel detalle fijo ===== */
+    .stats-list-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .stats-detail-panel {
+      display: none;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent), color-mix(in srgb, var(--panel-deep) 95%, transparent));
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 60%, transparent);
+      min-height: 180px;
+    }
+    .stats-detail-empty {
+      color: var(--muted); font-size: 12px; text-align: center;
+      padding: 44px 10px; display: flex; flex-direction: column; gap: 8px; align-items: center;
+    }
+    .stats-detail-empty .ico { opacity: .5; }
+    .sdp-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--muted); font-weight: 800; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sdp-title #sdp-title { color: var(--bright); }
+    .sdp-filter { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: none; letter-spacing: 0; }
+    .sdp-close {
+      margin-left: auto; background: none; border: none; color: var(--muted);
+      cursor: pointer; padding: 3px 7px; border-radius: 6px; display: inline-flex;
+    }
+    .sdp-close:hover { color: var(--bright); background: color-mix(in srgb, var(--bright) 8%, transparent); }
+    .sdp-body { animation: sdpIn 140ms var(--ease-out); }
+    @keyframes sdpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    @media (min-width: 960px) {
+      .stats-split {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+      }
+      .stats-detail-panel { display: block; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+      /* desktop: el detalle NO expande inline — va al panel derecho */
+      .stat-card .stat-accordion-content { display: none !important; }
+      .stat-card.open { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 16px color-mix(in srgb, var(--ink) 50%, transparent); }
+      .stat-card.open::before {
+        content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px;
+        border-radius: 2px; background: var(--accent);
+      }
+      .stat-card { position: relative; transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
+      .stat-card:hover:not(.open) { transform: translateX(4px); background: color-mix(in srgb, var(--panel) 100%, transparent); }
+    }
+
+    /* barra apilada por categoria (detalle de Total) */
+    .stat-catbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+    .stat-catbar i { display: block; height: 100%; }
+    .stat-catbar-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+    .scl-item { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); font-weight: 600; }
+    .scl-item .ico { color: var(--accent); }
+    .scl-item b { color: var(--bright); }
     .br-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .br-h { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
     .br-col-lines { display: flex; flex-direction: column; gap: 8px; }
@@ -2098,7 +2151,6 @@
         background: color-mix(in srgb, var(--ink) 45%, transparent);
         border: 1.5px solid color-mix(in srgb, var(--bright) 10%, transparent);
       }
-      .stats-cards-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
       .tracking-container { grid-template-columns: 1fr; }
       .match-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
       #grid.poster-mode {

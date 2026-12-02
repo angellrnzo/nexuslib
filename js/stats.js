@@ -97,20 +97,33 @@
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo);
 
+      // preservar tarjeta abierta al re-renderizar (cambio de persona/categoría)
+      var prevOpenIdx = -1;
+      var prevCards = container.querySelectorAll('.stat-card');
+      prevCards.forEach(function(c, i) { if (c.classList.contains('open')) prevOpenIdx = i; });
+      container.dataset.filter = profTitulo + ' · ' + catTitulo;
+
       container.innerHTML = [
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion)),
+        horasCard,
         nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp')),
         nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc')),
         nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish')),
         nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota()),
-        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html),
-        horasCard,
         nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
           '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true)
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true),
+        nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html)
       ].filter(Boolean).join('');
+
+      // desktop: restaurar la tarjeta abierta o abrir la primera (Total) por defecto
+      if (nexusStatsIsDesktop()) {
+        var cards = container.querySelectorAll('.stat-card');
+        var target = (prevOpenIdx >= 0 && cards[prevOpenIdx]) ? cards[prevOpenIdx] : cards[0];
+        if (target) { target.classList.add('open'); nexusStatsSyncDetail(target); }
+      }
     }
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
@@ -134,7 +147,30 @@
         '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' ' + escaparHTML(catText('Peliculas_Series', 'label')) + ': <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
         '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' ' + escaparHTML(catText('Libros', 'label')) + ': <strong>' + distribucion.Libros + '</strong></div>' +
         '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' ' + escaparHTML(catText('Mangas', 'label')) + ': <strong>' + distribucion.Mangas + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' ' + escaparHTML(catText('Coleccionables', 'label')) + ': <strong>' + distribucion.Coleccionables + '</strong></div>';
+        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' ' + escaparHTML(catText('Coleccionables', 'label')) + ': <strong>' + distribucion.Coleccionables + '</strong></div>' +
+        nexusStatsCatBar(distribucion);
+    }
+
+    // barra apilada por categoria + leyenda (dentro del detalle de Total)
+    function nexusStatsCatBar(distribucion) {
+      var total = Object.keys(distribucion).reduce(function(a, k) { return a + (distribucion[k] || 0); }, 0);
+      if (!total) return '';
+      var segs = [
+        ['Juegos', 'var(--accent)', 'i-gamepad'],
+        ['Cine/Series', 'var(--talmai-color)', 'i-film'],
+        ['Libros', 'var(--gold)', 'i-book'],
+        ['Mangas', '#34d399', 'i-manga'],
+        ['Coleccionables', '#8b5cf6', 'i-star']
+      ];
+      var bar = '', leg = '';
+      segs.forEach(function(s) {
+        var n = distribucion[s[0]] || 0;
+        var pct = Math.round(n / total * 1000) / 10;
+        if (!n) return;
+        bar += '<i style="width:' + pct + '%;background:' + s[1] + ';"></i>';
+        leg += '<span class="scl-item">' + svgIcon(s[2], 'ico-sm') + ' ' + escaparHTML(catText(s[0] === 'Cine/Series' ? 'Peliculas_Series' : s[0], 'label')) + ' <b>' + n + '</b></span>';
+      });
+      return '<div class="stat-catbar">' + bar + '</div><div class="stat-catbar-legend">' + leg + '</div>';
     }
 
     // estrenos: wishlist con fecha futura <=90 dias
