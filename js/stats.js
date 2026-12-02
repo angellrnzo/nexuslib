@@ -95,7 +95,7 @@
       var balance = nexusStatsBalance(selPers, stats, anioActual);
 
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
-      var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo);
+      var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, sparkMount);
 
       // preservar tarjeta abierta al re-renderizar (cambio de persona/categoría)
       var prevOpenKey = null;
@@ -103,16 +103,20 @@
       if (prevCards.length) prevOpenKey = prevCards[0].dataset.stat || null;
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
-      // tarjeta Actividad: solo en vista Global (el feed no filtra por categoria)
-      var actCard = (NEXUS.state.currentStatsCategory === 'todas')
-        ? nexusStatCard(t('st.act'), '<span id="act-val">—</span>', 'st.actdesc', profTitulo,
-            '<div id="act-feed-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>',
-            null, 'act')
+      // tarjeta "Esta semana": grafica de actividad 7d — solo en vista Global
+      // (el feed no filtra por categoria). Sparkline va en Horas, heatmap en Balance.
+      var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
+      var weekCard = esGlobal
+        ? nexusStatCard(t('st.week'), '<span id="act-val">—</span>', 'st.weekdesc', profTitulo,
+            '<div id="act-week-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>',
+            null, 'week')
         : '';
+      var sparkMount = esGlobal ? '<div id="act-spark-body"></div>' : '';
+      var heatMount = esGlobal ? '<div id="act-heat-body"></div>' : '';
 
       container.innerHTML = [
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion), null, 'total'),
-        actCard,
+        weekCard,
         horasCard,
         nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp'), null, 'comp'),
         nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc'), null, 'proc'),
@@ -122,7 +126,7 @@
           '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
           '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
           '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>', true, 'balance'),
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance'),
         nexusStatCard(t('st.upcoming') + ' (' + anioActual + ')', estrenos.count, 'st.upcomingdesc', profTitulo, estrenos.html, null, 'upcoming')
       ].filter(Boolean).join('');
 
@@ -139,18 +143,20 @@
       nexusStatsLoadActivity(selPers);
     }
 
-    // el id act-feed-body se duplica cuando el detalle esta abierto en el
-    // panel desktop (el innerHTML se clona) — preferir el de la tarjeta abierta
-    function nexusActFeedBody() {
-      var open = document.querySelector('#stats-cards-container .stat-card.open #act-feed-body');
-      return open || document.getElementById('act-feed-body');
+    // los ids de las graficas se duplican cuando el detalle esta abierto en
+    // el panel desktop (el innerHTML se clona) — preferir el de la tarjeta abierta
+    function nexusActEl(id) {
+      var open = document.querySelector('#stats-cards-container .stat-card.open #' + id);
+      return open || document.getElementById(id);
+    }
+    function nexusActAnyMount() {
+      return nexusActEl('act-week-body') || nexusActEl('act-spark-body') || nexusActEl('act-heat-body');
     }
 
     // ---- feed de actividad (RPC get_activity_feed, cache 60s) ----
     async function nexusStatsLoadActivity(selPers) {
-      var body = nexusActFeedBody();
+      if (!nexusActAnyMount()) return;
       var valEl = document.getElementById('act-val');
-      if (!body) return;
       try {
         var st = NEXUS.state._actFeed;
         if (!st || (Date.now() - st.ts) > 60000) {
@@ -161,15 +167,18 @@
         }
         nexusStatsRenderActivity(NEXUS.state._actFeed.rows, selPers);
       } catch (e) {
-        if (body) body.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
+        var wb = nexusActEl('act-week-body');
+        if (wb) wb.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
         if (valEl) valEl.textContent = '—';
       }
     }
 
     function nexusStatsRenderActivity(rows, selPers) {
-      var body = nexusActFeedBody();
+      var weekBody = nexusActEl('act-week-body');
+      var sparkBody = nexusActEl('act-spark-body');
+      var heatBody = nexusActEl('act-heat-body');
+      if (!weekBody && !sparkBody && !heatBody) return;
       var valEl = document.getElementById('act-val');
-      if (!body) return;
       var sufs = (selPers || []).map(function(p) { return p.suffix; });
       var pcolor = {};
       (selPers || []).forEach(function(p) { pcolor[p.suffix] = p.color || 'var(--accent)'; });
@@ -229,22 +238,39 @@
       var mvals = mkeys.map(function(k) { return months[k] || 0; });
 
       var hasData = tot7 > 0 || maxH > 1 || mvals.some(function(v) { return v > 0; });
+      if (valEl) valEl.textContent = hasData ? tot7 : '0';
       if (!hasData) {
-        body.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
+        if (weekBody) weekBody.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
+        if (sparkBody) sparkBody.innerHTML = '';
+        if (heatBody) heatBody.innerHTML = '';
       } else {
-        body.innerHTML = nexusActWeekHtml(week, pcolor, sufs) +
-          '<div class="chart-note">' + t('st.actheat') + '</div>' +
+        // mejor dia de la semana + racha actual (dias consecutivos con actividad)
+        var best = week[0];
+        week.forEach(function(w) { if (w.tot > best.tot) best = w; });
+        var bestName = new Date(best.k + 'T00:00:00Z')
+          .toLocaleDateString(NEXUS_LANG === 'en' ? 'en-US' : 'es-ES', { weekday: 'long' });
+        var streak = 0;
+        for (var sOff = (dayTot(days[keyOff(0)]) > 0 ? 0 : 1); sOff < 400; sOff++) {
+          if (dayTot(days[keyOff(sOff)]) > 0) streak++; else break;
+        }
+        var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
+        if (weekBody) weekBody.innerHTML = nexusActWeekHtml(week, pcolor, sufs) +
+          '<div class="chart-note">' + weekNote + '</div>';
+        if (sparkBody) sparkBody.innerHTML =
+          '<div class="chart-note" style="margin-top:10px;">' + t('st.actmonth') + '</div>' +
+          nexusActSparkHtml(mvals);
+        if (heatBody) heatBody.innerHTML =
           '<div class="mini-heat">' + heat.map(function(v) {
             var lvl = v === 0 ? '' : (v / maxH <= 0.33 ? ' l1' : (v / maxH <= 0.66 ? ' l2' : ' l3'));
             return '<i class="' + lvl.trim() + '"></i>';
           }).join('') + '</div>' +
-          '<div class="chart-note" style="margin-top:10px;">' + t('st.actmonth') + '</div>' +
-          nexusActSparkHtml(mvals) +
-          '<div class="chart-note">' + tf('st.actdone', { n: done30 }) + '</div>';
+          '<div class="chart-note">' + t('st.actheat') + ' · ' + tf('st.actdone', { n: done30 }) + '</div>';
       }
-      // si la tarjeta sigue abierta, resincronizar el panel con el contenido nuevo
+      // si una tarjeta con graficas sigue abierta, resincronizar el panel
       var openCard = document.querySelector('#stats-cards-container .stat-card.open');
-      if (openCard && openCard.querySelector('#act-feed-body')) nexusStatsSyncDetail(openCard);
+      if (openCard && openCard.querySelector('#act-week-body, #act-spark-body, #act-heat-body')) {
+        nexusStatsSyncDetail(openCard);
+      }
     }
 
     function nexusActWeekHtml(week, pcolor, sufs) {
@@ -261,7 +287,7 @@
         });
         h += '</div><span>' + lbl[d.getUTCDay()] + '</span></div>';
       });
-      return h + '</div><div class="chart-note">' + t('st.actweek') + '</div>';
+      return h + '</div>';
     }
 
     function nexusActSparkHtml(vals) {
@@ -390,7 +416,7 @@
     }
 
     // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
-    function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo) {
+    function nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, extraInner) {
       if (catsToProcess.indexOf('Juegos') === -1) return '';
       var lineasHoras = selPers.map(function(p) {
         var st = stats[p.suffix];
@@ -399,5 +425,5 @@
         return '<div class="stat-detail-line">' + nexusPersonaDot(p, 14) + ' ' +
           vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</div>';
       }).join('');
-      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras, null, 'horas');
+      return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras + (extraInner || ''), null, 'horas');
     }
