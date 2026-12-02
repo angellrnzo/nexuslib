@@ -545,9 +545,11 @@
           cerrarBusquedaAgregar();
           history.pushState(null, '', window.location.href);
         }
-        else if (NEXUS.state.currentCategory === 'Estadisticas') {
-          // back desde Perfil -> categoria inicial (Juegos)
-          cambiarCategoria('Juegos');
+        else {
+          // back = volver a Juegos (pantalla por defecto) desde cualquier
+          // categoria o vista (incl. Estadisticas); en Juegos el back se
+          // consume aqui para no salir de la app
+          if (NEXUS.state.currentCategory !== 'Juegos') cambiarCategoria('Juegos');
           history.pushState(null, '', window.location.href);
         }
       });
