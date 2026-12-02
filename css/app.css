@@ -1018,7 +1018,7 @@
     .nd-meta { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
     /* Balance y retos: mini-bloque por persona */
-    .br-person { background: color-mix(in srgb, var(--bright) 3%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); border-left: 3px solid transparent; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
+    .br-person { background: color-mix(in srgb, var(--ink) 35%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); border-left: 3px solid transparent; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
     .br-person-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bright); }
     .br-chips { display: flex; gap: 5px; flex-wrap: wrap; }
     .br-chip { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--muted); }
@@ -1026,7 +1026,7 @@
     .br-sub { font-size: 10.5px; color: var(--text); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .br-sub .ico { color: #fbbf24; }
     .br-reto-list { display: flex; flex-direction: column; gap: 5px; }
-    .br-reto { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text); line-height: 1.4; background: color-mix(in srgb, var(--bright) 4%, transparent); border-radius: 8px; padding: 5px 9px; }
+    .br-reto { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text); line-height: 1.4; background: color-mix(in srgb, var(--ink) 45%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 5%, transparent); border-radius: 8px; padding: 5px 9px; }
     .br-reto .ico { color: var(--accent); flex: none; }
     .br-reto-txt { flex: 1; min-width: 0; }
     .br-reto-tag { flex: none; font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; padding: 2px 7px; border-radius: 20px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
@@ -1036,7 +1036,7 @@
     .br-actspark { margin-top: 4px; }
     .br-actspark .spark { height: 26px; }
     .br-actspark .spark-foot { display: none; }
-    .br-prog { margin-top: 12px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); }
+    .br-prog { margin-top: 12px; padding: 10px 11px; border-top: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); background: color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 10px; }
     .br-prog-labels { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
     .br-prog-labels .ico { color: var(--gold); }
     .br-prog-val b { color: var(--gold); }

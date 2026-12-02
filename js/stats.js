@@ -111,7 +111,7 @@
       // heatmap en Balance
       var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
       var sparkMount = esGlobal ? '<div class="sd-chart" id="act-spark-body"></div>' : '';
-      var heatMount = esGlobal ? '<div id="act-heat-body"></div>' : '';
+      var heatMount = esGlobal ? '<div class="sd-chart" id="act-heat-body"></div>' : '';
 
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, sparkMount);
