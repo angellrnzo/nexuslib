@@ -968,6 +968,20 @@
     .scl-item { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); font-weight: 600; }
     .scl-item .ico { color: var(--accent); }
     .scl-item b { color: var(--bright); }
+    /* graficas de actividad (tarjeta Actividad) */
+    .week { display: flex; align-items: flex-end; gap: 8px; height: 90px; padding-top: 6px; }
+    .week .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .week .col .bars { display: flex; gap: 2px; align-items: flex-end; height: 100%; }
+    .week .col .bars i { width: 9px; border-radius: 2px 2px 0 0; min-height: 2px; }
+    .week .col span { font-size: 8px; color: var(--muted); }
+    .spark { width: 100%; height: 40px; display: block; }
+    .mini-heat { display: flex; gap: 3px; margin-top: 10px; flex-wrap: wrap; }
+    .mini-heat i { width: 11px; height: 11px; border-radius: 2px; background: var(--panel-deep); }
+    .mini-heat i.l1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .mini-heat i.l2 { background: color-mix(in srgb, var(--accent) 60%, transparent); }
+    .mini-heat i.l3 { background: var(--accent); }
+    .chart-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
+
     .br-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .br-h { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
     .br-col-lines { display: flex; flex-direction: column; gap: 8px; }

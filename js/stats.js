@@ -103,8 +103,15 @@
       prevCards.forEach(function(c, i) { if (c.classList.contains('open')) prevOpenIdx = i; });
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
+      // tarjeta Actividad: solo en vista Global (el feed no filtra por categoria)
+      var actCard = (NEXUS.state.currentStatsCategory === 'todas')
+        ? nexusStatCard(t('st.act'), '<span id="act-val">—</span>', 'st.actdesc', profTitulo,
+            '<div id="act-feed-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>')
+        : '';
+
       container.innerHTML = [
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion)),
+        actCard,
         horasCard,
         nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp')),
         nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc')),
@@ -124,6 +131,138 @@
         var target = (prevOpenIdx >= 0 && cards[prevOpenIdx]) ? cards[prevOpenIdx] : cards[0];
         if (target) { target.classList.add('open'); nexusStatsSyncDetail(target); }
       }
+
+      nexusStatsLoadActivity(selPers);
+    }
+
+    // ---- feed de actividad (RPC get_activity_feed, cache 60s) ----
+    async function nexusStatsLoadActivity(selPers) {
+      var body = document.getElementById('act-feed-body');
+      var valEl = document.getElementById('act-val');
+      if (!body) return;
+      try {
+        var st = NEXUS.state._actFeed;
+        if (!st || (Date.now() - st.ts) > 60000) {
+          var sb = await nexusSb();
+          var r = await sb.rpc('get_activity_feed', { p_days: 380 });
+          if (r.error) throw new Error(r.error.message);
+          NEXUS.state._actFeed = { ts: Date.now(), rows: r.data || [] };
+        }
+        nexusStatsRenderActivity(NEXUS.state._actFeed.rows, selPers);
+      } catch (e) {
+        if (body) body.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
+        if (valEl) valEl.textContent = '—';
+      }
+    }
+
+    function nexusStatsRenderActivity(rows, selPers) {
+      var body = document.getElementById('act-feed-body');
+      var valEl = document.getElementById('act-val');
+      if (!body) return;
+      var sufs = (selPers || []).map(function(p) { return p.suffix; });
+      var pcolor = {};
+      (selPers || []).forEach(function(p) { pcolor[p.suffix] = p.color || 'var(--accent)'; });
+
+      // mapa day -> suf -> {u,d}
+      var days = {};
+      (rows || []).forEach(function(r) {
+        if (sufs.indexOf(r.suf) === -1) return;
+        var d = days[r.day] || (days[r.day] = {});
+        var s = d[r.suf] || (d[r.suf] = { u: 0, d: 0 });
+        s.u += Number(r.upd) || 0;
+        s.d += Number(r.done) || 0;
+      });
+      function keyOff(off) {
+        var d = new Date();
+        d.setUTCDate(d.getUTCDate() - off);
+        return d.toISOString().slice(0, 10);
+      }
+      function dayTot(dd) {
+        var t = 0;
+        sufs.forEach(function(s) { t += ((dd || {})[s] || {}).u || 0; });
+        return t;
+      }
+      // ultimos 7 dias
+      var week = [], tot7 = 0;
+      for (var i = 6; i >= 0; i--) {
+        var k = keyOff(i), dd = days[k] || {};
+        var t7 = dayTot(dd); tot7 += t7;
+        week.push({ k: k, dd: dd, tot: t7 });
+      }
+      if (valEl) valEl.textContent = tot7;
+      // heatmap 30d
+      var heat = [], maxH = 1;
+      for (var j = 29; j >= 0; j--) {
+        var v = dayTot(days[keyOff(j)]);
+        heat.push(v); if (v > maxH) maxH = v;
+      }
+      // completados 30d
+      var done30 = 0;
+      for (var j2 = 29; j2 >= 0; j2--) {
+        var dd2 = days[keyOff(j2)] || {};
+        sufs.forEach(function(s) { done30 += ((dd2[s] || {}).d) || 0; });
+      }
+      // sparkline 12 meses
+      var months = {};
+      (rows || []).forEach(function(r) {
+        if (sufs.indexOf(r.suf) === -1 || !r.day) return;
+        var mk = String(r.day).slice(0, 7);
+        months[mk] = (months[mk] || 0) + (Number(r.upd) || 0) + (Number(r.done) || 0);
+      });
+      var mkeys = [];
+      var now = new Date();
+      for (var m = 11; m >= 0; m--) {
+        var md = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - m, 1));
+        mkeys.push(md.toISOString().slice(0, 7));
+      }
+      var mvals = mkeys.map(function(k) { return months[k] || 0; });
+
+      var hasData = tot7 > 0 || maxH > 1 || mvals.some(function(v) { return v > 0; });
+      if (!hasData) {
+        body.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
+      } else {
+        body.innerHTML = nexusActWeekHtml(week, pcolor, sufs) +
+          '<div class="chart-note">' + t('st.actheat') + '</div>' +
+          '<div class="mini-heat">' + heat.map(function(v) {
+            var lvl = v === 0 ? '' : (v / maxH <= 0.33 ? ' l1' : (v / maxH <= 0.66 ? ' l2' : ' l3'));
+            return '<i class="' + lvl.trim() + '"></i>';
+          }).join('') + '</div>' +
+          '<div class="chart-note" style="margin-top:10px;">' + t('st.actmonth') + '</div>' +
+          nexusActSparkHtml(mvals) +
+          '<div class="chart-note">' + tf('st.actdone', { n: done30 }) + '</div>';
+      }
+      // si la tarjeta sigue abierta, resincronizar el panel con el contenido nuevo
+      var openCard = document.querySelector('#stats-cards-container .stat-card.open');
+      if (openCard && openCard.querySelector('#act-feed-body')) nexusStatsSyncDetail(openCard);
+    }
+
+    function nexusActWeekHtml(week, pcolor, sufs) {
+      var maxV = 1;
+      week.forEach(function(w) { sufs.forEach(function(s) { var v = ((w.dd[s] || {}).u) || 0; if (v > maxV) maxV = v; }); });
+      var lbl = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+      var h = '<div class="week">';
+      week.forEach(function(w) {
+        var d = new Date(w.k + 'T00:00:00Z');
+        h += '<div class="col"><div class="bars">';
+        sufs.forEach(function(s) {
+          var v = ((w.dd[s] || {}).u) || 0;
+          h += '<i style="height:' + Math.max(4, Math.round(v / maxV * 100)) + '%;background:' + (pcolor[s] || 'var(--accent)') + ';"></i>';
+        });
+        h += '</div><span>' + lbl[d.getUTCDay()] + '</span></div>';
+      });
+      return h + '</div><div class="chart-note">' + t('st.actweek') + '</div>';
+    }
+
+    function nexusActSparkHtml(vals) {
+      var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals);
+      var rng = (max - min) || 1;
+      var pts = vals.map(function(v, i) {
+        var x = (i / (vals.length - 1 || 1)) * 200;
+        var y = 36 - ((v - min) / rng) * 32;
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      return '<svg class="spark" viewBox="0 0 200 40" preserveAspectRatio="none">' +
+        '<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' + pts + '"/></svg>';
     }
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
