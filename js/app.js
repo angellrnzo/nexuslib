@@ -15,6 +15,7 @@
     // personas sin vínculo aceptado -> verde neutro (el color codifica la relación)
     var PERSONA_DEFAULT_COLOR = '#7ee0a3';
     NEXUS.state._personas = []; // registro global [{suffix,key,color}] ordenado alfabético
+    NEXUS.state._nexusCSCallbacks = {}; // callbacks de custom-selects por id (init arriba: si el eval aborta a mitad, initCustomSelect no debe romperse)
 
     function nexusScanItemPersonas(it, set) {
       Object.keys(it || {}).forEach(function(k) {
@@ -3991,7 +3992,6 @@
     }
 
     var _nexusCSCheckSVG = '<svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-    NEXUS.state._nexusCSCallbacks = {};
     NEXUS.state._nexusCSGlobalBound = false;
     // si el select vive dentro de un acordeán de persona, libera el
     // overflow:hidden mientras su menú está abierto (si no, se clipea)
@@ -4103,7 +4103,7 @@
       nexusCSBindGlobal();
       var hiddenInput = wrap.querySelector('input[type="hidden"]');
       if (!hiddenInput) return;
-      if (onChange) NEXUS.state._nexusCSCallbacks[id] = onChange;
+      if (onChange) (NEXUS.state._nexusCSCallbacks = NEXUS.state._nexusCSCallbacks || {})[id] = onChange;
       if (wrap.dataset.csInit) { nexusCSSyncSelect(wrap); return; }
       wrap.dataset.csInit = '1';
 
