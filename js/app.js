@@ -546,8 +546,8 @@
           history.pushState(null, '', window.location.href);
         }
         else if (NEXUS.state.currentCategory === 'Estadisticas') {
-          // back desde Perfil -> ultima categoria de contenido
-          cambiarCategoria(NEXUS.state._prevMediaCat || 'Juegos');
+          // back desde Perfil -> categoria inicial (Juegos)
+          cambiarCategoria('Juegos');
           history.pushState(null, '', window.location.href);
         }
       });
@@ -676,7 +676,6 @@
 
     function cambiarCategoria(cat) {
       if (cat === NEXUS.state.currentCategory) return;
-      var _prevCat = NEXUS.state.currentCategory;
       var _prevIdx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
       var _newIdx = CATEGORY_ORDER.indexOf(cat);
       var _dir = (_prevIdx !== -1 && _newIdx > _prevIdx) ? 'next' : (_prevIdx !== -1 ? 'prev' : '');
@@ -701,7 +700,6 @@
       var statsBar = document.getElementById('stats-bar');
 
       if (cat === 'Estadisticas') {
-        if (CATEGORY_ORDER.indexOf(_prevCat) !== -1) NEXUS.state._prevMediaCat = _prevCat;
         grid.style.display = 'none';
         statsBar.style.display = 'none';
         controlsBox.style.display = 'none';

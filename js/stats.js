@@ -320,37 +320,34 @@
       '</div>';
     }
 
-    // desglose por categoria dentro de la tarjeta "Total"
-    function nexusStatsBreakdown(distribucion) {
-      return '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">' + t('st.breakdown') + '</div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-gamepad', 'ico-sm') + ' ' + escaparHTML(catText('Juegos', 'label')) + ': <strong>' + distribucion.Juegos + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-film', 'ico-sm') + ' ' + escaparHTML(catText('Peliculas_Series', 'label')) + ': <strong>' + distribucion['Cine/Series'] + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-book', 'ico-sm') + ' ' + escaparHTML(catText('Libros', 'label')) + ': <strong>' + distribucion.Libros + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-manga', 'ico-sm') + ' ' + escaparHTML(catText('Mangas', 'label')) + ': <strong>' + distribucion.Mangas + '</strong></div>' +
-        '<div class="stat-detail-line">' + svgIcon('i-star', 'ico-sm') + ' ' + escaparHTML(catText('Coleccionables', 'label')) + ': <strong>' + distribucion.Coleccionables + '</strong></div>' +
-        nexusStatsCatBar(distribucion);
-    }
+    // paleta por categoria para barra apilada y chips del detalle de Total
+    var STATS_CAT_COLORS = {
+      'Juegos': '#66c0f4',
+      'Cine/Series': '#a78bfa',
+      'Libros': '#34d399',
+      'Mangas': '#fb7185',
+      'Coleccionables': '#ffd700'
+    };
+    var STATS_CAT_ICONS = { 'Juegos': 'i-gamepad', 'Cine/Series': 'i-film', 'Libros': 'i-book', 'Mangas': 'i-manga', 'Coleccionables': 'i-star' };
+    var STATS_CAT_I18N = { 'Juegos': 'Juegos', 'Cine/Series': 'Peliculas_Series', 'Libros': 'Libros', 'Mangas': 'Mangas', 'Coleccionables': 'Coleccionables' };
 
-    // barra apilada por categoria + leyenda (dentro del detalle de Total)
-    function nexusStatsCatBar(distribucion) {
+    // desglose por categoria dentro de la tarjeta "Total" (spec Gemini):
+    // barra segmentada + grid de chips con cantidad y % del total
+    function nexusStatsBreakdown(distribucion) {
       var total = Object.keys(distribucion).reduce(function(a, k) { return a + (distribucion[k] || 0); }, 0);
       if (!total) return '';
-      var segs = [
-        ['Juegos', 'var(--accent)', 'i-gamepad'],
-        ['Cine/Series', 'var(--talmai-color)', 'i-film'],
-        ['Libros', 'var(--gold)', 'i-book'],
-        ['Mangas', '#34d399', 'i-manga'],
-        ['Coleccionables', '#8b5cf6', 'i-star']
-      ];
-      var bar = '', leg = '';
-      segs.forEach(function(s) {
-        var n = distribucion[s[0]] || 0;
+      var bar = '', chips = '';
+      Object.keys(STATS_CAT_COLORS).forEach(function(k) {
+        var n = distribucion[k] || 0;
         var pct = Math.round(n / total * 1000) / 10;
-        if (!n) return;
-        bar += '<i style="width:' + pct + '%;background:' + s[1] + ';"></i>';
-        leg += '<span class="scl-item">' + svgIcon(s[2], 'ico-sm') + ' ' + escaparHTML(catText(s[0] === 'Cine/Series' ? 'Peliculas_Series' : s[0], 'label')) + ' <b>' + n + '</b></span>';
+        var col = STATS_CAT_COLORS[k];
+        if (n > 0) bar += '<i style="width:' + pct + '%;background:' + col + ';" title="' + escaparHTML(catText(STATS_CAT_I18N[k], 'label')) + ': ' + n + '"></i>';
+        chips += '<div class="tc-chip" style="--cc:' + col + ';">' +
+          '<span class="tc-info">' + svgIcon(STATS_CAT_ICONS[k], 'ico-sm') + '<span>' + escaparHTML(catText(STATS_CAT_I18N[k], 'label')) + '</span></span>' +
+          '<span class="tc-data"><b>' + n + '</b><i>' + pct + '%</i></span>' +
+        '</div>';
       });
-      return '<div class="stat-catbar">' + bar + '</div><div class="stat-catbar-legend">' + leg + '</div>';
+      return '<div class="tc-bar">' + bar + '</div><div class="tc-grid">' + chips + '</div>';
     }
 
     // estrenos: wishlist con fecha futura <=90 dias

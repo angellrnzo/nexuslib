@@ -962,13 +962,24 @@
       .stat-card:hover:not(.open) { transform: translateX(4px); background: color-mix(in srgb, var(--panel) 100%, transparent); }
     }
 
-    /* barra apilada por categoria (detalle de Total) */
-    .stat-catbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 10px; }
-    .stat-catbar i { display: block; height: 100%; }
-    .stat-catbar-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
-    .scl-item { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); font-weight: 600; }
-    .scl-item .ico { color: var(--accent); }
-    .scl-item b { color: var(--bright); }
+    /* desglose por categoria (detalle de Total): barra segmentada + chips */
+    .tc-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ink) 45%, transparent); gap: 2px; }
+    .tc-bar i { display: block; height: 100%; transition: opacity var(--t-fast) var(--ease-out); }
+    .tc-bar i:hover { opacity: .8; }
+    .tc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .tc-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: color-mix(in srgb, var(--ink) 40%, transparent);
+      border: 1px solid color-mix(in srgb, var(--cc, var(--accent)) 30%, transparent);
+      border-left: 3px solid var(--cc, var(--accent));
+      border-radius: 8px; padding: 7px 9px; font-size: 11.5px;
+    }
+    .tc-info { display: inline-flex; align-items: center; gap: 6px; color: var(--bright); font-weight: 600; min-width: 0; }
+    .tc-info .ico { color: var(--cc, var(--accent)); flex: none; }
+    .tc-info > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tc-data { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; flex: none; }
+    .tc-data b { color: var(--bright); font-size: 12px; }
+    .tc-data i { font-style: normal; font-size: 9.5px; color: var(--muted); }
     /* graficas de actividad (tarjeta Actividad) */
     .week { display: flex; align-items: flex-end; gap: 8px; height: 90px; padding-top: 6px; }
     .week .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
@@ -2032,6 +2043,21 @@
     .ch-edit-hint { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; width: 84px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ch-edit-btns { margin-top: 12px; }
     .ch-input { width: 84px; height: 34px; text-align: center; margin: 0; flex: none; }
+
+    /* Retos anuales en desktop: filas -> mini-cards en grid (spec dashboard) */
+    @media (min-width: 960px) {
+      #ch-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+      .ch-row {
+        display: grid; grid-template-columns: 1fr auto; grid-template-areas: "cat num" "bar bar";
+        column-gap: 8px; align-items: center; padding: 10px 12px;
+        background: color-mix(in srgb, var(--ink) 40%, transparent);
+        border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+        border-radius: 10px;
+      }
+      .ch-cat { grid-area: cat; }
+      .ch-num { grid-area: num; }
+      .ch-bar { grid-area: bar; }
+    }
     .papelera-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: color-mix(in srgb, var(--ink) 30%, transparent); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
     .papelera-item-info { min-width: 0; flex: 1; }
     .papelera-item-title { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
