@@ -3098,20 +3098,29 @@
       return ch[chYear()] || {};
     }
 
+    var CH_HORAS = '_horas'; // pseudo-meta: horas jugadas en Juegos completados del año
+    // color del spine de cada mini-card (misma paleta que el desglose de stats)
+    var CH_CAT_COLORS = {
+      'Juegos': '#66c0f4', 'Peliculas_Series': '#a78bfa', 'Libros': '#34d399',
+      'Mangas': '#fb7185', 'Coleccionables': '#ffd700', '_horas': '#ffd700'
+    };
+
     function nexusChallengesRow(cat, done, goal, idx, meta) {
       var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
       var ok = goal > 0 && done >= goal;
       var cfg = meta || CAT_CONFIG[cat] || {};
       var label = meta ? meta.label : catText(cat, 'label');
-      var numTxt = meta && meta.unit ? (Math.round(done * 10) / 10) + meta.unit + '/' + goal + meta.unit : done + '/' + goal;
-      return '<div class="ch-row">' +
-        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
-        '<span class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></span>' +
-        '<span class="ch-num">' + numTxt + '</span>' +
+      var numTxt = meta && meta.unit ? (Math.round(done * 10) / 10) + '/' + goal + meta.unit : done + '/' + goal;
+      return '<div class="ch-minicard" style="--cc:' + (CH_CAT_COLORS[cat] || 'var(--accent)') + ';">' +
+        '<span class="ch-spine"></span>' +
+        '<div class="ch-mc-head">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') +
+          '<span class="ch-mc-name">' + escaparHTML(label) + '</span>' +
+          '<span class="ch-mc-pct">' + pct + '%</span></div>' +
+        '<div class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></div>' +
+        '<div class="ch-mc-foot"><span><b>' + escaparHTML(numTxt) + '</b></span>' +
+          '<span class="ch-badge' + (ok ? ' ok' : '') + '">' + t(ok ? 'ch.done' : 'ch.doing') + '</span></div>' +
       '</div>';
     }
-
-    var CH_HORAS = '_horas'; // pseudo-meta: horas jugadas en Juegos completados del año
 
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
@@ -3128,10 +3137,12 @@
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
         var tot = document.getElementById('ch-total');
-        if (tot) {
+        var prog = document.getElementById('ch-prog');
+        if (tot || prog) {
           var td = 0, tg = 0;
           active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
-          tot.textContent = tg > 0 ? td + '/' + tg : '';
+          if (tot) tot.textContent = tg > 0 ? td + '/' + tg : '';
+          if (prog) prog.textContent = tg > 0 ? Math.round(td / tg * 100) + '%' : '';
         }
         if (!card._chBound) {
           card._chBound = true;
@@ -3148,10 +3159,11 @@
           body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
           return;
         }
-        body.innerHTML = active.map(function(c, i) {
+        body.innerHTML = '<div class="ch-grid">' + active.map(function(c, i) {
           return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
         }).join('') +
-        (hasHoras ? nexusChallengesRow(CH_HORAS, counts[CH_HORAS] || 0, goals[CH_HORAS], active.length, { icon: 'i-clock', label: t('ch.horas'), unit: 'h' }) : '');
+        (hasHoras ? nexusChallengesRow(CH_HORAS, counts[CH_HORAS] || 0, goals[CH_HORAS], active.length, { icon: 'i-clock', label: t('ch.horas'), unit: 'h' }) : '') +
+        '</div>';
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
@@ -3164,6 +3176,7 @@
       var counts = {};
       try { counts = await nexusChallengesCounts(); } catch (e) {}
       editor.innerHTML =
+        '<div class="ch-editbox">' +
         '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
         CH_CATS.map(function(c) {
           var cfg = CAT_CONFIG[c] || {};
@@ -3185,6 +3198,7 @@
         '<div class="bk-btns ch-edit-btns">' +
           '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
           '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
+        '</div>' +
         '</div>';
       body.style.display = 'none';
       var tool = document.querySelector('#ch-card .ch-toolbar');
