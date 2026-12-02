@@ -71,8 +71,23 @@
         '</div>';
       }
       var multiPers = selPers.length > 1;
+      var FIELD_LC = { comp: 'st.comp_lc', proc: 'st.proc_lc', wish: 'st.wish_lc' };
+      // esqueleto comun: filas por persona + zona de grafica + pie con leyenda
       function barras(field) {
-        return selPers.map(function(p) { return barraPersona(p, field); }).join('');
+        var rows = selPers.map(function(p) { return barraPersona(p, field); }).join('');
+        var sumF = selPers.reduce(function(a, p) { return a + (stats[p.suffix][field] || 0); }, 0) || 1;
+        var bar = '', leg = '';
+        selPers.forEach(function(p) {
+          var v = stats[p.suffix][field] || 0;
+          var pct = Math.round(v / sumF * 1000) / 10;
+          if (v > 0) bar += '<i style="width:' + pct + '%;background:' + p.color + ';"></i>';
+          leg += '<span class="sd-lg"><i class="act-dot" style="background:' + p.color + ';"></i>' +
+            vinculosEsc(p.label || p.key) + ' <b>' + pct + '%</b></span>';
+        });
+        return rows +
+          '<div class="sd-chart"><div class="share-bar">' + bar + '</div></div>' +
+          '<div class="sd-foot"><span class="sd-legend">' + leg + '</span>' +
+          '<span><b>' + Math.round(sumF) + '</b> ' + t(FIELD_LC[field] || 'st.items') + '</span></div>';
       }
       function lineasNota() {
         return selPers.map(function(p) {
@@ -95,7 +110,7 @@
       // filtra por categoria): semanal en "Esta semana", sparkline en Horas,
       // heatmap en Balance
       var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
-      var sparkMount = esGlobal ? '<div id="act-spark-body"></div>' : '';
+      var sparkMount = esGlobal ? '<div class="sd-chart" id="act-spark-body"></div>' : '';
       var heatMount = esGlobal ? '<div id="act-heat-body"></div>' : '';
 
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
@@ -254,8 +269,8 @@
         }
         var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
         if (weekBody) weekBody.innerHTML = nexusActLegendHtml(selPers) +
-          nexusActWeekAreaHtml(week, sufs, pcolor) +
-          '<div class="chart-note act-note">' + weekNote + '</div>';
+          '<div class="sd-chart">' + nexusActWeekAreaHtml(week, sufs, pcolor) + '</div>' +
+          '<div class="sd-foot"><span>' + weekNote + '</span></div>';
         if (sparkBody) sparkBody.innerHTML = nexusActSparkWrapHtml(mvals, mkeys);
         if (heatBody) heatBody.innerHTML =
           '<div class="heat-head"><span>' + t('st.actheat') + '</span>' +

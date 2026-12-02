@@ -988,6 +988,14 @@
     .act-legend { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
     .act-lg { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; color: var(--muted); }
     .act-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    /* esqueleto comun del detalle: zona de grafica enmarcada + pie con leyenda */
+    .sd-chart { background: color-mix(in srgb, var(--ink) 35%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); border-radius: 8px; padding: 8px; }
+    .sd-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10px; color: var(--muted); border-top: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); padding-top: 8px; }
+    .sd-legend { display: flex; gap: 12px; flex-wrap: wrap; }
+    .sd-lg { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: var(--muted); }
+    .sd-lg b { color: var(--bright); }
+    .share-bar { display: flex; height: 8px; border-radius: 5px; overflow: hidden; background: var(--panel-deep); gap: 2px; }
+    .share-bar i { display: block; height: 100%; min-width: 2px; }
     .mini-heat { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
     .mini-heat i { width: 11px; height: 11px; border-radius: 2px; background: var(--panel-deep); }
     .mini-heat i.l1 { background: color-mix(in srgb, var(--accent) 35%, transparent); }
