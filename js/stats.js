@@ -94,6 +94,13 @@
       var anioActual = new Date().getFullYear();
       var balance = nexusStatsBalance(selPers, stats, anioActual);
 
+      // mounts de graficas de actividad — solo en vista Global (el feed no
+      // filtra por categoria): semanal en "Esta semana", sparkline en Horas,
+      // heatmap en Balance
+      var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
+      var sparkMount = esGlobal ? '<div id="act-spark-body"></div>' : '';
+      var heatMount = esGlobal ? '<div id="act-heat-body"></div>' : '';
+
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, sparkMount);
 
@@ -103,16 +110,12 @@
       if (prevCards.length) prevOpenKey = prevCards[0].dataset.stat || null;
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
-      // tarjeta "Esta semana": grafica de actividad 7d — solo en vista Global
-      // (el feed no filtra por categoria). Sparkline va en Horas, heatmap en Balance.
-      var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
+      // tarjeta "Esta semana": grafica de actividad 7d
       var weekCard = esGlobal
         ? nexusStatCard(t('st.week'), '<span id="act-val">—</span>', 'st.weekdesc', profTitulo,
             '<div id="act-week-body"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>',
             null, 'week')
         : '';
-      var sparkMount = esGlobal ? '<div id="act-spark-body"></div>' : '';
-      var heatMount = esGlobal ? '<div id="act-heat-body"></div>' : '';
 
       container.innerHTML = [
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion), null, 'total'),
