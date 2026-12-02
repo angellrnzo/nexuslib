@@ -116,17 +116,17 @@
 
       container.innerHTML = [
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo, nexusStatsBreakdown(distribucion), null, 'total'),
+        nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
+          '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
+          '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
+          '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
+          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance'),
         weekCard,
         horasCard,
         nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp'), null, 'comp'),
         nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc'), null, 'proc'),
         nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish'), null, 'wish'),
-        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota(), null, 'avg'),
-        nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
-          '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
-          '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
-          '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + heatMount, true, 'balance')
+        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota(), null, 'avg')
       ].filter(Boolean).join('');
 
       // desktop: restaurar la tarjeta abierta (por clave, no por indice —
@@ -179,8 +179,6 @@
       if (!weekBody && !sparkBody && !heatBody) return;
       var valEl = document.getElementById('act-val');
       var sufs = (selPers || []).map(function(p) { return p.suffix; });
-      var pcolor = {};
-      (selPers || []).forEach(function(p) { pcolor[p.suffix] = p.color || 'var(--accent)'; });
 
       // mapa day -> suf -> {u,d}
       var days = {};
@@ -253,8 +251,7 @@
           if (dayTot(days[keyOff(sOff)]) > 0) streak++; else break;
         }
         var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
-        if (weekBody) weekBody.innerHTML = nexusActLegendHtml(selPers) +
-          nexusActWeekHtml(week, pcolor, sufs) +
+        if (weekBody) weekBody.innerHTML = nexusActWeekAreaHtml(week) +
           '<div class="chart-note act-note">' + weekNote + '</div>';
         if (sparkBody) sparkBody.innerHTML = nexusActSparkWrapHtml(mvals, mkeys);
         if (heatBody) heatBody.innerHTML =
@@ -271,34 +268,9 @@
       }
     }
 
-    function nexusActWeekHtml(week, pcolor, sufs) {
-      var maxV = 1;
-      week.forEach(function(w) { sufs.forEach(function(s) { var v = ((w.dd[s] || {}).u) || 0; if (v > maxV) maxV = v; }); });
-      var lbl = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-      var h = '<div class="week">';
-      week.forEach(function(w) {
-        var d = new Date(w.k + 'T00:00:00Z');
-        h += '<div class="col"><div class="bars">';
-        sufs.forEach(function(s) {
-          var v = ((w.dd[s] || {}).u) || 0;
-          h += '<i style="height:' + Math.max(4, Math.round(v / maxV * 100)) + '%;background:' + (pcolor[s] || 'var(--accent)') + ';"></i>';
-        });
-        h += '</div><span>' + lbl[d.getUTCDay()] + '</span></div>';
-      });
-      return h + '</div>';
-    }
-
-    // leyenda de personas para las graficas con color por persona
-    function nexusActLegendHtml(selPers) {
-      if (!selPers || !selPers.length) return '';
-      return '<div class="act-legend">' + selPers.map(function(p) {
-        return '<span class="act-lg"><i class="act-dot" style="background:' + (p.color || 'var(--accent)') + ';"></i>' +
-          vinculosEsc(p.label || p.key) + '</span>';
-      }).join('') + '</div>';
-    }
-
-    // sparkline 12m: area con degradado + pico destacado + etiquetas de meses
-    function nexusActSparkWrapHtml(vals, mkeys) {
+    // grafica de area generica (mismo lenguaje que la sparkline de Horas):
+    // degradado, gridlines, pico dorado y etiquetas en el pie
+    function nexusActAreaWrap(vals, lblStart, lblEnd, peakText) {
       var W = 200, H = 44, base = H - 3;
       var max = Math.max.apply(null, vals.concat([1])), min = Math.min.apply(null, vals);
       var rng = (max - min) || 1;
@@ -312,19 +284,6 @@
       var peak = pts[0];
       pts.forEach(function(p) { if (p.v > peak.v) peak = p; });
       var uid = 'spk' + Math.random().toString(36).slice(2, 8);
-      // etiquetas de meses extremos (corto, con anio si difiere del actual)
-      function mLbl(mk) {
-        var parts = String(mk).split('-');
-        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
-        var loc = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
-        var lbl = d.toLocaleDateString(loc, { month: 'short' });
-        return (Number(parts[0]) !== new Date().getFullYear() ? parts[0] + ' ' : '') + lbl;
-      }
-      var peakMonth = '';
-      if (mkeys && mkeys.length) {
-        var pi = vals.indexOf(peak.v);
-        if (pi >= 0 && pi < mkeys.length) peakMonth = mLbl(mkeys[pi]);
-      }
       return '<div class="spark-wrap">' +
         '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
         '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -336,10 +295,45 @@
         '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line + '"/>' +
         '<circle cx="' + peak.x.toFixed(1) + '" cy="' + peak.y.toFixed(1) + '" r="3" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>' +
         '</svg>' +
-        '<div class="spark-foot"><span>' + (mkeys && mkeys.length ? mLbl(mkeys[0]) : '') + '</span>' +
-        '<span class="sf-peak">' + (peak.v > 0 ? tf('st.actpeak', { n: peak.v, m: peakMonth }) : '') + '</span>' +
-        '<span>' + (mkeys && mkeys.length ? mLbl(mkeys[mkeys.length - 1]) : '') + '</span></div>' +
+        '<div class="spark-foot"><span>' + escaparHTML(lblStart || '') + '</span>' +
+        '<span class="sf-peak">' + (peakText || '') + '</span>' +
+        '<span>' + escaparHTML(lblEnd || '') + '</span></div>' +
       '</div>';
+    }
+
+    // sparkline 12m: area con degradado + pico destacado + etiquetas de meses
+    function nexusActSparkWrapHtml(vals, mkeys) {
+      // etiquetas de meses extremos (corto, con anio si difiere del actual)
+      function mLbl(mk) {
+        var parts = String(mk).split('-');
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+        var loc = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
+        var lbl = d.toLocaleDateString(loc, { month: 'short' });
+        return (Number(parts[0]) !== new Date().getFullYear() ? parts[0] + ' ' : '') + lbl;
+      }
+      var realMax = Math.max.apply(null, vals);
+      var pi = realMax > 0 ? vals.indexOf(realMax) : -1;
+      var peakMonth = (mkeys && mkeys.length && pi >= 0 && pi < mkeys.length) ? mLbl(mkeys[pi]) : '';
+      return nexusActAreaWrap(vals,
+        mkeys && mkeys.length ? mLbl(mkeys[0]) : '',
+        mkeys && mkeys.length ? mLbl(mkeys[mkeys.length - 1]) : '',
+        realMax > 0 ? tf('st.actpeak', { n: realMax, m: peakMonth }) : '');
+    }
+
+    // "Esta semana": misma grafica de area, etiquetas = dias de la semana
+    function nexusActWeekAreaHtml(week) {
+      var loc = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
+      function dLbl(k) {
+        return new Date(String(k) + 'T00:00:00Z').toLocaleDateString(loc, { weekday: 'short' });
+      }
+      var vals = week.map(function(w) { return w.tot; });
+      var realMax = Math.max.apply(null, vals);
+      var pi = realMax > 0 ? vals.indexOf(realMax) : -1;
+      var peakDay = (pi >= 0 && week[pi]) ? new Date(week[pi].k + 'T00:00:00Z').toLocaleDateString(loc, { weekday: 'long' }) : '';
+      return nexusActAreaWrap(vals,
+        week.length ? dLbl(week[0].k) : '',
+        week.length ? dLbl(week[week.length - 1].k) : '',
+        realMax > 0 ? tf('st.actpeak', { n: realMax, m: peakDay }) : '');
     }
 
     // tarjeta de estadisticas: titulo, valor, subtitulo (desc + perfil/cat)
@@ -393,7 +387,7 @@
         var st = stats[p.suffix];
         var pctWish = (st.comp + st.wish) > 0 ? Math.round((st.comp / (st.comp + st.wish)) * 100) : 0;
         var mediaB = st.cuenta > 0 ? (st.suma / st.cuenta).toFixed(1) : '0.0';
-        return '<div class="br-person">' +
+        return '<div class="br-person" style="border-left-color:' + (p.color || 'var(--accent)') + ';">' +
           '<div class="br-person-head">' + nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + '</div>' +
           '<div class="br-chips">' +
             '<span class="br-chip"><b>' + st.comp + '</b> ' + t('st.comp_lc') + '</span>' +
@@ -411,10 +405,11 @@
         if (st.comp < 10) metas.push({ txt: tf('st.retocomp', { y: anioActual }), ok: false });
         if (st.cuenta > 0 && st.suma / st.cuenta < 7) metas.push({ txt: t('st.retorate'), ok: false });
         if (!metas.length) metas.push({ txt: t('st.retosobra'), ok: true });
-        return '<div class="br-person">' +
+        return '<div class="br-person" style="border-left-color:' + (p.color || 'var(--accent)') + ';">' +
           '<div class="br-person-head">' + nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + '</div>' +
+          '<div class="br-reto-list">' +
           metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') + ' ' + m.txt + '</div>'; }).join('') +
-        '</div>';
+          '</div></div>';
       }).join('');
       return { lineas: lineasBalance, retos: retosAuto };
     }
