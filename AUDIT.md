@@ -246,13 +246,19 @@ supabase-js fijado `@2.119.2` + SRI, Edge Functions con `errMsg()`
 
 **Pendiente (priorizado):**
 
-- **A11y residual**: botones dinámicos (`mod-act`, search results) sin
-  aria-label; `role="tablist"` contiene `.player-accordion` en móvil
-  (HTML imperfecto, funcional).
+- **A11y residual**: ~~botones dinámicos sin aria-label~~ resuelto
+  (lightbox close/prev/next + `aria-controls`/`aria-expanded` en tabs de
+  persona; `mod-act` y search-results ya tenían nombre accesible);
+  ~~`role="tablist"` contiene `.player-accordion` en móvil~~ resuelto
+  (en ≤768px el bar pasa a `role="group"` y cada tab a botón con
+  `aria-expanded` — los acordeones ya no son "tabs").
 - **QoL**: ~~`supabase-js` sin timeout~~ resuelto (`nexusFetchTimeout`
-  en `core.js`); ~~`RUN`/`nexusRun`~~ ya no existe en el código;
-  `localStorage` cache plano ~5MB cuota con bibliotecas grandes
-  (try/catch silencioso ya lo absorbe — evaluar aviso al usuario).
+  en `core.js`); ~~`RUN`/`nexusRun`~~ ya no existe; ~~aviso de cuota
+  localStorage~~ resuelto (`nexusLsSet` avisa una vez con toast
+  `toast.lsquota` — los setItem de caché de `core.js` también lo usan);
+  ~~IDs duplicados panel desktop~~ resuelto (la copia en `#sdp-body`
+  lleva prefijo `sdp-` en ids y `url(#)` — la tarjeta es la única
+  fuente de verdad, `nexusActEl` simplificado a `getElementById`).
 
 ## Estado de cobertura
 

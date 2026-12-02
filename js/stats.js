@@ -177,11 +177,10 @@
       nexusStatsLoadActivity(selPers);
     }
 
-    // los ids de las graficas se duplican cuando el detalle esta abierto en
-    // el panel desktop (el innerHTML se clona) — preferir el de la tarjeta abierta
+    // los ids del detalle son unicos: la copia del panel desktop lleva
+    // prefijo sdp- (ver nexusStatsSyncDetail) — lookup directo
     function nexusActEl(id) {
-      var open = document.querySelector('#stats-cards-container .stat-card.open #' + id);
-      return open || document.getElementById(id);
+      return document.getElementById(id);
     }
     function nexusActAnyMount() {
       return nexusActEl('act-week-body') || nexusActEl('act-week-rows') || nexusActEl('act-spark-body') || nexusActEl('act-heat-body');

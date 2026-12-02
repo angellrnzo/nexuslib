@@ -1514,7 +1514,8 @@
             nexusSetAccordionVisibility(it);
           }
           try {
-            localStorage.setItem(nexusMediaKey(NEXUS.state.currentCategory),
+            (typeof nexusLsSet === 'function' ? nexusLsSet : localStorage.setItem.bind(localStorage))(
+              nexusMediaKey(NEXUS.state.currentCategory),
               JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory]));
           } catch (e) {}
         }
@@ -1931,7 +1932,8 @@
             if (p.mine) realIt['privado' + p.suffix] = isPrivate;
           });
           try {
-            localStorage.setItem(nexusMediaKey(ctx.cat), JSON.stringify(arr));
+            (typeof nexusLsSet === 'function' ? nexusLsSet : localStorage.setItem.bind(localStorage))(
+              nexusMediaKey(ctx.cat), JSON.stringify(arr));
           } catch (e) {}
         }
         nexusSharePanel(k).style.display = 'none';

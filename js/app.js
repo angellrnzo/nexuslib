@@ -1619,7 +1619,7 @@
       var jsK = String(k).replace(/'/g, "\\'");
       var est = it['estado' + p.suffix] || 'No jugado';
       var chipCls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
-      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
+      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" aria-controls="acc-' + escaparHTML(k) + '" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
         '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
         '<span class="ptab-info">' +
           '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
@@ -1641,10 +1641,17 @@
       var activo = null;
       tabs.forEach(function(b) { if (b.classList.contains('active')) activo = b.dataset.ptab; });
       var cerrar = (activo === k);
+      var esMovil = window.matchMedia('(max-width: 768px)').matches;
       tabs.forEach(function(b) {
         var on = !cerrar && b.dataset.ptab === k;
         b.classList.toggle('active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (esMovil) {
+          b.removeAttribute('aria-selected');
+          b.setAttribute('aria-expanded', on ? 'true' : 'false');
+        } else {
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+          b.removeAttribute('aria-expanded');
+        }
       });
       var accs = document.querySelectorAll('#tracking-personas .player-accordion');
       var activoIdx = -1;
@@ -1684,6 +1691,22 @@
       var bar = wrap.querySelector('#personas-tabbar');
       if (!bar) return;
       var mobile = window.matchMedia('(max-width: 768px)').matches;
+      // ARIA: en desktop el bar es tablist (tabs -> paneles); en movil los
+      // acordeones se intercalan DENTRO del bar, asi que el patron tabs ya
+      // no aplica — cada tab pasa a ser header de su seccion (aria-expanded)
+      bar.setAttribute('role', mobile ? 'group' : 'tablist');
+      bar.querySelectorAll('.persona-tab').forEach(function(b) {
+        if (mobile) {
+          b.removeAttribute('role');
+          b.removeAttribute('aria-selected');
+          var accId = 'acc-' + (b.dataset.ptab || '');
+          var accEl = document.getElementById(accId);
+          b.setAttribute('aria-expanded', accEl && accEl.classList.contains('active') ? 'true' : 'false');
+        } else {
+          b.setAttribute('role', 'tab');
+          b.removeAttribute('aria-expanded');
+        }
+      });
       var panels = wrap.querySelector(':scope > .tracking-panels');
       if (mobile) {
         if (!panels) return; // ya intercalados
@@ -2982,7 +3005,13 @@
         var cont = document.getElementById('stats-cards-container');
         fEl.textContent = (cont && cont.dataset.filter) ? cont.dataset.filter : '';
       }
-      if (bodyEl) bodyEl.innerHTML = innerEl ? innerEl.innerHTML : '';
+      // el panel es una copia visual: prefijar sus ids y referencias url(#)
+      // para que no colisionen con los del original — la tarjeta es la
+      // fuente de verdad y los updates siempre escriben en ella
+      var html = innerEl ? innerEl.innerHTML : '';
+      if (bodyEl) bodyEl.innerHTML = html
+        .replace(/\bid="([^"]+)"/g, 'id="sdp-$1"')
+        .replace(/url\(#([^)]+)\)/g, 'url(#sdp-$1)');
       var empty = document.getElementById('sdp-empty');
       var content = document.getElementById('sdp-content');
       if (empty) empty.style.display = 'none';
@@ -3779,14 +3808,14 @@
         lb = document.createElement('div');
         lb.id = 'nexus-lightbox';
         lb.className = 'lightbox';
-        lb.innerHTML = '<button class="lb-close" data-act="nexusCloseLightbox"><svg class="ico"><use href="#i-x"/></svg></button>'
-          + '<button class="lb-nav lb-prev" data-act="nexusLightboxNav" data-args="[-1]"><svg class="ico"><use href="#i-chevron-left"/></svg></button>'
+        lb.innerHTML = '<button class="lb-close" data-act="nexusCloseLightbox" aria-label="' + escaparHTML(t('btn.cerrar')) + '"><svg class="ico"><use href="#i-x"/></svg></button>'
+          + '<button class="lb-nav lb-prev" data-act="nexusLightboxNav" data-args="[-1]" aria-label="' + escaparHTML(t('a11y.prev')) + '"><svg class="ico"><use href="#i-chevron-left"/></svg></button>'
           + '<div class="lb-track">'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '<div class="lb-slide"><img class="lb-img" alt=""></div>'
           + '</div>'
-          + '<button class="lb-nav lb-next" data-act="nexusLightboxNav" data-args="[1]"><svg class="ico"><use href="#i-chevron-right"/></svg></button>'
+          + '<button class="lb-nav lb-next" data-act="nexusLightboxNav" data-args="[1]" aria-label="' + escaparHTML(t('a11y.next')) + '"><svg class="ico"><use href="#i-chevron-right"/></svg></button>'
           + '<div class="lb-counter"></div>';
         lb.addEventListener('click', function(e) { if (e.target === lb && !lb._swiped) nexusCloseLightbox(); lb._swiped = false; });
         // drag con seguimiento del dedo sobre el track de 3 slides
