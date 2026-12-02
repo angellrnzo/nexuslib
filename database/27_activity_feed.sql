@@ -45,9 +45,10 @@ begin
 
   -- perfiles vinculados (misma query que get_items_merged)
   select coalesce(jsonb_agg(jsonb_build_object(
-           'pid',   p.id,
-           'pname', coalesce(nullif(p.username, ''), p.display_name, 'X'),
-           'vis',   ll.visibility
+           'pid',       p.id,
+           'pname',     coalesce(nullif(p.username, ''), p.display_name, 'X'),
+           'vis',       ll.visibility,
+           'owner_lib', ll.owner_library_id
          )), '[]'::jsonb)
     into v_vps
   from public.library_links ll
@@ -102,6 +103,7 @@ begin
   select my_suf, (e.cts at time zone 'UTC')::date, 0::bigint, count(*)::bigint
     from ev e
     where e.status = 'completed' and e.cts is not null
+      and e.cts >= now() - make_interval(days => greatest(p_days, 1))
     group by 2;
 
   -- ACTIVIDAD DE VINCULADOS: con filtros de privacidad/visibilidad
@@ -110,6 +112,7 @@ begin
     select coalesce(v_sufs ->> (vp ->> 'pid'),
                     initcap(split_part(coalesce(vp ->> 'pname', 'X'), ' ', 1))) as suf,
            (vp ->> 'pid')::uuid as pid,
+           (vp ->> 'owner_lib')::uuid as owner_lib,
            vp -> 'vis' as vis
     from jsonb_array_elements(v_vps) vp
   ),
@@ -124,13 +127,10 @@ begin
       on myli.library_id = my_lib
      and myli.media_item_id = umt.media_item_id
      and myli.deleted_at is null
-    -- item ACTIVO en la biblioteca personal del vinculado
-    join public.libraries pl
-      on pl.kind = 'personal'
-     and exists (select 1 from public.library_members m
-                 where m.library_id = pl.id and m.profile_id = pe.pid)
+    -- item ACTIVO en la biblioteca dueña del vínculo (owner_library_id,
+    -- igual que get_items_merged — no cualquier biblioteca personal)
     join public.library_items pli
-      on pli.library_id = pl.id
+      on pli.library_id = pe.owner_lib
      and pli.media_item_id = umt.media_item_id
      and pli.deleted_at is null
     where umt.updated_at >= now() - make_interval(days => greatest(p_days, 1))
@@ -153,6 +153,7 @@ begin
   select r.suf, (r.cts at time zone 'UTC')::date, 0::bigint, count(*)::bigint
     from rows_in r
     where r.status = 'completed' and r.cts is not null
+      and r.cts >= now() - make_interval(days => greatest(p_days, 1))
     group by 1, 2;
 end;
 $$;

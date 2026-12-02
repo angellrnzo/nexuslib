@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v180';
+const CACHE_NAME = 'nexuslib-cache-v181';
 const urlsToCache = [
   './index.html',
   './css/app.css',

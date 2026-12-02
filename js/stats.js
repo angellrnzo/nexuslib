@@ -104,7 +104,6 @@
 
       // ---- Phase 3.5B: Balance del año + retos auto ----
       var anioActual = new Date().getFullYear();
-      var balance = nexusStatsBalance(selPers, stats, anioActual);
 
       // mounts de graficas de actividad — solo en vista Global (el feed no
       // filtra por categoria): semanal en "Esta semana", sparkline en Horas,
@@ -112,14 +111,16 @@
       var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
       var sparkMount = esGlobal ? '<div class="sd-chart" id="act-spark-body"></div>' : '';
       var heatMount = esGlobal ? '<div class="sd-chart" id="act-heat-body"></div>' : '';
+      var balance = nexusStatsBalance(selPers, stats, anioActual, esGlobal);
 
       // ---- horas jugadas (solo si la vista incluye Juegos) ----
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, sparkMount);
 
-      // preservar tarjeta abierta al re-renderizar (cambio de persona/categoría)
-      var prevOpenKey = null;
-      var prevCards = container.querySelectorAll('.stat-card.open');
-      if (prevCards.length) prevOpenKey = prevCards[0].dataset.stat || null;
+      // preservar tarjetas abiertas al re-renderizar (cambio de persona/categoria)
+      var prevOpenKeys = [];
+      container.querySelectorAll('.stat-card.open').forEach(function(c) {
+        if (c.dataset.stat) prevOpenKeys.push(c.dataset.stat);
+      });
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
       // tarjeta "Esta semana": mismo esqueleto que Horas — filas por persona
@@ -152,9 +153,15 @@
       // solo la primera vez; si el usuario cerro el panel, respetarlo
       if (nexusStatsIsDesktop()) {
         var target = null;
-        if (prevOpenKey) target = container.querySelector('.stat-card[data-stat="' + prevOpenKey + '"]');
+        if (prevOpenKeys.length) target = container.querySelector('.stat-card[data-stat="' + prevOpenKeys[0] + '"]');
         if (!target && !NEXUS.state._statsPanelClosed) target = container.querySelector('.stat-card[data-stat="total"]') || container.querySelector('.stat-card');
         if (target) { target.classList.add('open'); nexusStatsSyncDetail(target); }
+      } else {
+        // movil: el acordeon permite varias abiertas — restaurarlas todas
+        prevOpenKeys.forEach(function(k) {
+          var c = container.querySelector('.stat-card[data-stat="' + k + '"]');
+          if (c) c.classList.add('open');
+        });
       }
 
       nexusStatsLoadActivity(selPers);
@@ -173,6 +180,9 @@
     // ---- feed de actividad (RPC get_activity_feed, cache 60s) ----
     async function nexusStatsLoadActivity(selPers) {
       if (!nexusActAnyMount()) return;
+      // token de generacion: si el usuario cambia perfil/categoria mientras
+      // el RPC vuela, el render stale se descarta
+      var gen = (NEXUS.state._actGen = (NEXUS.state._actGen || 0) + 1);
       var valEl = document.getElementById('act-val');
       try {
         var st = NEXUS.state._actFeed;
@@ -182,8 +192,9 @@
           if (r.error) throw new Error(r.error.message);
           NEXUS.state._actFeed = { ts: Date.now(), rows: r.data || [] };
         }
-        nexusStatsRenderActivity(NEXUS.state._actFeed.rows, selPers);
+        if (gen === NEXUS.state._actGen) nexusStatsRenderActivity(NEXUS.state._actFeed.rows, selPers);
       } catch (e) {
+        if (gen !== NEXUS.state._actGen) return;
         var wb = nexusActEl('act-week-body');
         var wr = nexusActEl('act-week-rows');
         if (wb) wb.innerHTML = '<div class="stat-detail-line txt-muted">' + t('st.actnone') + '</div>';
@@ -461,7 +472,7 @@
     }
 
     // balance del año por persona + retos auto-sugeridos
-    function nexusStatsBalance(selPers, stats, anioActual) {
+    function nexusStatsBalance(selPers, stats, anioActual, esGlobal) {
       var lineasBalance = selPers.map(function(p) {
         var st = stats[p.suffix];
         var pctWish = (st.comp + st.wish) > 0 ? Math.round((st.comp / (st.comp + st.wish)) * 100) : 0;
@@ -475,7 +486,7 @@
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
             '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
-          '<div class="br-actspark" data-brspark="' + p.suffix + '"></div>' +
+          (esGlobal ? '<div class="br-actspark" data-brspark="' + p.suffix + '"></div>' : '') +
         '</div>';
       }).join('');
       var retosAuto = selPers.map(function(p) {
