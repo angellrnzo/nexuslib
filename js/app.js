@@ -3099,118 +3099,61 @@
     }
 
     var CH_HORAS = '_horas'; // pseudo-meta: horas jugadas en Juegos completados del año
-    // color del spine de cada mini-card (misma paleta que el desglose de stats)
-    var CH_CAT_COLORS = {
-      'Juegos': '#66c0f4', 'Peliculas_Series': '#a78bfa', 'Libros': '#34d399',
-      'Mangas': '#fb7185', 'Coleccionables': '#ffd700', '_horas': '#ffd700'
-    };
 
-    function nexusChallengesRow(cat, done, goal, idx, meta) {
-      var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
-      var ok = goal > 0 && done >= goal;
-      var cfg = meta || CAT_CONFIG[cat] || {};
-      var label = meta ? meta.label : catText(cat, 'label');
-      var numTxt = meta && meta.unit ? (Math.round(done * 10) / 10) + '/' + goal + meta.unit : done + '/' + goal;
-      return '<div class="ch-minicard" style="--cc:' + (CH_CAT_COLORS[cat] || 'var(--accent)') + ';">' +
-        '<span class="ch-spine"></span>' +
-        '<div class="ch-mc-head">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') +
-          '<span class="ch-mc-name">' + escaparHTML(label) + '</span>' +
-          '<span class="ch-mc-pct">' + pct + '%</span></div>' +
-        '<div class="ch-bar"><span class="ch-fill' + (ok ? ' ch-done' : '') + '" style="width:' + pct + '%;animation-delay:' + ((idx || 0) * 70) + 'ms"></span></div>' +
-        '<div class="ch-mc-foot"><span><b>' + escaparHTML(numTxt) + '</b></span>' +
-          '<span class="ch-badge' + (ok ? ' ok' : '') + '">' + t(ok ? 'ch.done' : 'ch.doing') + '</span></div>' +
-      '</div>';
+    // fila del editor de metas: icono+categoria | input | hint "llevas N"
+    function nexusChallengeEditRow(cat, goals, counts, isHoras) {
+      var cfg = isHoras ? { icon: 'i-clock' } : (CAT_CONFIG[cat] || {});
+      var label = isHoras ? t('ch.horas') : catText(cat, 'label');
+      var hint = t('ch.have').replace('{n}', (isHoras ? counts[CH_HORAS] : counts[cat]) || 0) + (isHoras ? ' h' : '');
+      return '<label class="ch-editrow">' +
+        '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
+        '<span class="ch-edit-r">' +
+          '<input type="number" min="0" max="' + (isHoras ? '99999' : '999') + '" step="1" class="na-in ch-input" data-chcat="' + cat + '" value="' + ((isHoras ? goals[CH_HORAS] : goals[cat]) || '') + '" placeholder="0">' +
+          '<span class="ch-edit-hint">' + escaparHTML(hint) + '</span>' +
+        '</span>' +
+      '</label>';
     }
 
+    // la tarjeta abre DIRECTO en el editor de metas (sin vista intermedia);
+    // el progreso global queda en la cabecera (X/Y · %)
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
       if (!card) return;
       var body = document.getElementById('ch-body');
-      var editor = document.getElementById('ch-editor');
-      if (editor && editor.style.display !== 'none') return; // no pisar edicion en curso
+      if (!body) return;
       try {
         await nexusEnsureProfile();
         var goals = nexusChallengesGoals();
-        var counts = await nexusChallengesCounts();
+        var counts = {};
+        try { counts = await nexusChallengesCounts(); } catch (e) {}
         var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
         var hasHoras = (goals[CH_HORAS] || 0) > 0;
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
         var tot = document.getElementById('ch-total');
-        var prog = document.getElementById('ch-prog');
-        if (tot || prog) {
+        if (tot) {
           var td = 0, tg = 0;
           active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
-          if (tot) tot.textContent = tg > 0 ? td + '/' + tg : '';
-          if (prog) prog.textContent = tg > 0 ? Math.round(td / tg * 100) + '%' : '';
+          tot.textContent = tg > 0 ? td + '/' + tg + ' · ' + Math.round(td / tg * 100) + '%' : '';
         }
-        if (!card._chBound) {
-          card._chBound = true;
-          try {
-            // cerrada por defecto — solo abierta si el usuario la abrio
-            if (localStorage.getItem('nexus_ch_open') === '1') card.setAttribute('open', '');
-            else card.removeAttribute('open');
-          } catch (e) {}
-          card.addEventListener('toggle', function() {
-            try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
-          });
-        }
-        if (!active.length && !hasHoras) {
-          body.innerHTML = '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
-          return;
-        }
-        body.innerHTML = '<div class="ch-grid">' + active.map(function(c, i) {
-          return nexusChallengesRow(c, counts[c] || 0, goals[c], i);
-        }).join('') +
-        (hasHoras ? nexusChallengesRow(CH_HORAS, counts[CH_HORAS] || 0, goals[CH_HORAS], active.length, { icon: 'i-clock', label: t('ch.horas'), unit: 'h' }) : '') +
-        '</div>';
+        body.innerHTML =
+          '<div class="ch-editbox">' +
+          '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
+          ((!active.length && !hasHoras) ? '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>' : '') +
+          CH_CATS.map(function(c) { return nexusChallengeEditRow(c, goals, counts, false); }).join('') +
+          nexusChallengeEditRow(CH_HORAS, goals, counts, true) +
+          '<div class="bk-btns ch-edit-btns">' +
+            '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
+          '</div>' +
+          '</div>';
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
-    async function nexusChallengesEdit() {
-      var body = document.getElementById('ch-body');
-      var editor = document.getElementById('ch-editor');
-      if (!body || !editor) return;
-      if (!NEXUS.state._nexusUser || !NEXUS.state._nexusProfile) return;
-      var goals = nexusChallengesGoals();
-      var counts = {};
-      try { counts = await nexusChallengesCounts(); } catch (e) {}
-      editor.innerHTML =
-        '<div class="ch-editbox">' +
-        '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
-        CH_CATS.map(function(c) {
-          var cfg = CAT_CONFIG[c] || {};
-          return '<label class="ch-editrow">' +
-            '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(catText(c, 'label')) + '</span></span>' +
-            '<span class="ch-edit-r">' +
-              '<input type="number" min="0" max="999" class="na-in ch-input" data-chcat="' + c + '" value="' + (goals[c] || '') + '" placeholder="0">' +
-              '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[c] || 0)) + '</span>' +
-            '</span>' +
-          '</label>';
-        }).join('') +
-        '<label class="ch-editrow">' +
-          '<span class="ch-cat">' + svgIcon('i-clock', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(t('ch.horas')) + '</span></span>' +
-          '<span class="ch-edit-r">' +
-            '<input type="number" min="0" max="99999" step="1" class="na-in ch-input" data-chcat="' + CH_HORAS + '" value="' + (goals[CH_HORAS] || '') + '" placeholder="0">' +
-            '<span class="ch-edit-hint">' + escaparHTML(t('ch.have').replace('{n}', counts[CH_HORAS] || 0) + ' h') + '</span>' +
-          '</span>' +
-        '</label>' +
-        '<div class="bk-btns ch-edit-btns">' +
-          '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
-          '<button type="button" class="pf-btn pf-btn-ghost bk-btn" data-act="nexusChallengesCancel">' + escaparHTML(t('ch.cancel')) + '</button>' +
-        '</div>' +
-        '</div>';
-      body.style.display = 'none';
-      var tool = document.querySelector('#ch-card .ch-toolbar');
-      if (tool) tool.style.display = 'none';
-      editor.style.display = 'block';
-    }
-
     async function nexusChallengesSave() {
-      var editor = document.getElementById('ch-editor');
-      if (!editor || !NEXUS.state._nexusUser) return;
+      var body = document.getElementById('ch-body');
+      if (!body || !NEXUS.state._nexusUser) return;
       var goals = {};
-      editor.querySelectorAll('.ch-input').forEach(function(inp) {
+      body.querySelectorAll('.ch-input').forEach(function(inp) {
         var v = parseInt(inp.value, 10);
         if (v > 0) goals[inp.dataset.chcat] = v;
       });
@@ -3228,17 +3171,7 @@
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
         return;
       }
-      nexusChallengesCancel();
       nexusRenderChallenges();
-    }
-
-    function nexusChallengesCancel() {
-      var body = document.getElementById('ch-body');
-      var editor = document.getElementById('ch-editor');
-      if (body) body.style.display = '';
-      var tool = document.querySelector('#ch-card .ch-toolbar');
-      if (tool) tool.style.display = '';
-      if (editor) { editor.style.display = 'none'; editor.innerHTML = ''; }
     }
 
 
