@@ -1055,6 +1055,9 @@
       justify-content: center; align-items: center; opacity: 0;
       transition: opacity var(--t-base) var(--ease-out); padding: 10px;
     }
+    /* el confirm siempre encima de cualquier otro modal (está antes en el DOM
+       y con z-index igual pintaba debajo — bug visible desde catsReset) */
+    #modal-confirm { z-index: calc(var(--layer-modal) + 1); }
     .vinc-field { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; font-family: inherit; }
     /* fila añadir vínculo: input + custom-select + botón a la misma altura */
     #vinc-tipo-slot { display: flex; }
