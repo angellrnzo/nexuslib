@@ -62,6 +62,16 @@
     NEXUS.state._editionsLoaded = false;
     NEXUS.state._resenasLoaded = false;
     NEXUS.state._lbUrls = []; NEXUS.state._lbIdx = 0;
+    NEXUS.state._nexusForceTour = false;
+    // overrides del tour a top-level: corren aunque no haya sesión (el flag
+    // ?tour=always debe persistir antes del login, no dentro de nexusInitApp)
+    try {
+      var _tq = new URLSearchParams(location.search).get('tour');
+      if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); NEXUS.state._nexusForceTour = true; }
+      else if (_tq === '0' || _tq === 'off') { localStorage.removeItem('nexus_tour_always'); }
+      else if (_tq) { NEXUS.state._nexusForceTour = true; }
+      if (!NEXUS.state._nexusForceTour) NEXUS.state._nexusForceTour = localStorage.getItem('nexus_tour_always') === '1';
+    } catch (e) {}
 
     function nexusScanItemPersonas(it, set) {
       Object.keys(it || {}).forEach(function(k) {
@@ -800,15 +810,7 @@
       // Overrides: ?tour=1 fuerza una vez · ?tour=always persiste en
       // localStorage (siempre al iniciar sesión — testing/demo) ·
       // ?tour=0 lo desactiva
-      var _forceTour = false;
-      try {
-        var _tq = new URLSearchParams(location.search).get('tour');
-        if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); _forceTour = true; }
-        else if (_tq === '0' || _tq === 'off') { localStorage.removeItem('nexus_tour_always'); }
-        else if (_tq) { _forceTour = true; }
-        if (!_forceTour) _forceTour = localStorage.getItem('nexus_tour_always') === '1';
-      } catch (e) {}
-      if (!nexusOnboardSeen() || _forceTour) setTimeout(function() { if (typeof nexusTourStart === 'function') nexusTourStart(); }, 900);
+      if (!nexusOnboardSeen() || NEXUS.state._nexusForceTour) setTimeout(function() { if (typeof nexusTourStart === 'function') nexusTourStart(); }, 900);
       // precarga silenciosa: categorías visibles ligeras (sin la de inicio ya
       // cargada ni Coleccionables, que es pesada — misma regla de antes)
       nexusCatVisibleIds().filter(function(c) { return c !== _homeCat && c !== 'Coleccionables'; })
