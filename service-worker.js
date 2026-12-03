@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuslib-cache-v199';
+const CACHE_NAME = 'nexuslib-cache-v200';
 const urlsToCache = [
   './index.html',
   './css/app.css',
@@ -10,6 +10,7 @@ const urlsToCache = [
   './js/backup.js',
   './js/boot.js',
   './js/tour.js',
+  './js/import.js',
   './js/umami.js',
   './manifest.json',
   './icons/icon-192.png',
