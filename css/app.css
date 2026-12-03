@@ -1663,6 +1663,13 @@
       position: absolute; top: 12px; right: 12px;
       margin-left: 0; margin-bottom: 0;
     }
+    /* mismos overrides en los modales nuevos (cats/ayuda): el sticky por
+       defecto los dejaba ~8px más abajo que el resto de la app */
+    #modal-cats .modal-close,
+    #modal-ayuda .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      margin-left: 0; margin-bottom: 0;
+    }
     .import-tabs {
       display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
     }
