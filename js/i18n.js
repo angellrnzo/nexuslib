@@ -251,6 +251,15 @@
         'md.nfAny': 'Ficha sin datos bilingües — pulsa Reparar para obtener ambos idiomas',
         'mods.empty': 'Sin mods guardados todavía.', 'mods.unit': ' mod', 'mods.tablist': 'Mis Mods', 'mods.tabform': '+ Agregar',
         'mods.unitp': ' mods', 'mods.src_otra': 'Otra URL', 'btn.open': 'Abrir', 'btn.del': 'Eliminar',
+        'fuente.title': 'Fuente', 'fuente.badge': 'Tu&', 'fuente.badgeSolo': 'Pareja',
+        'fuente.priv': 'Privado — solo visible para los dos perfiles de la pareja',
+        'fuente.urlph': 'Pegar enlace…', 'fuente.save': 'Guardar', 'fuente.search': 'Buscar fuente',
+        'fuente.empty': 'Sin fuente guardada todavía', 'fuente.del': 'Quitar fuente',
+        'fuente.needurl': 'Pega o elige un enlace primero', 'fuente.pick': 'Elegir →',
+        'fuente.busy': 'Buscando en', 'fuente.nores': 'Sin resultados para este título',
+        'fuente.errsrc': 'Búsqueda no disponible — usa el enlace manual',
+        'fuente.verify': 'enlace directo — verifica que exista', 'fuente.tagdirect': 'directo',
+        'fuente.tagmanual': 'manual ↗',
         'match.desc': 'Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:'
       },
       en: {
@@ -504,6 +513,15 @@
         'md.nfAny': 'Entry not bilingual yet — press Repair to fetch both languages',
         'mods.empty': 'No saved mods yet.', 'mods.unit': ' mod', 'mods.tablist': 'My Mods', 'mods.tabform': '+ Add',
         'mods.unitp': ' mods', 'mods.src_otra': 'Other URL', 'btn.open': 'Open', 'btn.del': 'Delete',
+        'fuente.title': 'Source', 'fuente.badge': 'You&', 'fuente.badgeSolo': 'Partner',
+        'fuente.priv': 'Private — only visible to the two partner profiles',
+        'fuente.urlph': 'Paste link…', 'fuente.save': 'Save', 'fuente.search': 'Find source',
+        'fuente.empty': 'No source saved yet', 'fuente.del': 'Remove source',
+        'fuente.needurl': 'Paste or pick a link first', 'fuente.pick': 'Pick →',
+        'fuente.busy': 'Searching', 'fuente.nores': 'No results for this title',
+        'fuente.errsrc': 'Search unavailable — use the manual link',
+        'fuente.verify': 'direct link — verify it exists', 'fuente.tagdirect': 'direct',
+        'fuente.tagmanual': 'manual ↗',
         'match.desc': 'Items both of you have as Pending or in your Wishlist:'
       }
     };

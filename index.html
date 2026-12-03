@@ -567,6 +567,36 @@
           </div>
         </div>
 
+        <div class="fuente-accordion" id="fuente-accordion" style="display:none;">
+          <button id="btn-fuente" class="btn-fuente" data-act="toggleFuentePanel" aria-expanded="false">
+            <span class="mods-btn-l"><svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="fuente.title">Fuente</span> <span class="fuente-badge" id="fuente-badge"></span></span>
+            <span class="mods-btn-r"><span class="mods-count" id="fuente-count"></span><svg class="ico ico-sm mods-chev"><use href="#i-chevron-down"/></svg></span>
+          </button>
+          <div class="fuente-panel">
+            <div class="fuente-panel-inner">
+              <div class="fuente-note"><svg class="ico ico-sm"><use href="#i-lock"/></svg> <span data-i18n="fuente.priv">Privado — solo visible para los dos perfiles de la pareja</span></div>
+              <div class="fuente-saved" id="fuente-saved" style="display:none;">
+                <svg class="ico ico-sm"><use href="#i-check"/></svg>
+                <a id="fuente-saved-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+                <button type="button" class="fuente-clear" data-act="fuenteQuitar" data-i18n-title="fuente.del" title="Quitar fuente">×</button>
+              </div>
+              <div class="fuente-input-row">
+                <input type="url" id="fuente-url" class="fuente-input" data-i18n-ph="fuente.urlph" placeholder="Pegar enlace…" maxlength="500" spellcheck="false">
+                <button type="button" id="btn-fuente-save" class="fuente-save" data-act="fuenteGuardar"><span data-i18n="fuente.save">Guardar</span></button>
+              </div>
+              <div class="fuente-src-label" data-i18n="fuente.search">Buscar fuente</div>
+              <div class="fuente-src-btns">
+                <button type="button" class="fuente-src-btn" data-act="fuenteBuscar" data-args='["skidrow"]'><span class="dot" style="background:#e05c5c"></span><span class="nm">SkidrowCodex</span><span class="tag">API</span></button>
+                <button type="button" class="fuente-src-btn" data-act="fuenteBuscar" data-args='["fitgirl"]'><span class="dot" style="background:#8bc34a"></span><span class="nm">FitGirl</span><span class="tag">API</span></button>
+                <button type="button" class="fuente-src-btn" data-act="fuenteBuscar" data-args='["ankergames"]'><span class="dot" style="background:#66c0f4"></span><span class="nm">AnkerGames</span><span class="tag" data-i18n="fuente.tagdirect">directo</span></button>
+                <button type="button" class="fuente-src-btn" data-act="fuenteBuscar" data-args='["steamrip"]'><span class="dot" style="background:#ff9f43"></span><span class="nm">SteamRip</span><span class="tag" data-i18n="fuente.tagmanual">manual ↗</span></button>
+              </div>
+              <div id="fuente-cands"></div>
+              <div class="fuente-empty" id="fuente-empty" data-i18n="fuente.empty">Sin fuente guardada todavía</div>
+            </div>
+          </div>
+        </div>
+
         <button id="btn-edit-manual" class="btn btn-edit btn-full" data-act="abrirEdicionCollectibleManual" style="display:none;">
           <svg class="ico ico-sm"><use href="#i-edit"/></svg> <span data-i18n="cm.edit">Editar ficha</span>
         </button>

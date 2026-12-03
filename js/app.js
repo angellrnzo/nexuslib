@@ -2355,6 +2355,8 @@
       NEXUS.state._modsCtx = null;
       NEXUS.state._modsList = [];
 
+      nexusInitFuente(it);
+
       resetearDesplegablesModal();
 
       var modal = document.getElementById('modal');
@@ -2950,6 +2952,290 @@
         nexusRenderMods();
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    // ---- FUENTE privada de pareja (item_couple_fields, migración 29) ----
+    // Dato único por item + par de libraries del link `pareja` aceptado.
+    // RLS garantiza que solo los dos perfiles del par leen/escriben la fila;
+    // la query siempre filtra por el par canónico (library_low < library_high).
+
+    // contexto del vínculo pareja activo: {cat, extId, low, high, otherName}
+    function nexusFuentePareja() {
+      var myLib = NEXUS.state._nexusLibId;
+      if (!myLib) return null;
+      var links = NEXUS.state._vinculosLinks || [];
+      for (var i = 0; i < links.length; i++) {
+        var x = links[i];
+        if (!x || x.status !== 'accepted' || x.link_type !== 'pareja' || !x.other_lib) continue;
+        var other = x.other || {};
+        var name = other.username || other.display_name || '';
+        var pair = [myLib, x.other_lib].sort();
+        return { low: pair[0], high: pair[1], otherName: name };
+      }
+      return null;
+    }
+
+    async function nexusFuenteMediaId(ctx) {
+      if (ctx.mediaId) return ctx.mediaId;
+      ctx.mediaId = await nexusMediaId(ctx.cat, ctx.extId);
+      return ctx.mediaId;
+    }
+
+    // llamado desde abrirModal: muestra/oculta el acordeón y carga lo guardado
+    async function nexusInitFuente(it) {
+      var acc = document.getElementById('fuente-accordion');
+      if (!acc) return;
+      acc.style.display = 'none';
+      acc.classList.remove('open');
+      acc.setAttribute('aria-expanded', 'false');
+      NEXUS.state._fuenteCtx = null;
+      var par = nexusFuentePareja();
+      if (!par) return;
+      var ctx = {
+        cat: NEXUS.state.currentCategory,
+        extId: NEXUS.state.currentItemId,
+        low: par.low, high: par.high,
+        otherName: par.otherName, mediaId: null, loaded: false
+      };
+      NEXUS.state._fuenteCtx = ctx;
+      var badge = document.getElementById('fuente-badge');
+      if (badge) badge.textContent = ctx.otherName ? t('fuente.badge') + ctx.otherName : t('fuente.badgeSolo');
+      acc.style.display = '';
+      nexusFuenteLoad();
+    }
+
+    function nexusFuenteCtxValido() {
+      var ctx = NEXUS.state._fuenteCtx;
+      return ctx && ctx.cat === NEXUS.state.currentCategory
+        && String(ctx.extId) === String(NEXUS.state.currentItemId) ? ctx : null;
+    }
+
+    async function nexusFuenteLoad() {
+      var ctx = nexusFuenteCtxValido();
+      var saved = document.getElementById('fuente-saved');
+      var empty = document.getElementById('fuente-empty');
+      var count = document.getElementById('fuente-count');
+      if (!ctx) return;
+      try {
+        await nexusEnsureProfile();
+        var mediaId = await nexusFuenteMediaId(ctx);
+        if (!mediaId) { ctx.loaded = true; return; }
+        var sb = await nexusSb();
+        var r = await sb.from('item_couple_fields')
+          .select('value')
+          .eq('media_item_id', mediaId)
+          .eq('library_low', ctx.low)
+          .eq('library_high', ctx.high)
+          .eq('field', 'source_url')
+          .maybeSingle();
+        if (r.error) throw new Error(r.error.message);
+        ctx.loaded = true;
+        var v = (r.data && r.data.value) ? String(r.data.value).trim() : '';
+        nexusFuentePintar(v);
+      } catch (e) {
+        if (empty) empty.textContent = t('err.prefix') + (e.message || '');
+      }
+    }
+
+    function nexusFuentePintar(v) {
+      var saved = document.getElementById('fuente-saved');
+      var empty = document.getElementById('fuente-empty');
+      var count = document.getElementById('fuente-count');
+      var urlEl = document.getElementById('fuente-saved-url');
+      var input = document.getElementById('fuente-url');
+      if (!saved) return;
+      if (v) {
+        saved.style.display = 'flex';
+        if (empty) empty.style.display = 'none';
+        if (count) count.textContent = '1';
+        if (urlEl) {
+          urlEl.href = v;
+          urlEl.textContent = v.replace(/^https?:\/\//, '');
+        }
+        if (input && !input.value.trim()) input.value = v;
+      } else {
+        saved.style.display = 'none';
+        if (empty) empty.style.display = '';
+        if (count) count.textContent = '';
+        if (input) input.value = '';
+      }
+    }
+
+    async function toggleFuentePanel() {
+      var acc = document.getElementById('fuente-accordion');
+      var ctx = nexusFuenteCtxValido();
+      if (!acc || !ctx) return;
+      var open = !acc.classList.contains('open');
+      acc.classList.toggle('open', open);
+      var btn = document.getElementById('btn-fuente');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !ctx.loaded) nexusFuenteLoad();
+    }
+
+    async function fuenteGuardar() {
+      var ctx = nexusFuenteCtxValido();
+      var input = document.getElementById('fuente-url');
+      if (!ctx || !input) return;
+      var v = (input.value || '').trim();
+      if (!v) { showToast && showToast(t('fuente.needurl'), 'error'); return; }
+      try {
+        await nexusEnsureProfile();
+        var mediaId = await nexusFuenteMediaId(ctx);
+        if (!mediaId) throw new Error(t('err.itemnf'));
+        var sb = await nexusSb();
+        var r = await sb.from('item_couple_fields').upsert({
+          media_item_id: mediaId, library_low: ctx.low, library_high: ctx.high,
+          field: 'source_url', value: v, updated_by: NEXUS.state._nexusUser.id
+        }, { onConflict: 'media_item_id,library_low,library_high,field' });
+        if (r.error) throw new Error(r.error.message);
+        nexusFuentePintar(v);
+        showToast && showToast(t('toast.actualizada'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    async function fuenteQuitar() {
+      var ctx = nexusFuenteCtxValido();
+      if (!ctx) return;
+      try {
+        var mediaId = await nexusFuenteMediaId(ctx);
+        if (!mediaId) return;
+        var sb = await nexusSb();
+        var r = await sb.from('item_couple_fields').delete()
+          .eq('media_item_id', mediaId)
+          .eq('library_low', ctx.low)
+          .eq('library_high', ctx.high)
+          .eq('field', 'source_url');
+        if (r.error) throw new Error(r.error.message);
+        nexusFuentePintar('');
+        showToast && showToast(t('toast.actualizada'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    // título del item actual para las búsquedas externas
+    function nexusFuenteTitulo() {
+      var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || [])
+        .find(function(x) { return String(x.id) === String(NEXUS.state.currentItemId); });
+      return it ? String(it.titulo || it.title || '') : '';
+    }
+
+    // quita tags HTML y decodifica entidades del título devuelto por WP
+    function nexusFuenteLimpia(s) {
+      var d = document.createElement('div');
+      d.innerHTML = String(s || '');
+      return (d.textContent || '').trim();
+    }
+
+    function nexusFuenteCandsHtml(items, srcName) {
+      var box = document.getElementById('fuente-cands');
+      if (!box) return;
+      if (!items.length) {
+        box.innerHTML = '<div class="fuente-cand-empty">' + escaparHTML(t('fuente.nores')) + '</div>';
+        return;
+      }
+      box.innerHTML = items.map(function(c) {
+        return '<div class="fuente-cand" data-url="' + escaparHTML(c.url) + '">'
+          + '<div class="t"><b>' + escaparHTML(c.title) + '</b>'
+          + '<span>' + escaparHTML(srcName) + (c.date ? ' · ' + escaparHTML(c.date) : '') + '</span></div>'
+          + '<span class="pick">' + escaparHTML(t('fuente.pick')) + '</span></div>';
+      }).join('');
+      box.querySelectorAll('.fuente-cand').forEach(function(el) {
+        el.addEventListener('click', async function() {
+          var url = el.getAttribute('data-url');
+          var input = document.getElementById('fuente-url');
+          if (input) input.value = url;
+          box.innerHTML = '';
+          // elegir = guardar directo (un clic menos)
+          if (input) {
+            var v = input.value.trim();
+            var ctx = nexusFuenteCtxValido();
+            if (v && ctx) {
+              try {
+                await nexusEnsureProfile();
+                var mediaId = await nexusFuenteMediaId(ctx);
+                var sb = await nexusSb();
+                var r = await sb.from('item_couple_fields').upsert({
+                  media_item_id: mediaId, library_low: ctx.low, library_high: ctx.high,
+                  field: 'source_url', value: v, updated_by: NEXUS.state._nexusUser.id
+                }, { onConflict: 'media_item_id,library_low,library_high,field' });
+                if (r.error) throw new Error(r.error.message);
+                nexusFuentePintar(v);
+                showToast && showToast(t('toast.actualizada'), 'success');
+              } catch (e) {
+                showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+              }
+            }
+          }
+        });
+      });
+    }
+
+    function nexusFuenteCandsLoading(srcName) {
+      var box = document.getElementById('fuente-cands');
+      if (box) box.innerHTML = '<div class="fuente-cand-empty">' + escaparHTML(t('fuente.busy')) + ' ' + escaparHTML(srcName) + '…</div>';
+    }
+
+    async function fuenteBuscar(src) {
+      var ctx = nexusFuenteCtxValido();
+      if (!ctx) return;
+      var title = nexusFuenteTitulo();
+      if (!title) { showToast && showToast(t('err.itemnf'), 'error'); return; }
+      var q = encodeURIComponent(title);
+
+      // SteamRip: anti-bot total — solo deep-link a su búsqueda (copia manual)
+      if (src === 'steamrip') {
+        window.open('https://steamrip.com/?s=' + q, '_blank', 'noopener');
+        return;
+      }
+      // AnkerGames: sin CORS ni REST — slug predecible /game/{slug}; un solo
+      // candidato "verificar" que abre la ficha directa en pestaña nueva.
+      if (src === 'ankergames') {
+        var slug = title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        var box = document.getElementById('fuente-cands');
+        if (box) {
+          nexusFuenteCandsHtml([{
+            title: title + ' — AnkerGames',
+            url: 'https://ankergames.net/game/' + slug,
+            date: t('fuente.verify')
+          }], 'AnkerGames');
+          // para este candidato "elegir" abre la web en vez de guardar slug
+          box.querySelectorAll('.fuente-cand').forEach(function(el) {
+            el.addEventListener('click', function() {
+              window.open(el.getAttribute('data-url'), '_blank', 'noopener');
+            });
+          });
+        }
+        return;
+      }
+
+      // SkidrowCodex / FitGirl: WordPress REST público, CORS abierto
+      var endpoints = {
+        skidrow: 'https://www.skidrowcodex.net/wp-json/wp/v2/posts?search=' + q + '&per_page=5&_fields=link,title,date',
+        fitgirl: 'https://fitgirl-repacks.site/wp-json/wp/v2/posts?search=' + q + '&per_page=5&_fields=link,title,date'
+      };
+      var srcName = src === 'skidrow' ? 'SkidrowCodex' : 'FitGirl';
+      nexusFuenteCandsLoading(srcName);
+      try {
+        var resp = await fetch(endpoints[src], { headers: { 'Accept': 'application/json' } });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        var posts = await resp.json();
+        var items = (posts || []).map(function(p) {
+          var tt = p.title && p.title.rendered ? nexusFuenteLimpia(p.title.rendered) : '';
+          return {
+            title: tt || srcName,
+            url: p.link,
+            date: p.date ? String(p.date).slice(0, 10) : ''
+          };
+        });
+        nexusFuenteCandsHtml(items, srcName);
+      } catch (e) {
+        var box = document.getElementById('fuente-cands');
+        if (box) box.innerHTML = '<div class="fuente-cand-empty">' + escaparHTML(t('fuente.errsrc')) + '</div>';
       }
     }
 

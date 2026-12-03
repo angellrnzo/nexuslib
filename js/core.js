@@ -66,6 +66,7 @@
     NEXUS.state._touchTab = 'act';
     NEXUS.state._touchInboxData = null;
     NEXUS.state._inboxSeq = 0;
+    NEXUS.state._fuenteCtx = null;
 
     // ---- REGISTRO DE CATEGORÍAS (orden/visibilidad por usuario) ----
     // NEXUS.CATS = metadatos canónicos (orden por defecto + color --pc + icono).

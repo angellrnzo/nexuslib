@@ -53,6 +53,9 @@
       --layer-top: 99999;
       --accent-text: #9fd0f7;
       --mods-text: #e6d4ff;
+      --fuente: #fb923c;
+      --fuente-deep: #ea7a1f;
+      --fuente-text: #ffd9b8;
       --warning-text: #f4d03f;
       --success-text: #8fe35e;
       --wish-text: #ff8fa3;
@@ -1994,6 +1997,161 @@
     .mod-act:hover { background: color-mix(in srgb, var(--bright) 12%, transparent); color: var(--bright); }
     .mod-act.del:hover { background: color-mix(in srgb, var(--danger) 20%, transparent); color: var(--danger-text); }
 
+    /* ===== FUENTE privada de pareja (mismo patrón que mods-accordion, acento naranja) ===== */
+    .fuente-accordion {
+      grid-column: 1 / -1;
+      background: color-mix(in srgb, var(--fuente-deep) 7%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+    }
+    .fuente-accordion.open {
+      border-color: color-mix(in srgb, var(--fuente) 55%, transparent);
+      background: color-mix(in srgb, var(--fuente-deep) 11%, transparent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--fuente) 12%, transparent), 0 8px 24px color-mix(in srgb, var(--ink) 35%, transparent);
+    }
+    .fuente-accordion > .btn-fuente {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 11px 14px;
+      border: none; border-radius: 0; background: transparent;
+      color: var(--fuente); font-size: 12px; font-weight: 800; font-family: inherit;
+      cursor: pointer;
+      transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+    }
+    .fuente-accordion > .btn-fuente:hover { background: color-mix(in srgb, var(--fuente) 8%, transparent); }
+    .fuente-accordion > .btn-fuente:active {
+      transform: none;
+      background: color-mix(in srgb, var(--fuente) 12%, transparent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--fuente) 35%, transparent);
+    }
+    .fuente-accordion.open > .btn-fuente { color: var(--fuente-text); }
+    .fuente-badge {
+      font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--talmai); background: color-mix(in srgb, var(--talmai) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--talmai) 38%, transparent);
+      padding: 2px 8px; border-radius: 9999px; white-space: nowrap;
+    }
+    .fuente-badge:empty { display: none; }
+    .fuente-accordion.open .mods-count { color: var(--fuente-text); }
+    .fuente-accordion .mods-count {
+      font-size: 10px; font-weight: 700; color: var(--fuente);
+      background: color-mix(in srgb, var(--fuente) 18%, transparent); border-radius: 10px; padding: 2px 8px;
+    }
+
+    /* panel: grid-rows 0fr->1fr igual que mods */
+    .fuente-panel {
+      display: grid; grid-template-rows: minmax(0,0fr);
+      transition: grid-template-rows var(--t-slow) var(--ease-out);
+    }
+    .fuente-accordion.open .fuente-panel { grid-template-rows: minmax(0,1fr); }
+    .fuente-panel-inner {
+      overflow-x: hidden; overflow-y: auto; min-height: 0; max-height: 460px;
+      overscroll-behavior: contain;
+      padding: 12px; border-top: 1px solid transparent;
+      opacity: 0; transition: opacity var(--t-fast) var(--ease-out) 0.06s, border-color var(--t-base) var(--ease-out);
+    }
+    .fuente-accordion.open .fuente-panel-inner { opacity: 1; border-top-color: color-mix(in srgb, var(--fuente) 22%, transparent); }
+
+    .fuente-note {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--muted); margin-bottom: 10px;
+    }
+    .fuente-note .ico { color: var(--fuente); flex: none; }
+
+    .fuente-saved {
+      display: none; align-items: center; gap: 8px;
+      padding: 8px 10px; margin-bottom: 10px; border-radius: 8px;
+      background: color-mix(in srgb, var(--links) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--links) 30%, transparent);
+      font-size: 12px;
+    }
+    .fuente-saved .ico { color: var(--links); flex: none; }
+    .fuente-saved a {
+      color: var(--links); text-decoration: none; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .fuente-saved a:hover { text-decoration: underline; }
+    .fuente-clear {
+      margin-left: auto; background: none; border: none; color: var(--muted);
+      font-size: 15px; line-height: 1; cursor: pointer; padding: 2px 4px; flex: none;
+      transition: color var(--t-fast);
+    }
+    .fuente-clear:hover { color: var(--danger); }
+
+    .fuente-input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .fuente-input {
+      flex: 1; min-width: 0; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+      color: var(--bright); font: inherit; font-size: 13px;
+      padding: 9px 12px; outline: none;
+      transition: border-color var(--t-fast);
+    }
+    .fuente-input:focus { border-color: var(--fuente); }
+    .fuente-input::placeholder { color: var(--muted); }
+    .fuente-save {
+      flex: none; background: color-mix(in srgb, var(--fuente) 15%, transparent);
+      border: 1px solid color-mix(in srgb, var(--fuente) 40%, transparent);
+      color: var(--fuente-text); font: inherit; font-size: 12px; font-weight: 700;
+      padding: 0 14px; border-radius: 8px; cursor: pointer;
+      transition: background var(--t-fast);
+    }
+    .fuente-save:hover { background: color-mix(in srgb, var(--fuente) 25%, transparent); }
+
+    .fuente-src-label {
+      font-size: 10px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--muted); margin-bottom: 6px;
+    }
+    .fuente-src-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+    @media (max-width: 420px) { .fuente-src-btns { grid-template-columns: 1fr; } }
+    .fuente-src-btn {
+      display: flex; align-items: center; gap: 8px;
+      font: inherit; font-size: 12px; font-weight: 600; color: var(--text);
+      background: color-mix(in srgb, var(--bright) 4%, transparent);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; text-align: left;
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+    }
+    .fuente-src-btn:hover {
+      background: color-mix(in srgb, var(--bright) 8%, transparent);
+      border-color: color-mix(in srgb, var(--fuente) 35%, transparent);
+    }
+    .fuente-src-btn:active { transform: scale(.98); }
+    .fuente-src-btn .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .fuente-src-btn .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fuente-src-btn .tag {
+      font-size: 9px; font-weight: 800; color: var(--muted); flex: none;
+      text-transform: uppercase; letter-spacing: .04em;
+    }
+
+    #fuente-cands {
+      border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+      background: var(--panel-deep); margin-bottom: 10px;
+    }
+    #fuente-cands:empty { display: none; }
+    .fuente-cand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; cursor: pointer;
+      border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent);
+      transition: background var(--t-fast);
+    }
+    .fuente-cand:last-child { border-bottom: none; }
+    .fuente-cand:hover { background: color-mix(in srgb, var(--fuente) 7%, transparent); }
+    .fuente-cand .t { flex: 1; min-width: 0; }
+    .fuente-cand .t b {
+      display: block; font-size: 12px; color: var(--bright); font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .fuente-cand .t span { font-size: 10px; color: var(--muted); }
+    .fuente-cand .pick {
+      font-size: 10px; font-weight: 800; color: var(--fuente); flex: none;
+      opacity: 0; transition: opacity var(--t-fast);
+    }
+    .fuente-cand:hover .pick { opacity: 1; }
+    .fuente-cand-empty {
+      font-size: 11px; color: var(--muted); text-align: center; padding: 10px;
+    }
+    .fuente-empty { font-size: 11px; color: var(--muted); text-align: center; padding: 4px 0 2px; }
 
     .papelera-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     /* calendario de lanzamientos */
