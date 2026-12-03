@@ -129,56 +129,6 @@
             <button class="btn btn-circle" id="btn-menu" data-act="toggleMenu" title="Menú" data-i18n-title="tip.menu">
               <svg class="ico"><use href="#i-menu"/></svg>
             </button>
-            <div id="menu-panel" class="menu-panel">
-              <div class="menu-label" data-i18n="menu.sec.actions">Acciones</div>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirMatchModal"]'>
-                <svg class="ico ico-sm" style="color:var(--wish-text);"><use href="#i-heart-fill"/></svg> <span data-i18n="menu.match">Match de Pareja</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["elegirAleatorio"]'>
-                <svg class="ico ico-sm"><use href="#i-dice"/></svg> <span data-i18n="menu.random">Elección aleatoria</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["forzarSincronizacion"]'>
-                <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="menu.sync">Sincronizar</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirCalendarioLanzamientos"]'>
-                <svg class="ico ico-sm txt-links"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
-              </button>
-              <div class="menu-label" data-i18n="menu.sec.manage">Gestión</div>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
-                <svg class="ico ico-sm txt-danger"><use href="#i-trash"/></svg> <span data-i18n="menu.papelera">Papelera</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirVinculosModal"]'>
-                <svg class="ico ico-sm txt-links"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
-                <span id="vinc-badge" class="menu-badge">0</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirModalImport"]'>
-                <svg class="ico ico-sm txt-links"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirModalInstall"]'>
-                <svg class="ico ico-sm txt-accent"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirCatsModal"]'>
-                <svg class="ico ico-sm txt-links"><use href="#i-sort"/></svg> <span data-i18n="menu.cats">Categorías</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["abrirAyudaModal"]'>
-                <svg class="ico ico-sm txt-accent"><use href="#i-chat"/></svg> <span data-i18n="menu.ayuda">Ayuda y novedades</span>
-              </button>
-              <div class="menu-sep"></div>
-              <div class="menu-label" data-i18n="menu.sec.account">Cuenta</div>
-              <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
-                <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="menu.lang">English</span>
-              </button>
-              <button class="menu-item" data-act="menuRun" data-args='["menuIrEstadisticas"]'>
-                <svg class="ico ico-sm"><use href="#i-user"/></svg> <span data-i18n="menu.perfil">Mi perfil</span>
-              </button>
-              <a class="menu-item" href="https://discord.gg/UKPUUABgZP" target="_blank" rel="noopener noreferrer">
-                <svg class="ico ico-sm" style="color:var(--discord);"><use href="#i-discord"/></svg> <span data-i18n="menu.discord">Discord</span>
-              </a>
-              <div class="menu-sep"></div>
-              <button class="menu-item" data-act="menuRun" data-args='["nexusSignOut"]'>
-                <svg class="ico ico-sm txt-danger"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -206,6 +156,57 @@
           <div id="progress-text" data-i18n="progress.init">Iniciando...</div>
         </div>
       </div>
+    </div>
+
+    <div id="menu-panel" class="menu-panel">
+      <div class="menu-label" data-i18n="menu.sec.actions">Acciones</div>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirMatchModal"]'>
+        <svg class="ico ico-sm" style="color:var(--wish-text);"><use href="#i-heart-fill"/></svg> <span data-i18n="menu.match">Match de Pareja</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["elegirAleatorio"]'>
+        <svg class="ico ico-sm"><use href="#i-dice"/></svg> <span data-i18n="menu.random">Elección aleatoria</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["forzarSincronizacion"]'>
+        <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="menu.sync">Sincronizar</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirCalendarioLanzamientos"]'>
+        <svg class="ico ico-sm txt-links"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
+      </button>
+      <div class="menu-label" data-i18n="menu.sec.manage">Gestión</div>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
+        <svg class="ico ico-sm txt-danger"><use href="#i-trash"/></svg> <span data-i18n="menu.papelera">Papelera</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirVinculosModal"]'>
+        <svg class="ico ico-sm txt-links"><use href="#i-users"/></svg> <span data-i18n="menu.vinculos">Vínculos</span>
+        <span id="vinc-badge" class="menu-badge">0</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirModalImport"]'>
+        <svg class="ico ico-sm txt-links"><use href="#i-upload"/></svg> <span data-i18n="menu.import">Importar</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirModalInstall"]'>
+        <svg class="ico ico-sm txt-accent"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirCatsModal"]'>
+        <svg class="ico ico-sm txt-links"><use href="#i-sort"/></svg> <span data-i18n="menu.cats">Categorías</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["abrirAyudaModal"]'>
+        <svg class="ico ico-sm txt-accent"><use href="#i-chat"/></svg> <span data-i18n="menu.ayuda">Ayuda y novedades</span>
+      </button>
+      <div class="menu-sep"></div>
+      <div class="menu-label" data-i18n="menu.sec.account">Cuenta</div>
+      <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
+        <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="menu.lang">English</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["menuIrEstadisticas"]'>
+        <svg class="ico ico-sm"><use href="#i-user"/></svg> <span data-i18n="menu.perfil">Mi perfil</span>
+      </button>
+      <a class="menu-item" href="https://discord.gg/UKPUUABgZP" target="_blank" rel="noopener noreferrer">
+        <svg class="ico ico-sm" style="color:var(--discord);"><use href="#i-discord"/></svg> <span data-i18n="menu.discord">Discord</span>
+      </a>
+      <div class="menu-sep"></div>
+      <button class="menu-item" data-act="menuRun" data-args='["nexusSignOut"]'>
+        <svg class="ico ico-sm txt-danger"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
+      </button>
     </div>
 
     <!-- PANEL DE FILTROS -->
