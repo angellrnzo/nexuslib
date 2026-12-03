@@ -199,6 +199,7 @@
             ? nexusAskItemPrivado(r.data.media_id, title) : Promise.resolve(false);
           _privP.then(function(priv) {
             if (priv) showToast(t('priv.done'), 'success');
+          }).catch(function() {}).finally(function() {
             forzarSincronizacion();
           });
         } else {

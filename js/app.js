@@ -1895,6 +1895,7 @@
           // el sync espera a la respuesta del modal para recoger is_private
           nexusAskItemPrivado(res.media_id, res.title).then(function(priv) {
             if (priv) showToast(t('priv.done'), 'success');
+          }).catch(function() {}).finally(function() {
             forzarSincronizacion();
           });
         } else {
