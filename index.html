@@ -823,16 +823,6 @@
     </div>
   </div>
 
-  <!-- MODAL BIENVENIDA (primera vez — se muestra una sola vez) -->
-  <div id="modal-bienvenida" role="presentation" data-act="cerrarBienvenida">
-    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="bienv-modal-title" data-stop="1" style="max-width:460px;">
-      <h2 class="modal-title" id="bienv-modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="bienv.title">Bienvenido a NexusLib</span></h2>
-      <p class="cats-desc" data-i18n="bienv.desc">Tu biblioteca unificada de juegos, películas, libros y coleccionables. Esto es lo básico para empezar:</p>
-      <ol id="bienvenida-pasos" class="ayuda-list"></ol>
-      <button type="button" class="btn btn-trailer" style="width:100%;margin-top:16px;" data-act="cerrarBienvenida" data-i18n="bienv.btn">Empezar</button>
-    </div>
-  </div>
-
   <div id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- ==================== NEXUS PHASE 4 — adaptador Supabase ==================== -->
@@ -850,6 +840,8 @@
   <script defer src="js/calendar.js"></script>
 
   <script defer src="js/backup.js"></script>
+
+  <script defer src="js/tour.js"></script>
 
   <script defer src="js/boot.js"></script>
 </body>

@@ -34,7 +34,6 @@
       'modal-install': function() { cerrarModalInstall(); },
       'modal-cats': function() { cerrarCatsModal(); },
       'modal-ayuda': function() { cerrarAyudaModal(); },
-      'modal-bienvenida': function() { cerrarBienvenida(); }
     };
     NEXUS.state._modalCloseMap = [
       ['perfil-edit', cerrarPerfilEdit],
@@ -48,7 +47,6 @@
       ['modal-install', function() { cerrarModalInstall(); }],
       ['modal-cats', function() { cerrarCatsModal(); }],
       ['modal-ayuda', function() { cerrarAyudaModal(); }],
-      ['modal-bienvenida', function() { cerrarBienvenida(); }],
       ['modal-confirm', cerrarConfirmModal],
       ['modal', cerrarModal]
     ];
@@ -563,13 +561,6 @@
       { es: 'Personaliza el orden de categorías y guarda presets en Menú → Categorías.', en: 'Customize category order and save presets in Menu → Categories.' },
       { es: 'Importa tu biblioteca desde CSV/JSON en Menú → Importar.', en: 'Import your library from CSV/JSON in Menu → Import.' }
     ];
-    var NEXUS_BIENVENIDA = [
-      { es: 'Explora las categorías: Juegos, Películas, Libros, Mangas y Coleccionables.', en: 'Explore the categories: Games, Movies, Books, Manga and Collectibles.' },
-      { es: 'Añade tu primer item con el botón + y el asistente paso a paso.', en: 'Add your first item with the + button and the step-by-step wizard.' },
-      { es: 'Busca al instante con la lupa o filtra por estado y persona.', en: 'Search instantly with the magnifier or filter by status and person.' },
-      { es: 'Revisa estadísticas, retos y próximos lanzamientos desde el menú.', en: 'Check stats, challenges and upcoming releases from the menu.' },
-      { es: 'Todo se sincroniza en la nube — entra desde cualquier dispositivo.', en: 'Everything syncs to the cloud — sign in from any device.' }
-    ];
     // novedades: {v: versión, f: fecha, es, en} — añadir una entrada por release
     var NEXUS_NOVEDADES = [
       { v: 'Categorías a medida', f: '2026-12', es: 'Reordena categorías y guarda presets desde Menú → Categorías.', en: 'Reorder categories and save presets from Menu → Categories.' },
@@ -591,8 +582,6 @@
           return '<li><span class="nv-ver">' + escaparHTML(x.v) + '</span><span class="nv-fecha">' + escaparHTML(x.f) + '</span><br>' + escaparHTML(nexusLangPick([x])) + '</li>';
         }).join('');
       }
-      var b = document.getElementById('bienvenida-pasos');
-      if (b) b.innerHTML = NEXUS_BIENVENIDA.map(function(x) { return '<li>' + escaparHTML(nexusLangPick([x])) + '</li>'; }).join('');
     }
     function abrirAyudaModal() {
       nexusRenderAyuda();
@@ -623,53 +612,6 @@
         });
       }
     }
-    function abrirBienvenida() {
-      nexusRenderAyuda();
-      nexusOverlayOpen('modal-bienvenida');
-    }
-    function cerrarBienvenida() {
-      var m = document.getElementById('modal-bienvenida');
-      if (m) { m.style.opacity = '0'; setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220); }
-      nexusMarkOnboarded();
-      nexusScheduleTips();
-    }
-    // tooltips de una sola vez: burbuja fija junto al elemento, se autodescarta
-    function nexusTipSeen(key) {
-      try { return (JSON.parse(localStorage.getItem('nexus_tips_seen') || '[]') || []).indexOf(key) !== -1; } catch (e) { return true; }
-    }
-    function nexusTipMark(key) {
-      try {
-        var arr = JSON.parse(localStorage.getItem('nexus_tips_seen') || '[]') || [];
-        if (arr.indexOf(key) === -1) { arr.push(key); localStorage.setItem('nexus_tips_seen', JSON.stringify(arr)); }
-      } catch (e) {}
-    }
-    function nexusShowTip(key, selector, textKey) {
-      if (nexusTipSeen(key)) return;
-      var anchor = document.querySelector(selector);
-      if (!anchor || !anchor.getBoundingClientRect) return;
-      var r = anchor.getBoundingClientRect();
-      if (!r.width && !r.height) return;
-      nexusTipMark(key);
-      var tip = document.createElement('div');
-      tip.className = 'nexus-tip';
-      tip.textContent = t(textKey);
-      document.body.appendChild(tip);
-      var top = Math.min(r.bottom + 8, window.innerHeight - 70);
-      var left = Math.max(8, Math.min(r.left, window.innerWidth - tip.offsetWidth - 8));
-      tip.style.top = top + 'px';
-      tip.style.left = left + 'px';
-      setTimeout(function() { tip.classList.add('on'); }, 30);
-      var done = function() { tip.classList.remove('on'); setTimeout(function() { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 200); };
-      tip.addEventListener('click', done);
-      setTimeout(done, 6000);
-    }
-    function nexusScheduleTips() {
-      // escalonados para no solapar; cada uno se muestra una única vez
-      setTimeout(function() { nexusShowTip('menu', '#btn-menu', 'tip.menu'); }, 800);
-      setTimeout(function() { nexusShowTip('cats', '#cat-tabs-nav .tab-btn', 'tip.cats'); }, 5200);
-      setTimeout(function() { nexusShowTip('search', '#main-controls-box input[type="search"], #main-controls-box input', 'tip.buscar'); }, 9600);
-    }
-
     function nexusHideBoot() {
       var b = document.getElementById('nexus-boot');
       if (!b) return;
@@ -801,7 +743,7 @@
           document.getElementById('modal-confirm').style.display === 'flex' ||
           document.getElementById('modal-cats').style.display === 'flex' ||
           document.getElementById('modal-ayuda').style.display === 'flex' ||
-          document.getElementById('modal-bienvenida').style.display === 'flex' ||
+          document.body.classList.contains('nexus-tour-lock') ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -853,8 +795,9 @@
       nexusRenderCatTabs();
       cargarCategoria(_homeCat, false);
       setTimeout(nexusSyncHeaderSpace, 50);
-      // bienvenida: solo la primera vez (flag en profiles.preferences + local)
-      if (!nexusOnboardSeen()) setTimeout(abrirBienvenida, 900);
+      // guía inicial: tour spotlight primera vez (tour.js); flag
+      // profiles.preferences.onboarded + localStorage nexus_onboarded
+      if (!nexusOnboardSeen()) setTimeout(function() { if (typeof nexusTourStart === 'function') nexusTourStart(); }, 900);
       // precarga silenciosa: categorías visibles ligeras (sin la de inicio ya
       // cargada ni Coleccionables, que es pesada — misma regla de antes)
       nexusCatVisibleIds().filter(function(c) { return c !== _homeCat && c !== 'Coleccionables'; })
@@ -3785,7 +3728,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-bienvenida','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -3821,7 +3764,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -3832,7 +3775,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -3852,8 +3795,7 @@
         'modal-install': function() { cerrarModalInstall(); }, 'modal-confirm': cerrarConfirmModal,
         'modal-cats': function() { cerrarCatsModal(); },
         'modal-ayuda': function() { cerrarAyudaModal(); },
-        'modal-bienvenida': function() { cerrarBienvenida(); }
-      };
+        };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
         mc.addEventListener('touchstart', function(e) {
@@ -4297,13 +4239,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
