@@ -126,9 +126,13 @@
       var user = NEXUS.state._nexusUser;
       if (prof && user && prof.id === user.id) {
         var prefs = Object.assign({}, prof.preferences || {}, { categories: next });
+        // optimista: prof.preferences se actualiza YA — si no, nexusCatPrefs
+        // lee el remoto viejo y el modal muestra el estado anterior hasta
+        // que resuelve el fetch (bug: reset/hide parecían no hacer nada)
+        prof.preferences = prefs;
         nexusSb().then(function(sb) {
           sb.from('profiles').update({ preferences: prefs }).eq('id', user.id)
-            .then(function() { prof.preferences = prefs; });
+            .then(function() {});
         });
       }
       if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
