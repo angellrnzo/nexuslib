@@ -15,11 +15,19 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
+      - name: Verificar Google Sheet ID
+        run: |
+          if [ -z "${{ secrets.GOOGLE_SHEET_ID }}" ]; then
+            echo "ERROR: falta el secret GOOGLE_SHEET_ID en el repositorio."
+            echo "Crealo en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Descargar copia de Google Sheets a Excel
         run: |
-          # Reemplaza TU_ID_DE_GOOGLE_SHEET con el ID real de tu hoja de cálculo
-          # (Asegúrate de que la hoja tenga permiso de lectura con enlace: "Cualquiera con el enlace puede leer")
-          curl -L -o "AppScript/GameList.xlsx" "https://docs.google.com/spreadsheets/d/${{ secrets.GOOGLE_SHEET_ID || '13ZoOAVmoksF3jyNvFScscnBWhNHxXdOMAiXSlPImYnk' }}/export?format=xlsx"
+          # La hoja debe tener permiso de lectura con enlace:
+          # "Cualquiera con el enlace puede leer"
+          curl -L -o "AppScript/GameList.xlsx" "https://docs.google.com/spreadsheets/d/${{ secrets.GOOGLE_SHEET_ID }}/export?format=xlsx"
 
       - name: Hacer commit y push a GitHub si el archivo cambió
         run: |

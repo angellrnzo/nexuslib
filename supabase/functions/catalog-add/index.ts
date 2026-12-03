@@ -168,7 +168,7 @@ async function handleCollectible(admin: any, userId: string, targets: { mine: st
       }
     }
     for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
-    return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+    return json({ success: true, msg: '¡Añadido: ' + item.title + '!', media_id: item.id, title: item.title });
   }
 
   // Id de provider conocido que NO resolvió (429/red/provider caído):
@@ -236,7 +236,7 @@ async function handleCollectible(admin: any, userId: string, targets: { mine: st
     await ensureLibraryItem(admin, libId, item.id, userId);
   }
   
-  return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+  return json({ success: true, msg: '¡Añadido: ' + item.title + '!', media_id: item.id, title: item.title });
 }
 
 async function addManualCollectible(admin: any, userId: string, libIds: string[], input: string) {
@@ -257,7 +257,7 @@ async function addManualCollectible(admin: any, userId: string, libIds: string[]
     await ensureLibraryItem(admin, libId, ins.data.id, userId);
   }
   
-  return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!' });
+  return json({ success: true, msg: '¡Añadido manualmente: ' + input + '!', media_id: ins.data.id, title: input });
 }
 
 async function addManualCollectibleFull(admin: any, userId: string, libIds: string[], meta: any) {
@@ -318,7 +318,7 @@ async function addManualCollectibleFull(admin: any, userId: string, libIds: stri
     });
   }
   
-  return json({ success: true, msg: '¡Añadido: ' + meta.title + '!' });
+  return json({ success: true, msg: '¡Añadido: ' + meta.title + '!', media_id: ins.data.id, title: meta.title });
 }
 
 // Edición de un coleccionable manual existente: actualiza la ficha
@@ -396,7 +396,7 @@ async function editManualCollectible(admin: any, userId: string, libIds: string[
     });
   }
 
-  return json({ success: true, msg: '¡Ficha actualizada: ' + meta.title.trim() + '!' });
+  return json({ success: true, msg: '¡Ficha actualizada: ' + meta.title.trim() + '!', media_id: item.id, title: meta.title.trim() });
 }
 
 Deno.serve(async (req: Request) => {
@@ -468,7 +468,7 @@ Deno.serve(async (req: Request) => {
         await refreshExisting(admin, item, row);
       }
       for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
-      return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+      return json({ success: true, msg: '¡Añadido: ' + item.title + '!', media_id: item.id, title: item.title });
     }
 
     // 2) Búsqueda -> primer resultado
@@ -506,7 +506,7 @@ Deno.serve(async (req: Request) => {
           await refreshExisting(admin, item, row);
         }
         for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
-        return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
+        return json({ success: true, msg: '¡Añadido: ' + item.title + '!', media_id: item.id, title: item.title });
       }
     }
 

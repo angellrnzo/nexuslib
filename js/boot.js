@@ -192,8 +192,15 @@
         
         if (r.data && r.data.success) {
           showToast(r.data.msg || t('cm.added'), 'success');
+          var _wasEdit = !!NEXUS.state._cmEditId; // capturar antes de cerrar (resetea _cmEditId)
           cerrarModalCollectibleManual();
-          forzarSincronizacion();
+          // en modo edición no se pregunta privacidad (ya existe tracking)
+          var _privP = (!_wasEdit && typeof nexusAskItemPrivado === 'function')
+            ? nexusAskItemPrivado(r.data.media_id, title) : Promise.resolve(false);
+          _privP.then(function(priv) {
+            if (priv) showToast(t('priv.done'), 'success');
+            forzarSincronizacion();
+          });
         } else {
           showToast(r.data.msg || t('cm.erradd'), 'error');
         }

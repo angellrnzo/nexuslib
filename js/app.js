@@ -1857,6 +1857,30 @@
       });
     }
 
+    // Tras añadir un item: preguntar si nace privado. is_private=true lo
+    // oculta del tracking de los vínculos (el item sigue en el catálogo
+    // compartido de pareja). Cualquier respuesta distinta de "Sí" escribe
+    // false explícito — el alta por defecto es compartida. catalog-add
+    // devuelve media_id en res.media_id.
+    function nexusAskItemPrivado(mediaId, titulo) {
+      if (!mediaId || !NEXUS.state._nexusUser) return Promise.resolve(false);
+      return nexusConfirm({
+        title: t('priv.title'),
+        message: t('priv.msg').replace('{title}', titulo || ''),
+        confirmText: t('priv.yes'),
+        cancelText: t('priv.no')
+      }).then(function(priv) {
+        return nexusSb().then(function(sb) {
+          return sb.from('user_media_tracking').upsert(
+            { profile_id: NEXUS.state._nexusUser.id, media_item_id: mediaId, is_private: priv },
+            { onConflict: 'profile_id,media_item_id' });
+        }).then(function(r) {
+          if (r && r.error) throw new Error(r.error.message);
+          return priv;
+        });
+      });
+    }
+
     function ejecutarAgregarDirecto(idOUrl) {
       var btn = document.getElementById('btn-add');
       document.getElementById('search-dropdown').classList.remove('open');
@@ -1868,7 +1892,11 @@
           document.getElementById('inputAgregar').value = '';
           cerrarBusquedaAgregar();
           showToast(res.msg, 'success');
-          forzarSincronizacion();
+          // el sync espera a la respuesta del modal para recoger is_private
+          nexusAskItemPrivado(res.media_id, res.title).then(function(priv) {
+            if (priv) showToast(t('priv.done'), 'success');
+            forzarSincronizacion();
+          });
         } else {
           showToast(res.msg || t('toast.noadd'), 'warning');
         }
@@ -3624,6 +3652,8 @@
         var yes = document.getElementById('confirm-yes');
         yes.textContent = opts.confirmText || t('confirm.yes');
         yes.className = 'pf-btn bk-btn ' + (opts.danger ? 'pf-btn-danger' : 'pf-btn-save');
+        var no = m.querySelector('#modal-confirm .pf-btn-ghost');
+        if (no) no.textContent = opts.cancelText || t('confirm.cancel');
         nexusOverlayOpen('modal-confirm');
       });
     }
