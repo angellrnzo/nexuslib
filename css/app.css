@@ -2043,7 +2043,6 @@
     .fuente-panel {
       display: grid; grid-template-rows: minmax(0,0fr);
       transition: grid-template-rows var(--t-slow) var(--ease-out);
-      background: var(--bg);
     }
     .fuente-accordion.open .fuente-panel { grid-template-rows: minmax(0,1fr); }
     .fuente-panel-inner {
