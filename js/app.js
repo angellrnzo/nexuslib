@@ -1315,14 +1315,22 @@
       cerrarMenuPanel();
       if (open) {
         cerrarTouchInbox();
-        var r = btn.getBoundingClientRect();
-        panel.style.top = (r.bottom + 6) + 'px';
-        panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        // <=768px el panel es bottom-sheet (CSS): no aplicar posicion
+        // dropdown inline ni limpiar restos de una apertura en desktop
+        var isSheet = window.matchMedia('(max-width: 768px)').matches;
+        if (isSheet) { panel.style.top = ''; panel.style.right = ''; }
+        else {
+          var r = btn.getBoundingClientRect();
+          panel.style.top = (r.bottom + 6) + 'px';
+          panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        }
         panel.classList.add('open');
-        // en viewports bajos el panel no cabe bajo el boton: subirlo hasta
-        // que su borde inferior quede dentro del viewport
-        var maxTop = window.innerHeight - panel.offsetHeight - 8;
-        if (r.bottom + 6 > maxTop) panel.style.top = Math.max(8, maxTop) + 'px';
+        if (!isSheet) {
+          // en viewports bajos el panel no cabe bajo el boton: subirlo hasta
+          // que su borde inferior quede dentro del viewport
+          var maxTop = window.innerHeight - panel.offsetHeight - 8;
+          if (r.bottom + 6 > maxTop) panel.style.top = Math.max(8, maxTop) + 'px';
+        }
         btn.classList.add('active');
         history.pushState(null, '', window.location.href);
       }
