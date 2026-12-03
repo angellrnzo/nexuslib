@@ -77,7 +77,7 @@
         return '<div class="stat-bar-row">' +
           '<div class="stat-bar-labels"><span style="color:' + p.color + ';">' + nexusPersonaDot(p, 14) + ' ' +
           (multiPers ? vinculosEsc(p.label || p.key) + ': ' : '') + st[field] + '</span><span>' + pct + '%</span></div>' +
-          '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + pct + '%;background:' + p.color + ';"></div></div>' +
+          '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pct / 100) + ');background:' + p.color + ';"></div></div>' +
         '</div>';
       }
       var multiPers = selPers.length > 1;
@@ -106,7 +106,7 @@
           var pct = Math.min(100, Math.round(media / 10 * 100));
           return '<div class="nd-row">' +
             '<span class="nd-who">' + nexusPersonaDot(p, 14) + (multiPers ? '<span class="nd-name">' + vinculosEsc(p.label || p.key) + '</span>' : '') + '</span>' +
-            '<span class="nd-track"><span class="nd-fill" style="width:' + pct + '%;"></span></span>' +
+            '<span class="nd-track"><span class="nd-fill" style="transform:scaleX(' + (pct / 100) + ');"></span></span>' +
             '<span class="nd-val">' + svgIcon('i-star-half', 'ico-sm') + ' ' + media.toFixed(1) + '</span>' +
             '<span class="nd-meta">' + st.cuenta + ' ' + t('st.ratings') + '</span></div>';
         }).join('');
@@ -306,7 +306,7 @@
               '<div class="stat-bar-labels"><span style="color:' + (p.color || 'var(--accent)') + ';">' +
               nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + ': <strong>' + tp + '</strong></span>' +
               '<span>' + pp + '%</span></div>' +
-              '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + pp + '%;background:' + (p.color || 'var(--accent)') + ';"></div></div>' +
+              '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pp / 100) + ');background:' + (p.color || 'var(--accent)') + ';"></div></div>' +
             '</div>';
           }).join('');
         }
@@ -514,7 +514,7 @@
       var progPct = totTrack > 0 ? Math.round(totComp / totTrack * 100) : 0;
       var prog = '<div class="br-prog"><div class="br-prog-labels"><span>' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.progshare') + '</span>' +
         '<span class="br-prog-val"><b>' + progPct + '%</b> · ' + totComp + '/' + totTrack + '</span></div>' +
-        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + progPct + '%;background:linear-gradient(90deg,var(--accent),var(--gold));"></div></div></div>';
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (progPct / 100) + ');background:linear-gradient(90deg,var(--accent),var(--gold));"></div></div></div>';
       return { lineas: lineasBalance, retos: retosAuto, prog: prog };
     }
 
@@ -532,7 +532,7 @@
         return '<div class="stat-bar-row">' +
           '<div class="stat-bar-labels"><span style="color:' + p.color + ';">' + nexusPersonaDot(p, 14) + ' ' +
           vinculosEsc(p.label || p.key) + ': <strong>' + h + ' h</strong>' + avg + '</span><span>' + pct + '%</span></div>' +
-          '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + pct + '%;background:' + p.color + ';"></div></div>' +
+          '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pct / 100) + ');background:' + p.color + ';"></div></div>' +
         '</div>';
       }).join('');
       var footHoras = totCH > 0

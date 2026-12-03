@@ -435,17 +435,6 @@
     }
     .btn-text:hover { filter: brightness(1.1); }
 
-    #progress-container {
-      width: 100%; display: none; margin-top: 2px;
-      background: color-mix(in srgb, var(--ink) 80%, transparent); border-radius: 8px; overflow: hidden; height: 16px; position: relative;
-    }
-    #progress-bar { height: 100%; background: linear-gradient(90deg, var(--warning), var(--warning-text)); width: 0%; transition: width var(--t-slow) var(--ease-out); }
-    #progress-text {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: bold; color: var(--on-accent);
-    }
-
     .stats-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; margin-top: 6px; }
     .stat-pill {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px;
@@ -1018,7 +1007,7 @@
     .nd-who { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
     .nd-name { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 13ch; width: 13ch; }
     .nd-track { flex: 1; height: 6px; min-width: 40px; background: var(--border); border-radius: 4px; overflow: hidden; }
-    .nd-fill { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b45309, #f59e0b, #fbbf24); transition: width var(--t-slow) var(--ease-out); }
+    .nd-fill { display: block; width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b45309, #f59e0b, #fbbf24); transform-origin: left center; transition: transform var(--t-slow) var(--ease-out); }
     .nd-val { font-size: 12px; font-weight: 800; color: var(--bright); white-space: nowrap; }
     .nd-meta { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
@@ -1057,9 +1046,9 @@
     .stat-bar-labels { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--muted); }
     .stat-bar-labels span:first-child { display: inline-flex; align-items: center; gap: 5px; }
     .stat-bar-track { width: 100%; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; display: flex; }
-    .stat-bar-fill { height: 100%; transition: width var(--t-slow) var(--ease-out); }
-    .stat-bar-fill-angel { height: 100%; background: var(--angel-color); transition: width var(--t-slow) var(--ease-out); }
-    .stat-bar-fill-talmai { height: 100%; background: var(--talmai-color); transition: width var(--t-slow) var(--ease-out); }
+    .stat-bar-fill { height: 100%; width: 100%; transform-origin: left center; transition: transform var(--t-slow) var(--ease-out); }
+    .stat-bar-fill-angel { height: 100%; width: 100%; transform-origin: left center; background: var(--angel-color); transition: transform var(--t-slow) var(--ease-out); }
+    .stat-bar-fill-talmai { height: 100%; width: 100%; transform-origin: left center; background: var(--talmai-color); transition: transform var(--t-slow) var(--ease-out); }
 
     /* MODALES GENERALES */
     #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install, #modal-confirm, #modal-cats, #modal-ayuda {
@@ -2335,7 +2324,7 @@
     .chapter-sep { color: var(--muted); font-weight: 900; font-size: 13px; flex-shrink: 0; }
     .chapter-pct-badge { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: 10px; font-weight: 900; padding: 3px 6px; border-radius: 6px; min-width: 42px; text-align: center; flex-shrink: 0; }
     .reading-progress-track { width: 100%; height: 5px; background: var(--border); border-radius: 5px; overflow: hidden; }
-    .reading-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); width: 0%; transition: width var(--t-slow) var(--ease-out); }
+    .reading-progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); transform: scaleX(0); transform-origin: left center; transition: transform var(--t-slow) var(--ease-out); }
     .card-reading-bar { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
     .card-reading-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--muted); }
 

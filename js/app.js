@@ -3096,7 +3096,7 @@
         const pct = calcularPorcentajeLectura(act, total);
         const txt = (total > 0 ? `Cap. ${act}/${total} (${pct}%)` : `Cap. ${act}`);
         html += `<div class="card-reading-labels"><span style="display:inline-flex;align-items:center;gap:5px;">${nexusPersonaDot(p, 13)} ${txt}</span></div>` +
-                (total > 0 ? `<div class="reading-progress-track"><div class="reading-progress-fill" style="width:${pct}%"></div></div>` : '');
+                (total > 0 ? `<div class="reading-progress-track"><div class="reading-progress-fill" style="transform:scaleX(${pct / 100})"></div></div>` : '');
       });
       return html ? '<div class="card-reading-bar">' + html + '</div>' : '';
     }
@@ -3126,7 +3126,7 @@
     function refrescarPorcentajeUI(k, actual, total) {
       const pct = calcularPorcentajeLectura(actual, total);
       document.getElementById('chap-pct-' + k).innerText = pct + '%';
-      document.getElementById('chap-bar-' + k).style.width = pct + '%';
+      document.getElementById('chap-bar-' + k).style.transform = 'scaleX(' + (pct / 100) + ')';
     }
 
     function actualizarCapitulosUI(persona) {

@@ -141,7 +141,7 @@
           success += data.success_count || 0;
           if (data.errors && data.errors.length) errors.push(...data.errors);
         }
-        document.getElementById('import-progress-bar').style.width = Math.round(((i + chunk.length) / total) * 100) + '%';
+        document.getElementById('import-progress-bar').style.transform = 'scaleX(' + ((i + chunk.length) / total) + ')';
       }
       return { success, errors };
     }
@@ -158,7 +158,7 @@
         if (!items || !items.length) { showToast(t('imp.empty'), 'warning'); return; }
         document.getElementById('import-preview').style.display = 'block';
         document.getElementById('import-preview-info').textContent = items.length + ' ' + t('imp.detected');
-        document.getElementById('import-progress-bar').style.width = '0%';
+        document.getElementById('import-progress-bar').style.transform = 'scaleX(0)';
         document.getElementById('import-result').textContent = t('imp.processing');
         var result = await processImportChunks(items);
         document.getElementById('import-result').textContent = result.success + ' ' + t('imp.imported') + (result.errors.length ? ' | ' + result.errors.length + ' ' + t('imp.errors') : '');

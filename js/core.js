@@ -148,6 +148,9 @@
       if (!NEXUS.state._nexusProfile && NEXUS.state._nexusUser) {
         var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', NEXUS.state._nexusUser.id).single();
         NEXUS.state._nexusProfile = p.data;
+        // cache del handle: nexusPersona() lo usa antes de que el perfil
+        // llegue (evita el flash verde en iconos de persona con cache local)
+        try { if (p.data.username) localStorage.setItem('nexus_persona_key', p.data.username); } catch (e) {}
         // reconciliación: si el remoto no tiene categories pero localStorage
         // sí (cambio hecho antes de cargar el perfil o write remoto fallido),
         // el local es la intención más reciente -> subirlo al perfil
@@ -187,6 +190,9 @@
             typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
         var lm = await sb.from('library_members').select('library_id').eq('profile_id', NEXUS.state._nexusUser.id).limit(1);
         NEXUS.state._nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
+        // si los items en cache ya pintaron personas con el fallback verde
+        // (perfil aun sin resolver), recolorearlas en cuanto llega
+        if (typeof nexusRecolorPersonasByLink === 'function') nexusRecolorPersonasByLink();
       }
       return NEXUS.state._nexusProfile;
       })().finally(function() { NEXUS.state._nexusEnsureProfilePromise = null; });
@@ -196,6 +202,12 @@
     function nexusPersona() {
       // el handle visible es username; fallback al primer nombre del display_name
       if (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.username) return NEXUS.state._nexusProfile.username;
+      // sin perfil resuelto (primer paint con items en cache): el handle
+      // cacheado del ultimo login evita tratar a "ti" como desconocido
+      try {
+        var ck = localStorage.getItem('nexus_persona_key');
+        if (ck) return ck;
+      } catch (e) {}
       return (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.display_name ? NEXUS.state._nexusProfile.display_name.trim() : 'Yo').split(/\s+/)[0];
     }
 
@@ -606,6 +618,7 @@
         try { await sb.auth.signOut(); }
         catch (e) { await sb.auth.signOut({ scope: 'local' }); }
       } catch (e) {}
+      try { localStorage.removeItem('nexus_persona_key'); } catch (e) {}
       nexusFadeReload();
     }
 
