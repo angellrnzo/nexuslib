@@ -89,12 +89,29 @@
     }
 
     html.modal-open, body.modal-open { overflow: hidden !important; overscroll-behavior: none; }
-    /* con modal abierto, header/menus quedan ocultos bajo la capa del modal
-       (el overlay es translúcido: sin visibility se ven "fantasma" y el texto
-       del header pierde contraste contra el backdrop) */
-    html.modal-open .top-header,
+    /* el header (tabs + busqueda) queda FIJO por encima del backdrop del
+       modal: z-index sobre --layer-modal. Queda visible e inerte
+       (pointer-events:none — los clicks pasan al backdrop y cierran).
+       filter-panel/menu-panel siguen ocultos: son popups transitorios. */
     html.modal-open .filter-panel,
     html.modal-open .menu-panel { visibility: hidden; }
+    html.modal-open .top-header { pointer-events: none; }
+    /* en desktop los modales se anclan debajo del header fijo para que la
+       tarjeta nunca quede tapada por el (min-width:769px — en movil los
+       modales son bottom-sheets que ya no llegan a la zona del header) */
+    @media (min-width: 769px) {
+      html.modal-open #modal, html.modal-open #modal-papelera, html.modal-open #modal-match,
+      html.modal-open #modal-vinculos, html.modal-open #modal-import, html.modal-open #modal-collectible-manual,
+      html.modal-open #modal-calendario, html.modal-open #modal-install, html.modal-open #modal-cats,
+      html.modal-open #modal-ayuda {
+        align-items: flex-start;
+        /* ~140px de header + holgura (el banner offline lo baja otros ~28px) */
+        padding-top: calc(170px + env(safe-area-inset-top, 0px));
+      }
+      html.modal-open .modal-content {
+        max-height: calc(100dvh - 190px - env(safe-area-inset-top, 0px));
+      }
+    }
     body.view-stats {
       padding-top: calc(62px + env(safe-area-inset-top, 0px));
     }
@@ -141,7 +158,9 @@
       width: auto;
       max-width: 1400px;
       margin: 0 auto;
-      z-index: var(--layer-dropdown);
+      /* por encima de --layer-modal: el header queda fijo y visible
+         cuando se abre un modal (ver regla html.modal-open arriba) */
+      z-index: calc(var(--layer-modal) + 1);
       display: flex;
       flex-direction: column;
       gap: 6px;
