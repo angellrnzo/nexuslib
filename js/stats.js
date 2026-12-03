@@ -29,12 +29,11 @@
       let totalElementos = 0;
       var stats = {};
       pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0, horasComp: 0, compHoras: 0 }; });
-      let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
+      let distribucion = {};
 
       nexusCatIds().forEach(cat => {
         var lista = NEXUS.state.itemsByCategory[cat] || [];
-        var dl = { 'Peliculas_Series': 'Cine/Series' }[cat] || cat;
-        distribucion[dl] = (distribucion[dl] || 0) + lista.length;
+        distribucion[cat] = (distribucion[cat] || 0) + lista.length;
       });
 
       catsToProcess.forEach(cat => {
@@ -451,30 +450,22 @@
       '</div>';
     }
 
-    // paleta por categoria para barra apilada y chips del detalle de Total
-    var STATS_CAT_COLORS = {
-      'Juegos': '#66c0f4',
-      'Cine/Series': '#a78bfa',
-      'Libros': '#34d399',
-      'Mangas': '#fb7185',
-      'Coleccionables': '#ffd700'
-    };
-    var STATS_CAT_ICONS = { 'Juegos': 'i-gamepad', 'Cine/Series': 'i-film', 'Libros': 'i-book', 'Mangas': 'i-manga', 'Coleccionables': 'i-star' };
-    var STATS_CAT_I18N = { 'Juegos': 'Juegos', 'Cine/Series': 'Peliculas_Series', 'Libros': 'Libros', 'Mangas': 'Mangas', 'Coleccionables': 'Coleccionables' };
-
     // desglose por categoria dentro de la tarjeta "Total" (spec Gemini):
-    // barra segmentada + grid de chips con cantidad y % del total
+    // barra segmentada + grid de chips con cantidad y % del total.
+    // Itera el registry NEXUS.CATS (color pc + icono) — una categoría nueva
+    // entra sola, sin listas paralelas que mantener
     function nexusStatsBreakdown(distribucion) {
-      var total = Object.keys(distribucion).reduce(function(a, k) { return a + (distribucion[k] || 0); }, 0);
+      var cats = (typeof nexusCategories === 'function') ? nexusCategories() : [];
+      var total = cats.reduce(function(a, c) { return a + (distribucion[c.id] || 0); }, 0);
       if (!total) return '';
       var bar = '', chips = '';
-      Object.keys(STATS_CAT_COLORS).forEach(function(k) {
-        var n = distribucion[k] || 0;
+      cats.forEach(function(c) {
+        var n = distribucion[c.id] || 0;
         var pct = Math.round(n / total * 1000) / 10;
-        var col = STATS_CAT_COLORS[k];
-        if (n > 0) bar += '<i style="width:' + pct + '%;background:' + col + ';" title="' + escaparHTML(catText(STATS_CAT_I18N[k], 'label')) + ': ' + n + '"></i>';
+        var col = c.pc || 'var(--accent)';
+        if (n > 0) bar += '<i style="width:' + pct + '%;background:' + col + ';" title="' + escaparHTML(catText(c.id, 'label')) + ': ' + n + '"></i>';
         chips += '<div class="tc-chip" style="--cc:' + col + ';">' +
-          '<span class="tc-info">' + svgIcon(STATS_CAT_ICONS[k], 'ico-sm') + '<span>' + escaparHTML(catText(STATS_CAT_I18N[k], 'label')) + '</span></span>' +
+          '<span class="tc-info">' + svgIcon(c.icon, 'ico-sm') + '<span>' + escaparHTML(catText(c.id, 'label')) + '</span></span>' +
           '<span class="tc-data"><b>' + n + '</b><i>' + pct + '%</i></span>' +
         '</div>';
       });

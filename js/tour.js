@@ -25,6 +25,7 @@ function nexusTourStart() {
   wrap.innerHTML =
     '<div class="nt-rect nt-top"></div><div class="nt-rect nt-right"></div>' +
     '<div class="nt-rect nt-bottom"></div><div class="nt-rect nt-left"></div>' +
+    '<div class="nt-block"></div>' +
     '<div class="nt-ring"></div>' +
     '<div class="nt-bubble">' +
       '<div class="nt-head"><span class="nt-step"></span></div>' +
@@ -107,6 +108,9 @@ function nexusTourPosition() {
   q('.nt-right').style.cssText = 'left:' + R + 'px;top:' + T + 'px;width:' + Math.max(0, vw - R) + 'px;height:' + (B - T) + 'px';
   q('.nt-bottom').style.cssText = 'left:0;top:' + B + 'px;width:' + vw + 'px;height:' + Math.max(0, vh - B) + 'px';
   q('.nt-left').style.cssText = 'left:0;top:' + T + 'px;width:' + L + 'px;height:' + (B - T) + 'px';
+  // bloquea interacción en el hueco: los anchors no deben abrir paneles
+  // que queden bajo el overlay durante el tour
+  q('.nt-block').style.cssText = 'left:' + L + 'px;top:' + T + 'px;width:' + (R - L) + 'px;height:' + (B - T) + 'px';
   q('.nt-ring').style.cssText = 'left:' + (L - 3) + 'px;top:' + (T - 3) + 'px;width:' + (R - L + 6) + 'px;height:' + (B - T + 6) + 'px';
   // el anillo hereda el border-radius del ancla (btn-circle → círculo)
   try { q('.nt-ring').style.borderRadius = getComputedStyle(a.el).borderRadius || ''; } catch (e) {}

@@ -2473,6 +2473,13 @@
       transition: top var(--t-slow) var(--ease-out), left var(--t-slow) var(--ease-out),
                   width var(--t-slow) var(--ease-out), height var(--t-slow) var(--ease-out);
     }
+    .nt-block {
+      position: fixed; pointer-events: auto;
+      /* capa transparente sobre el hueco: bloquea clicks/taps en el ancla
+         para que no abran paneles que queden bajo el overlay del tour */
+      transition: top var(--t-slow) var(--ease-out), left var(--t-slow) var(--ease-out),
+                  width var(--t-slow) var(--ease-out), height var(--t-slow) var(--ease-out);
+    }
     .nt-ring {
       position: fixed; pointer-events: none;
       border: 2px solid var(--accent); border-radius: var(--radius-base, 12px);

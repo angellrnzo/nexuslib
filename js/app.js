@@ -1584,7 +1584,10 @@
     // JSON.stringify no escapa apóstrofes: dentro de data-args='...' un '
     // cerraria el atributo y romperia/injectaria HTML. &#39; decodifica a '
     // en el atributo -> JSON.parse recibe el valor original intacto.
-    function nexusJQ(v) { return JSON.stringify(v).replace(/'/g, '&#39;'); }
+    // data-args va en atributo HTML: & se escapa PRIMERO (si el contenido
+    // trae &quot;/&amp; literales, sin esto el parser los decodifica y
+    // JSON.parse recibe otro string -> lookup de preset falla)
+    function nexusJQ(v) { return JSON.stringify(v).replace(/&/g, '&amp;').replace(/'/g, '&#39;'); }
 
     const FALLBACK_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='100%25' height='100%25' fill='%23171a21'/><rect x='8' y='8' width='284' height='434' fill='none' stroke='%23333a45' stroke-width='2'/><path d='M150 190l40 78-40 78-40-78z' fill='none' stroke='%23556' stroke-width='3' stroke-linejoin='round'/></svg>";
 
