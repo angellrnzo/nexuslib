@@ -402,7 +402,7 @@
         var c = meta[id];
         if (!c) return '';
         var hidden = p.hidden.indexOf(id) !== -1;
-        return '<div class="cat-row' + (hidden ? ' hidden-cat' : '') + '" style="--pc:' + c.pc + '">' +
+        return '<div class="cat-row' + (hidden ? ' hidden-cat' : '') + '" style="--pc:' + c.pc + '" data-catrow="' + id + '">' +
           '<svg class="ico cat-grip"><use href="#i-sort"/></svg>' +
           '<span class="cat-label"><svg class="ico"><use href="#' + c.icon + '"/></svg>' + escaparHTML(t('cat.' + id)) + '</span>' +
           '<span class="cat-actions">' +
@@ -416,10 +416,11 @@
       if (row) {
         var names = Object.keys(p.presets || {});
         row.innerHTML = names.length ? names.map(function(nm) {
-          return '<span class="cat-preset-chip" data-act="catsApplyPreset" data-args=\'' + nexusJQ([nm]) + '\'>' + escaparHTML(nm) +
-            ' <span data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\' data-stop="1" title="' + escaparHTML(t('cats.preset.del')) + '">×</span></span>';
-        }).join('') : '<span style="font-size:11px;color:var(--muted);">' + escaparHTML(t('cats.presets.empty')) + '</span>';
+          return '<span class="cat-preset-wrap"><button type="button" class="cat-preset-chip" data-act="catsApplyPreset" data-args=\'' + nexusJQ([nm]) + '\'>' + escaparHTML(nm) + '</button>' +
+            '<button type="button" class="cat-preset-del" data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\'" title="' + escaparHTML(t('cats.preset.del')) + '" aria-label="' + escaparHTML(t('cats.preset.del')) + '">×</button></span>';
+        }).join('') : '<span class="cats-presets-empty">' + escaparHTML(t('cats.presets.empty')) + '</span>';
       }
+      catsBindDrag();
     }
     function abrirCatsModal() {
       nexusRenderCatsModal();
@@ -431,6 +432,13 @@
       m.style.opacity = '0';
       setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
     }
+    function nexusCatsRefocusRow(id) {
+      setTimeout(function() {
+        var row = document.querySelector('#cats-body [data-catrow="' + id + '"]');
+        var btn = row && row.querySelector('.cat-actions button:not([disabled])');
+        if (btn) btn.focus();
+      }, 0);
+    }
     function catsMove(id, dir) {
       var p = nexusCatPrefs();
       var i = p.order.indexOf(id);
@@ -439,6 +447,7 @@
       var order = p.order.slice();
       var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
       nexusCatsSave({ order: order });
+      nexusCatsRefocusRow(id);
     }
     function catsToggle(id) {
       var p = nexusCatPrefs();
@@ -453,6 +462,7 @@
         hidden.splice(i, 1);
       }
       nexusCatsSave({ hidden: hidden });
+      nexusCatsRefocusRow(id);
     }
     function catsApplyPreset(name) {
       var p = nexusCatPrefs();
@@ -478,6 +488,66 @@
       nexusCatsSave({ presets: presets });
       if (inp) inp.value = '';
       showToast && showToast(t('cats.preset.saved'), 'success');
+    }
+    // drag & drop táctil/mouse en el grip de cada fila (pointer events)
+    function catsBindDrag() {
+      var body = document.getElementById('cats-body');
+      if (!body) return;
+      body.querySelectorAll('.cat-grip').forEach(function(grip) {
+        grip.addEventListener('pointerdown', function(e) {
+          var row = grip.closest('.cat-row');
+          var rows = Array.prototype.slice.call(body.querySelectorAll('.cat-row'));
+          var idx = rows.indexOf(row);
+          if (idx === -1 || e.button > 0) return;
+          e.preventDefault();
+          var p0 = nexusCatPrefs();
+          var startY = e.clientY, dy = 0, target = idx, moved = false;
+          var rh = row.offsetHeight + 6; // alto + margin-bottom de .cat-row
+          var tops = rows.map(function(r) { return r.offsetTop; });
+          row.classList.add('cat-dragging');
+          document.body.classList.add('cat-dragging-body');
+          try { row.setPointerCapture(e.pointerId); } catch (err) {}
+          function paint() {
+            rows.forEach(function(r, i) {
+              if (i === idx) { r.style.transform = 'translateY(' + dy + 'px)'; return; }
+              var shift = 0;
+              if (target > idx && i > idx && i <= target) shift = -rh;
+              else if (target < idx && i >= target && i < idx) shift = rh;
+              r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+            });
+          }
+          function onMove(ev) {
+            dy = ev.clientY - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            var y = tops[idx] + dy + rh / 2 - 3;
+            var nt = 0;
+            for (var i = 0; i < rows.length; i++) {
+              if (tops[i] + rows[i].offsetHeight / 2 < y) nt = i + 1; else break;
+            }
+            nt = Math.max(0, Math.min(rows.length - 1, nt));
+            if (nt !== target) { target = nt; paint(); }
+          }
+          function onUp() {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+            row.classList.remove('cat-dragging');
+            document.body.classList.remove('cat-dragging-body');
+            rows.forEach(function(r) { r.style.transform = ''; });
+            if (moved && target !== idx) {
+              var order = p0.order.slice();
+              var id = order.splice(idx, 1)[0];
+              order.splice(target, 0, id);
+              nexusCatsSave({ order: order });
+            } else if (typeof nexusRenderCatsModal === 'function') {
+              nexusRenderCatsModal(); // restaurar clases sin guardar
+            }
+          }
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onUp);
+          document.addEventListener('pointercancel', onUp);
+        });
+      });
     }
 
     // ==================== AYUDA / NOVEDADES ====================
@@ -660,6 +730,7 @@
       document.documentElement.lang = NEXUS_LANG;
       document.querySelectorAll('[data-i18n]').forEach(function(el) { el.textContent = t(el.getAttribute('data-i18n')); });
       document.querySelectorAll('[data-i18n-ph]').forEach(function(el) { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+      document.querySelectorAll('[data-i18n-aria]').forEach(function(el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
       applyStaticI18nTitles();
     }
 

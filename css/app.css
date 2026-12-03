@@ -2434,3 +2434,23 @@
       pointer-events: auto; cursor: pointer;
     }
     .nexus-tip.on { opacity: 1; transform: translateY(0); }
+
+    /* drag & drop de categorías (modal gestión) */
+    .cat-grip { cursor: grab; touch-action: none; flex-shrink: 0; }
+    .cat-grip:active { cursor: grabbing; }
+    .cat-row { transition: transform var(--t-fast) var(--ease-out); }
+    .cat-row.cat-dragging {
+      position: relative; z-index: 6;
+      box-shadow: var(--shadow-popover);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      transition: none;
+    }
+    body.cat-dragging-body { user-select: none; -webkit-user-select: none; }
+
+    .cats-presets-empty { font-size: 11px; color: var(--muted); }
+    .cat-preset-wrap { display: inline-flex; align-items: center; gap: 2px; }
+    .cat-preset-del {
+      border: none; background: transparent; color: var(--muted); cursor: pointer;
+      font-size: 13px; line-height: 1; padding: 2px 5px; border-radius: 6px;
+    }
+    .cat-preset-del:hover { color: var(--danger, #f87171); background: color-mix(in srgb, var(--danger, #f87171) 12%, transparent); }

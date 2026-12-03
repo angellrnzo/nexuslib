@@ -790,16 +790,16 @@
 
   <!-- MODAL GESTIÓN DE CATEGORÍAS (orden/visibilidad/presets — beta) -->
   <div id="modal-cats" role="presentation" data-act="cerrarCatsModal">
-    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:480px;">
-      <button class="modal-close" data-act="cerrarCatsModal"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg txt-links"><use href="#i-sort"/></svg> <span data-i18n="cats.title">Categorías</span></h2>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cats-modal-title" data-stop="1" style="max-width:480px;">
+      <button class="modal-close" data-act="cerrarCatsModal" data-i18n-title="btn.cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title" id="cats-modal-title"><svg class="ico ico-lg txt-links"><use href="#i-sort"/></svg> <span data-i18n="cats.title">Categorías</span></h2>
       <p class="cats-desc" data-i18n="cats.desc">Ordena y muestra u oculta las categorías del menú. Los cambios se guardan en tu perfil.</p>
       <div id="cats-body"></div>
       <div class="cats-presets">
         <div class="sp-label mb-6" data-i18n="cats.presets">Presets</div>
         <div id="cats-presets-row" class="cats-presets-row"></div>
         <div class="cats-presets-save">
-          <input type="text" id="cats-preset-name" class="vinc-field" data-i18n-ph="cats.preset.ph" maxlength="30">
+          <input type="text" id="cats-preset-name" class="vinc-field" data-i18n-ph="cats.preset.ph" data-i18n-aria="cats.preset.ph" maxlength="30">
           <button type="button" class="btn btn-text btn-text-sm" data-act="catsSavePreset" data-i18n="cats.preset.save">Guardar</button>
         </div>
       </div>
@@ -808,9 +808,9 @@
 
   <!-- MODAL AYUDA / NOVEDADES (permanente) -->
   <div id="modal-ayuda" role="presentation" data-act="cerrarAyudaModal">
-    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:560px;">
-      <button class="modal-close" data-act="cerrarAyudaModal"><svg class="ico"><use href="#i-x"/></svg></button>
-      <h2 class="modal-title"><svg class="ico ico-lg txt-accent"><use href="#i-chat"/></svg> <span data-i18n="ayuda.title">Ayuda y novedades</span></h2>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="ayuda-modal-title" data-stop="1" style="max-width:560px;">
+      <button class="modal-close" data-act="cerrarAyudaModal" data-i18n-title="btn.cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title" id="ayuda-modal-title"><svg class="ico ico-lg txt-accent"><use href="#i-chat"/></svg> <span data-i18n="ayuda.title">Ayuda y novedades</span></h2>
       <div class="ayuda-body">
         <div class="sp-label mb-6" data-i18n="ayuda.guia">Cómo usar NexusLib</div>
         <ul id="ayuda-guia" class="ayuda-list"></ul>
@@ -822,8 +822,8 @@
 
   <!-- MODAL BIENVENIDA (primera vez — se muestra una sola vez) -->
   <div id="modal-bienvenida" role="presentation" data-act="cerrarBienvenida">
-    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:460px;">
-      <h2 class="modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="bienv.title">Bienvenido a NexusLib</span></h2>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="bienv-modal-title" data-stop="1" style="max-width:460px;">
+      <h2 class="modal-title" id="bienv-modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="bienv.title">Bienvenido a NexusLib</span></h2>
       <p class="cats-desc" data-i18n="bienv.desc">Tu biblioteca unificada de juegos, películas, libros y coleccionables. Esto es lo básico para empezar:</p>
       <ol id="bienvenida-pasos" class="ayuda-list"></ol>
       <button type="button" class="btn btn-trailer" style="width:100%;margin-top:16px;" data-act="cerrarBienvenida" data-i18n="bienv.btn">Empezar</button>
