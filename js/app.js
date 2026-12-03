@@ -808,6 +808,9 @@
       applyStaticI18n();
       nexusRenderCatTabs();
       cargarCategoria(_homeCat, false);
+      // ancla de historial: la categoria inicial es la entrada base del
+      // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
+      history.pushState({ nexusCat: _homeCat }, '', window.location.href);
       setTimeout(nexusSyncHeaderSpace, 50);
       // guía inicial: tour spotlight primera vez (tour.js); flag
       // profiles.preferences.onboarded + localStorage nexus_onboarded.
@@ -894,12 +897,18 @@
           cerrarBusquedaAgregar();
           history.pushState(null, '', window.location.href);
         }
+        else if (event.state && (event.state.nexusCat || event.state.nexusStats)) {
+          // entrada de categoria/stats: retroceder a la vista anterior real
+          // (sin pushState — la entrada ya existe; el back avanza de verdad)
+          var _st = event.state.nexusStats ? 'Estadisticas' : event.state.nexusCat;
+          if (_st !== NEXUS.state.currentCategory) cambiarCategoria(_st, true);
+        }
         else {
           // back = volver a la primera categoría visible (pantalla por
           // defecto) desde cualquier vista; en ella el back se consume
           // aqui para no salir de la app
           var _homeCat = nexusCatVisibleIds()[0] || 'Juegos';
-          if (NEXUS.state.currentCategory !== _homeCat) cambiarCategoria(_homeCat);
+          if (NEXUS.state.currentCategory !== _homeCat) cambiarCategoria(_homeCat, true);
           history.pushState(null, '', window.location.href);
         }
       });
@@ -1026,7 +1035,7 @@
       autocompletarAgregarDebounced();
     }
 
-    function cambiarCategoria(cat) {
+    function cambiarCategoria(cat, fromPop) {
       if (cat === NEXUS.state.currentCategory) return;
       var _catOrder = nexusCatIds();
       var _prevIdx = _catOrder.indexOf(NEXUS.state.currentCategory);
@@ -1058,7 +1067,7 @@
         controlsBox.style.display = 'none';
         statsView.style.display = 'flex';
         document.body.classList.add('view-stats');
-        history.pushState({ nexusStats: 1 }, '', window.location.href);
+        if (!fromPop) history.pushState({ nexusStats: 1 }, '', window.location.href);
         statsView.classList.remove('stats-exit');
         statsView.classList.remove('stats-enter');
         statsView._exitToken = (statsView._exitToken || 0) + 1;
@@ -1124,6 +1133,10 @@
       configurarFiltrosCategoria(cat);
       resetFiltros(true);
       cargarCategoria(cat, false);
+      // entrada de historial por categoria: el back retrocede de verdad
+      // por las vistas visitadas (ver popstate). fromPop = navegacion
+      // disparada por el propio back — no re-empujar
+      if (!fromPop) history.pushState({ nexusCat: cat }, '', window.location.href);
     }
 
     function cargarCategoria(cat, forzarRed) {
