@@ -477,6 +477,16 @@
     .menu-item:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
     a.menu-item { text-decoration: none; }
     .menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+    /* headers de sección: el menú creció a 14 items y sin agrupación
+       desbordaba en pantallas de portatil */
+    .menu-label {
+      padding: 8px 12px 3px; font-size: 10px; font-weight: 800;
+      letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+    }
+    .menu-panel > .menu-label:first-child { padding-top: 4px; }
+    /* hint de scroll: sombra interna inferior fija — el scrollbar global
+       está oculto por diseño y sin ella no se percibe que hay más items */
+    .menu-panel { box-shadow: var(--shadow-base), inset 0 -18px 18px -18px color-mix(in srgb, var(--bg) 85%, transparent); }
     .menu-badge {
       display: none; margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
       border-radius: 99px; background: var(--wish); color: var(--bright); font-size: 10px;

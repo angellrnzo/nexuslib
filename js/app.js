@@ -3818,15 +3818,20 @@
         };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
+        // no interferir con drags internos (p.ej. grip de categorias):
+        // el touch que empieza en .cat-grip es para reordenar, no para cerrar
+        function esDragInterno(t) { return !!(t && t.closest && t.closest('.cat-grip')); }
         mc.addEventListener('touchstart', function(e) {
+          if (esDragInterno(e.target)) { dragging = false; return; }
+          if (document.body.classList.contains('cat-dragging-body')) { dragging = false; return; }
           if (mc.scrollTop <= 0 && e.touches.length === 1) { sy = e.touches[0].clientY; dragging = true; }
         }, { passive: true });
         mc.addEventListener('touchmove', function(e) {
-          if (!dragging || e.touches.length !== 1) return;
+          if (!dragging || e.touches.length !== 1 || document.body.classList.contains('cat-dragging-body')) return;
           var dy = e.touches[0].clientY - sy;
           if (dy > 0) mc.style.transform = 'translateY(' + Math.min(dy, 220) + 'px)';
         }, { passive: true });
-        mc.addEventListener('touchend', function() {
+        mc.addEventListener('touchend', function(e) {
           if (!dragging) return;
           dragging = false;
           var m = mc.style.transform.match(/translateY\((\d+)px\)/);
