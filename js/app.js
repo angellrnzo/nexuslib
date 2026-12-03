@@ -408,7 +408,7 @@
           '<span class="cat-actions">' +
           '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",-1]\' ' + (i === 0 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.up')) + '"><svg class="ico ico-sm" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button>' +
           '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",1]\' ' + (i === p.order.length - 1 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.down')) + '"><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg></button>' +
-          '<button type="button" class="btn btn-text btn-text-sm" data-act="catsToggle" data-args=\'["' + id + '\']\'>' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '</button>' +
+          '<button type="button" class="btn btn-circle cat-vis-btn' + (hidden ? '' : ' active') + '" data-act="catsToggle" data-args=\'["' + id + '\']\' title="' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '" aria-label="' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '"><svg class="ico ico-sm"><use href="#' + (hidden ? 'i-eye-off' : 'i-eye') + '"/></svg></button>' +
           '</span></div>';
       }).join('');
       // presets
@@ -463,6 +463,21 @@
       }
       nexusCatsSave({ hidden: hidden });
       nexusCatsRefocusRow(id);
+    }
+    async function catsReset() {
+      var ok = await nexusConfirm({
+        title: t('cats.reset.title'),
+        message: t('cats.reset.msg'),
+        confirmText: t('cats.reset.yes'),
+        danger: true
+      });
+      if (!ok) return;
+      // estado base: orden por defecto + todas visibles; los presets se conservan
+      nexusCatsSave({ order: nexusCatDefaultIds(), hidden: [] });
+      setTimeout(function() {
+        var b = document.querySelector('#modal-cats .filter-reset');
+        if (b) b.focus();
+      }, 0);
     }
     function catsApplyPreset(name) {
       var p = nexusCatPrefs();
