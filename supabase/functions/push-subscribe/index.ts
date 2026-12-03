@@ -1,4 +1,5 @@
 import { json, options, requireUser, errMsg } from '../_shared/http.ts';
+import { isAllowedPushEndpoint } from '../_shared/webpush.ts';
 
 // push-subscribe — gestiona las suscripciones Web Push del usuario.
 //
@@ -20,6 +21,8 @@ function sanitizeSub(body: Record<string, unknown>) {
   const p256dh = typeof keys.p256dh === 'string' ? keys.p256dh : '';
   const auth = typeof keys.auth === 'string' ? keys.auth : '';
   if (!endpoint.startsWith('https://') || !p256dh || !auth) return null;
+  // SSRF guard: solo endpoints de push services conocidos
+  if (!isAllowedPushEndpoint(endpoint)) return null;
   return { endpoint, p256dh, auth };
 }
 

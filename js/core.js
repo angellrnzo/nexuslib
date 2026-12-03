@@ -149,7 +149,11 @@
       }
       if (!NEXUS.state._nexusProfile && NEXUS.state._nexusUser) {
         var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', NEXUS.state._nexusUser.id).single();
-        NEXUS.state._nexusProfile = p.data;
+        NEXUS.state._nexusProfile = p.data || null;
+        if (!p.data) {
+          // error transitorio de red/RLS: no cachear — la próxima llamada
+          // reintenta (el guard de arriba exige _nexusProfile null)
+        } else {
         // cache del handle: nexusPersona() lo usa antes de que el perfil
         // llegue (evita el flash verde en iconos de persona con cache local)
         try { if (p.data.username) localStorage.setItem('nexus_persona_key', p.data.username); } catch (e) {}
@@ -190,6 +194,7 @@
         // prefs de categorías remotas: refrescar tabs si llegaron después del init
         if (p.data && p.data.preferences && p.data.preferences.categories &&
             typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
+        }
         var lm = await sb.from('library_members').select('library_id').eq('profile_id', NEXUS.state._nexusUser.id).limit(1);
         NEXUS.state._nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
         // si los items en cache ya pintaron personas con el fallback verde
@@ -1036,6 +1041,13 @@
       return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
+    }
+
+    // URL segura para href: solo http(s) — un valor javascript:/data: en un
+    // campo compartido (fuente de pareja, mods, releases) no debe ser clicable
+    function nexusSafeHttpUrl(u) {
+      u = String(u || '').trim();
+      return /^https?:\/\//i.test(u) ? u : '';
     }
 
     function abrirVinculosModal() {

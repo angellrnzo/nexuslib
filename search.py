@@ -9,7 +9,8 @@
 import sys
 from pathlib import Path
 
-ARCHIVOS = ['index.html', 'css/app.css', 'js/core.js', 'js/app.js', 'js/boot.js']
+ARCHIVOS = ['index.html', 'css/app.css'] + [f'js/{n}.js' for n in
+    ['app', 'backup', 'boot', 'calendar', 'core', 'i18n', 'import', 'stats', 'tour', 'umami']]
 
 def buscar(patron):
     patron_lower = patron.lower()

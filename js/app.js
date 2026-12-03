@@ -1654,7 +1654,9 @@
       setTimeout(function() { hb.remove(); }, 650);
     }
     function nexusToggleDeseadoCard(it) {
-      var me = (NEXUS.state._personas || []).find(function(p) { return p.mine; });
+      // _personas no lleva flag 'mine' — la persona propia se resuelve por
+      // item via nexusItemPersonas (sufijo == nexusPersona, case-insensitive)
+      var me = nexusItemPersonas(it).filter(function(p) { return p.mine; })[0];
       if (!me) return;
       var suf = me.suffix;
       var nuevo = !Boolean(it['deseado' + suf]);
@@ -1909,7 +1911,6 @@
     // sinSummary=true en modo tabs: el resumen (sum-*) vive en el tab, no aqui
     function nexusPersonaAccordionHTML(p, esLectura, showProg, sinSummary) {
       var k = p.key, n = p.suffix, lbl = p.label || k;
-      var jsN = String(n).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       var progDisp = showProg ? 'block' : 'none';
       var chapDisp = esLectura ? 'block' : 'none';
       // horas jugadas: solo Juegos y solo la persona propia (las horas no
@@ -2864,16 +2865,17 @@
       modsSetList(order.map(function(v) {
         var rows = groups[v].map(function(m) {
           var src = MODS_SOURCE_LABEL[m.source] ? t(MODS_SOURCE_LABEL[m.source]) : m.source;
+          var murl = nexusSafeHttpUrl(m.url);
           return '<div class="mod-row">'
             + '<div class="mod-row-main">'
-            +   '<div class="mod-name">' + (m.url
-                  ? '<a href="' + escaparHTML(m.url) + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">' + escaparHTML(m.name) + '</a>'
+            +   '<div class="mod-name">' + (murl
+                  ? '<a href="' + escaparHTML(murl) + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">' + escaparHTML(m.name) + '</a>'
                   : escaparHTML(m.name)) + '</div>'
             +   '<div class="mod-meta"><span class="mod-source">' + escaparHTML(src) + '</span><span class="mod-version">' + escaparHTML(v) + '</span></div>'
             +   (m.notes ? '<div class="mod-notes">' + escaparHTML(m.notes) + '</div>' : '')
             + '</div>'
             + '<div class="mod-actions">'
-            +   (m.url ? '<a class="mod-act" href="' + escaparHTML(m.url) + '" target="_blank" rel="noopener noreferrer" title="' + t('btn.open') + '" aria-label="' + escaparHTML(t('btn.open')) + '"><svg class="ico ico-sm"><use href="#i-globe"/></svg></a>' : '')
+            +   (murl ? '<a class="mod-act" href="' + escaparHTML(murl) + '" target="_blank" rel="noopener noreferrer" title="' + t('btn.open') + '" aria-label="' + escaparHTML(t('btn.open')) + '"><svg class="ico ico-sm"><use href="#i-globe"/></svg></a>' : '')
             +   '<button class="mod-act del" data-act="nexusModBorrar" data-args="[&quot;' + m.id + '&quot;]" title="' + t('btn.del') + '" aria-label="' + escaparHTML(t('btn.del')) + '"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>'
             + '</div></div>';
         }).join('');
@@ -3068,7 +3070,9 @@
         if (empty) empty.style.display = 'none';
         if (count) count.textContent = '1';
         if (urlEl) {
-          urlEl.href = v;
+          var safeUrl = nexusSafeHttpUrl(v);
+          if (safeUrl) { urlEl.href = safeUrl; urlEl.removeAttribute('aria-disabled'); }
+          else { urlEl.removeAttribute('href'); }
           urlEl.textContent = v.replace(/^https?:\/\//, '');
         }
         if (input && !input.value.trim()) input.value = v;
@@ -3541,7 +3545,7 @@
       if (!inp) return;
       var raw = inp.value.trim();
       var v = raw === '' ? null : Math.round(Number(raw) * 10) / 10;
-      if (v !== null && (isNaN(v) || v < 0)) { showToast && showToast(t('err.prefix') + 'horas', 'error'); return; }
+      if (v !== null && (isNaN(v) || v < 0)) { showToast && showToast(t('err.prefix') + t('pa.horas'), 'error'); return; }
       if (v !== null && v > 9999) v = 9999;
       inp.value = v === null ? '' : v;
       it['horas' + persona] = v;

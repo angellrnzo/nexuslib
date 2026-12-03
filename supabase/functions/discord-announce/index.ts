@@ -39,11 +39,14 @@ Deno.serve(async (req: Request) => {
   const from = todayISO();
   const to = new Date(Date.now() + ANNOUNCE_DAYS * 86400000).toISOString().slice(0, 10);
 
+  // solo sets no anunciados aún — announced_at es el dedup persistente
+  // (un re-run manual o un cambio de ventana no re-anuncia lo ya enviado)
   const { data: rows, error } = await admin
     .from('cached_releases')
-    .select('source, title, release_date, url, detail')
+    .select('source, external_key, title, release_date, url, detail')
     .gte('release_date', from)
     .lt('release_date', to)
+    .is('announced_at', null)
     .order('release_date', { ascending: true });
   if (error) return json({ error: error.message }, 500);
   if (!rows || rows.length === 0) return json({ ok: true, announced: 0 });
@@ -58,9 +61,17 @@ Deno.serve(async (req: Request) => {
 
   let sent = 0;
   const errors: string[] = [];
+  const markAnnounced = async (items: typeof rows) => {
+    for (const it of items) {
+      await admin.from('cached_releases')
+        .update({ announced_at: new Date().toISOString() })
+        .eq('source', it.source).eq('external_key', it.external_key);
+    }
+  };
   for (const [day, items] of [...byDay.entries()].sort()) {
     // partir el dia en bloques que quepan en 2000 chars
     let chunk: string[] = [];
+    let chunkItems: typeof items = [];
     let len = 0;
     const flush = async () => {
       if (!chunk.length) return;
@@ -72,14 +83,14 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(10000),
       });
       if (!res.ok) errors.push(`${day}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-      else sent++;
-      chunk = []; len = 0;
+      else { sent++; await markAnnounced(chunkItems); }
+      chunk = []; chunkItems = []; len = 0;
     };
     for (const it of items) {
       const label = SOURCE_LABEL[it.source] || it.source;
       const line = `• [${it.title}](${it.url}) — ${label}`;
       if (len + line.length + 1 > 1900) await flush();
-      chunk.push(line); len += line.length + 1;
+      chunk.push(line); chunkItems.push(it); len += line.length + 1;
     }
     await flush();
     await new Promise(r => setTimeout(r, 400)); // rate limit friendly

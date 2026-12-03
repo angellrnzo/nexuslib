@@ -16,7 +16,7 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 | `js/import.js` | ~170 | Bulk import CSV/JSON: parser, modal, chunks → `bulk_import_library_items` |
 | `js/boot.js` | ~215 | Beacon de errores → `client-errors`, collectible manual, registro del service worker |
 | `js/umami.js` | ~1 | Analítica Umami |
-| `service-worker.js` | ~92 | Cache `nexuslib-cache-vNNN` (actual v161) — network-first same-origin, CDN nunca cacheado |
+| `service-worker.js` | ~96 | Cache `nexuslib-cache-vNNN` (actual v220) — network-first same-origin, CDN nunca cacheado, Web Push |
 
 Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/tour.js` → `js/import.js` → `js/boot.js` con `defer` (orden garantizado). Preload de core/i18n/app/boot en `<head>`.
 
@@ -97,7 +97,7 @@ Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` 
 ## 6. Service worker (`service-worker.js`)
 
 - `CACHE_NAME = 'nexuslib-cache-vNNN'` — **bump en cada deploy** que toque assets
-- Precache: index.html, css, los 8 js, manifest, iconos
+- Precache: index.html, privacy.html, css, los 10 js, manifest, iconos
 - Fetch: **same-origin GET → network-first** (fresco tras deploy, cache fallback offline); **externo → siempre red** (nunca cachear APIs/CDN)
 
 ---

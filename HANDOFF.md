@@ -5,10 +5,10 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 ## Estado del código
 
-**Rama:** `beta` = `main` (`ba691d0`, SW v213 — categorías modulares, tour, menú bottom-sheet, motion Apple-style, back-nav por categorías, fix icono persona, stats pulido).
-**Producción:** GitHub Pages `main` en vivo (SW v213).
-**DB:** prod + standby en espejo total (schema 00-28 aplicado en ambos; `get_activity_feed` y `get_items_merged` v28 verificados en ambos usuarios).
-**Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,umami}.js`. SW `nexuslib-cache-v189` network-first same-origin. Mapa actualizado en `MAPA.md`.
+**Rama:** `beta` = `main` (SW v220 — fixes del audit 4-agentes + fuente de pareja).
+**Producción:** GitHub Pages `main` en vivo (SW v220).
+**DB:** prod + standby en espejo total (schema 00-32 aplicado en ambos; `get_items_merged`/`get_activity_feed` v31+mods, `send_item_touch` v32 verificado en standby).
+**Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,import,tour,umami}.js`. SW `nexuslib-cache-v220` network-first same-origin. Mapa actualizado en `MAPA.md`.
 **Diseño:** `docs/DISENO.md` es la fuente de verdad visual — leer antes de tocar UI.
 
 ## Deploys recientes

@@ -145,8 +145,9 @@
       });
     }
 
-    // change delegation para el select de modo (data-change no existe en el
-    // dispatcher — listener directo una vez renderizado el panel)
+    // change delegation para el select de modo: el hidden input del
+    // custom-select no lleva data-change (nexusCustomSelectWrap es
+    // compartido) — listener directo por id, una vez por sesion
     document.addEventListener('change', function(e) {
       if (e.target && e.target.id === 'bk-mode') onBkModeChange();
     });

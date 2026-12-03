@@ -26,7 +26,8 @@ Deno.serve(async (req: Request) => {
       checks.steamgriddb.detail = 'http ' + r.status;
     } catch (e) {
       checks.steamgriddb.reachable = false;
-      checks.steamgriddb.detail = String(e);
+      // sanitizar: el mensaje puede arrastrar la URL con api_key
+      checks.steamgriddb.detail = String(e).replace(/https?:\/\/\S+/g, '<url>');
     }
   }
 
@@ -39,7 +40,7 @@ Deno.serve(async (req: Request) => {
       checks.tmdb.detail = 'http ' + r.status;
     } catch (e) {
       checks.tmdb.reachable = false;
-      checks.tmdb.detail = String(e);
+      checks.tmdb.detail = String(e).replace(/https?:\/\/\S+/g, '<url>');
     }
   }
 

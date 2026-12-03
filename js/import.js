@@ -86,8 +86,32 @@
       return out;
     }
 
+    // split de registros CSV respetando comillas: un campo "con \n dentro"
+    // no debe romper la fila (el split por \n simple corrompia los datos)
+    function splitCSVRecords(text) {
+      var recs = [], cur = '', inQ = false;
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        if (inQ) {
+          cur += ch;
+          if (ch === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = false;
+          }
+        } else if (ch === '"') { inQ = true; cur += ch; }
+        else if (ch === '\r') {
+          if (text[i + 1] === '\n') i++;
+          recs.push(cur); cur = '';
+        }
+        else if (ch === '\n') { recs.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      if (cur !== '') recs.push(cur);
+      return recs.filter(function(r) { return r.trim(); });
+    }
+
     function parseCSV(text) {
-      var lines = text.split(/\r?\n/).filter(function(l) { return l.trim(); });
+      var lines = splitCSVRecords(text);
       if (!lines.length) return [];
       var headers = parseCSVRow(lines[0]).map(function(h) { return h.trim().toLowerCase(); });
       var items = [];
@@ -110,7 +134,10 @@
           var items;
           if (file.name.toLowerCase().endsWith('.json')) {
             items = JSON.parse(text);
-            if (!Array.isArray(items)) items = [items];
+            // {"items":[...]} u objetos sueltos -> array de items
+            if (!Array.isArray(items)) {
+              items = (items && Array.isArray(items.items)) ? items.items : [items];
+            }
           } else {
             items = parseCSV(text);
           }
@@ -160,7 +187,16 @@
         document.getElementById('import-preview-info').textContent = items.length + ' ' + t('imp.detected');
         document.getElementById('import-progress-bar').style.transform = 'scaleX(0)';
         document.getElementById('import-result').textContent = t('imp.processing');
-        var result = await processImportChunks(items);
+        var result;
+        try {
+          result = await processImportChunks(items);
+        } catch (impErr) {
+          var resEl = document.getElementById('import-result');
+          resEl.textContent = t('err.prefix') + (impErr && impErr.message ? impErr.message : '');
+          resEl.style.color = 'var(--danger-text)';
+          showToast(t('err.prefix') + (impErr && impErr.message ? impErr.message : ''), 'error');
+          return;
+        }
         document.getElementById('import-result').textContent = result.success + ' ' + t('imp.imported') + (result.errors.length ? ' | ' + result.errors.length + ' ' + t('imp.errors') : '');
         document.getElementById('import-result').style.color = result.errors.length ? 'var(--warning)' : 'var(--positive)';
         showToast(result.success + ' ' + t('imp.done'), 'success');

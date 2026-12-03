@@ -11,13 +11,13 @@
     }
     function nexusStatsRenderNow() {
       var container = document.getElementById('stats-cards-container');
-      nexusRenderStatsProfButtons();
-      nexusRenderProfileHeader();
-      nexusRenderChallenges();
       var pers = (NEXUS.state._personas || []).slice();
       if (NEXUS.state.currentStatsProfile !== 'ambos' && !pers.some(function(p) { return p.key === NEXUS.state.currentStatsProfile; })) {
         NEXUS.state.currentStatsProfile = 'ambos';
       }
+      nexusRenderStatsProfButtons();
+      nexusRenderProfileHeader();
+      nexusRenderChallenges();
       var selPers = NEXUS.state.currentStatsProfile === 'ambos' ? pers :
         pers.filter(function(p) { return p.key === NEXUS.state.currentStatsProfile; });
       var profTitulo = NEXUS.state.currentStatsProfile === 'ambos' ? t('st.todos') :

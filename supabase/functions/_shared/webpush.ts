@@ -246,3 +246,27 @@ export async function sendWebPush(
     return { ok: false, status: 0, gone: false, error: (e as Error).message };
   }
 }
+
+// ---------- SSRF guard ----------
+// Los endpoints de Web Push legítimos son siempre los push services del
+// navegador. Sin este filtro, un usuario podía registrar un endpoint
+// arbitrario (p.ej. http://169.254.169.254/) y notify-users le haría POST
+// con JWT VAPID firmado -> SSRF. Se valida al suscribir Y antes de enviar.
+const PUSH_HOSTS_EXACT = new Set([
+  'fcm.googleapis.com',                    // Chrome/Edge/Opera/Samsung
+  'updates.push.services.mozilla.com',     // Firefox
+  'push.services.mozilla.com',
+]);
+const PUSH_HOSTS_SUFFIX = ['.push.apple.com', '.notify.windows.com'];
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint);
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    if (PUSH_HOSTS_EXACT.has(h)) return true;
+    return PUSH_HOSTS_SUFFIX.some(s => h.endsWith(s));
+  } catch {
+    return false;
+  }
+}

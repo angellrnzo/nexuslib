@@ -42,7 +42,10 @@
       --radius-base: 12px;
       --radius-lg: 16px;
       --radius-pill: 9999px;
-      --layer-toast: 1000;
+      /* sobre --layer-modal (10000): los toasts de acciones dentro de
+         modales (mods/fuente/cats/papelera) deben verse — antes quedaban
+         tapados por el backdrop y el guardado no daba feedback */
+      --layer-toast: 10002;
       --layer-dropdown: 900;
       --layer-modal: 10000;
       --layer-tooltip: 700;
@@ -264,21 +267,6 @@
       transition: color var(--t-fast) var(--ease-out);
     }
     .add-wrapper.expanded .add-ico { color: var(--accent); }
-    .btn-add-cta {
-      height: 28px; padding: 0 10px; border-radius: 6px;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 800; font-family: inherit;
-      background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
-      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
-      flex-shrink: 0; cursor: pointer;
-      transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), filter var(--t-fast) var(--ease-out);
-    }
-    .btn-add-cta:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-    .add-wrapper.has-text .btn-add-cta {
-      background: var(--accent); color: var(--on-accent); border-color: var(--accent);
-      box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
-    }
-    .add-wrapper.has-text .btn-add-cta:hover { filter: brightness(1.1); }
     .add-wrapper.has-text { padding-left: 10px; }
     .add-wrapper .ico-sm { width: 14px; height: 14px; flex-shrink: 0; }
     .action-bar { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
@@ -451,7 +439,7 @@
       max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
       background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
       border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 14px;
-      padding: 6px; box-shadow: var(--shadow-base);
+      padding: 6px;
       display: flex; flex-direction: column; gap: 2px; z-index: var(--layer-dropdown);
       transform-origin: top right;
       visibility: hidden; opacity: 0; pointer-events: none;
@@ -1367,7 +1355,6 @@
     body.offline .action-bar button,
     body.offline #inputAgregar,
     body.offline #search-dropdown,
-    body.offline .btn-add-cta,
     body.offline .menu-item[onclick*="forzarSincronizacion"],
     body.offline .modal-content :is(button, input, select, textarea):not(.modal-close):not(.lb-close):not(.lb-nav):not(.carousel-arrow):not(.match-tab),
     body.offline .modal-content .star,
@@ -1409,9 +1396,6 @@
 
 
     #modal-vinculos .modal-title { min-height: 38px; }
-    .share-person-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
-    .share-person-row:hover { background: color-mix(in srgb, var(--bright) 4%, transparent); }
-    .share-person-row input { accent-color: var(--accent); width: 16px; height: 16px; }
 
     /* Paneles compartir/enviar (Phase 5) — mismo lenguaje que el resto de la app */
     .sp-panel {
@@ -2033,6 +2017,7 @@
     }
     .fuente-badge:empty { display: none; }
     .fuente-accordion.open .mods-count { color: var(--fuente-text); }
+    .fuente-accordion.open .mods-chev { transform: rotate(180deg); }
     .fuente-accordion .mods-count {
       font-size: 10px; font-weight: 700; color: var(--fuente);
       background: color-mix(in srgb, var(--fuente) 18%, transparent); border-radius: 10px; padding: 2px 8px;
@@ -2295,7 +2280,6 @@
       .stats-prof-btn .ico, .stats-cat-btn .ico { width: 18px; height: 18px; }
       .stats-prof-btn [style*="border-radius:50%"] { width: 18px; height: 18px; font-size: 8px !important; }
       .search-wrapper, .add-wrapper { height: 36px; }
-      .btn-add-cta { height: 28px; padding: 0 12px; }
       .btn-circle { width: 36px; height: 36px; }
       .menu-item { padding: 12px 14px; font-size: 14px; min-height: 44px; }
       .cal-chip { min-height: 44px; }
@@ -2393,14 +2377,6 @@
         border-radius: 16px 16px 0 0;
       }
       .modal-title { font-size: 17px; padding-right: 8px; }
-      .modal-close {
-        top: 8px;
-        width: 44px; height: 44px;
-        margin-bottom: -52px;
-        margin-right: 8px;
-        background: color-mix(in srgb, var(--ink) 45%, transparent);
-        border: 1.5px solid color-mix(in srgb, var(--bright) 10%, transparent);
-      }
       .tracking-container { grid-template-columns: 1fr; }
       .match-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
       #grid.poster-mode {

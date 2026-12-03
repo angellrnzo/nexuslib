@@ -39,14 +39,20 @@
     function abrirItemCalendario(cat, id) {
       cerrarCalendario();
       if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
-      // polling hasta que la categoría esté en cache (paridad con nexusTouchOpen)
+      // polling hasta que EL ITEM exista en la categoría (no basta con que
+      // la lista cargue — si la categoría está vacía o el item se borró,
+      // antes se cerraba el calendario en silencio)
       var intentos = 0;
       var timer = setInterval(function() {
         intentos++;
         var lista = NEXUS.state.itemsByCategory[cat];
-        if ((lista && lista.length) || intentos > 20) {
+        var found = lista && lista.some(function(x) { return String(x.id) === String(id); });
+        if (found) {
           clearInterval(timer);
           abrirModal(id);
+        } else if (intentos > 30) {
+          clearInterval(timer);
+          showToast && showToast(t('touch.noitem'), 'warning');
         }
       }, 150);
     }
@@ -279,7 +285,7 @@
             '<div class="cal-date">' + escaparHTML(d) + '</div></div>' +
             '<span class="cal-badge ' + (isPokemon ? 'cal-badge-pokemon' : 'cal-badge-magic') + '">' +
               (isPokemon ? 'Pokémon' : 'Magic') + '</span>' +
-            (r.url ? '<a class="cal-link" href="' + escaparHTML(r.url) + '" target="_blank" rel="noopener noreferrer" title="' + escaparHTML(t('cal.ver')) + '">' + svgIcon('i-chevron-right', 'ico-sm') + '</a>' : '') +
+            (nexusSafeHttpUrl(r.url) ? '<a class="cal-link" href="' + escaparHTML(nexusSafeHttpUrl(r.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escaparHTML(t('cal.ver')) + '">' + svgIcon('i-chevron-right', 'ico-sm') + '</a>' : '') +
             '</div>';
         });
         h += '</div>';

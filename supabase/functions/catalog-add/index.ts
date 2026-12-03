@@ -13,13 +13,16 @@ const COLLECTIBLE_PROVIDERS = new Set([
 // libraries personales donde se inserta el item:
 //   - la mía
 //   - las de vínculos 'pareja' aceptados (paridad con el Sheet compartido de v1)
-async function targetLibraries(admin: any, userId: string): Promise<string[]> {
+// Devuelve { mine, all }: `mine` = solo las mías (para el check "ya existe" —
+// si la pareja lo tiene y yo no, el alta debe proceder y crear MI fila);
+// `all` = destino de inserción (mías + parejas).
+async function targetLibraries(admin: any, userId: string): Promise<{ mine: string[]; all: string[] }> {
   const { data: mem } = await admin
     .from('library_members').select('library_id, libraries!inner(kind)')
     .eq('profile_id', userId);
   const myLibs = (mem || []).filter((m: any) => m.libraries?.kind === 'personal')
     .map((m: any) => m.library_id);
-  if (!myLibs.length) return [];
+  if (!myLibs.length) return { mine: [], all: [] };
 
   const libs = new Set<string>(myLibs);
   const { data: links } = await admin
@@ -27,10 +30,7 @@ async function targetLibraries(admin: any, userId: string): Promise<string[]> {
     .eq('status', 'accepted').eq('link_type', 'pareja')
     .in('owner_library_id', myLibs);
   for (const l of links || []) {
-    const other = l.owner_library_id === myLibs[0] ? l.linked_library_id : l.owner_library_id;
-    // owner es mío -> el otro es linked; si owner no es mío (link inverso), owner es el otro
     const candidate = myLibs.includes(l.owner_library_id) ? l.linked_library_id : l.owner_library_id;
-    void other;
     libs.add(candidate);
   }
   // también links donde yo soy el linked_library_id
@@ -43,7 +43,8 @@ async function targetLibraries(admin: any, userId: string): Promise<string[]> {
   // filtrar: solo libraries kind='personal'
   const { data: libRows } = await admin
     .from('libraries').select('id, kind').in('id', [...libs]);
-  return (libRows || []).filter((r: any) => r.kind === 'personal').map((r: any) => r.id);
+  const all = (libRows || []).filter((r: any) => r.kind === 'personal').map((r: any) => r.id);
+  return { mine: myLibs, all };
 }
 
 async function ensureLibraryItem(admin: any, libraryId: string, mediaItemId: string, userId: string) {
@@ -52,9 +53,22 @@ async function ensureLibraryItem(admin: any, libraryId: string, mediaItemId: str
     .eq('library_id', libraryId).eq('media_item_id', mediaItemId)
     .maybeSingle();
   if (!existing) {
-    await admin.from('library_items').insert({
+    const ins = await admin.from('library_items').insert({
       library_id: libraryId, media_item_id: mediaItemId, added_by: userId,
     });
+    if (ins.error) {
+      // race: otro add concurrente creó la fila (índice único parcial) —
+      // verificar que existe y seguir; solo propagar si de verdad falló
+      const { data: chk } = await admin
+        .from('library_items').select('id, deleted_at')
+        .eq('library_id', libraryId).eq('media_item_id', mediaItemId)
+        .maybeSingle();
+      if (!chk) throw new Error(ins.error.message);
+      if (chk.deleted_at) {
+        await admin.from('library_items')
+          .update({ deleted_at: null }).eq('id', chk.id);
+      }
+    }
   } else if (existing.deleted_at) {
     await admin.from('library_items')
       .update({ deleted_at: null }).eq('id', existing.id);
@@ -96,12 +110,12 @@ async function alreadyInLibrary(admin: any, libraryIds: string[], externalId: st
 }
 
 // Para coleccionables: si no hay metadata detallada, usar datos del search
-async function handleCollectible(admin: any, userId: string, libIds: string[], input: string, lang: Lang, authHeader: string) {
+async function handleCollectible(admin: any, userId: string, targets: { mine: string[]; all: string[] }, input: string, lang: Lang, authHeader: string) {
   // Si es manual-full:{json}, crear con metadata completa
   if (input.startsWith('manual-full:')) {
     try {
       const meta = JSON.parse(input.slice(12)); // quitar 'manual-full:'
-      return await addManualCollectibleFull(admin, userId, libIds, meta);
+      return await addManualCollectibleFull(admin, userId, targets.all, meta);
     } catch (e) {
       return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
     }
@@ -111,7 +125,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   if (input.startsWith('manual-edit:')) {
     try {
       const meta = JSON.parse(input.slice(12)); // quitar 'manual-edit:'
-      return await editManualCollectible(admin, userId, libIds, meta);
+      return await editManualCollectible(admin, userId, targets.mine, meta);
     } catch (e) {
       return json({ success: false, msg: 'Error parseando datos manuales.' }, 400);
     }
@@ -120,7 +134,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   // Si es manual:título, crear directamente sin buscar en APIs
   if (input.startsWith('manual:')) {
     const title = input.slice(7); // quitar 'manual:'
-    return await addManualCollectible(admin, userId, libIds, title);
+    return await addManualCollectible(admin, userId, targets.all, title);
   }
 
   // external_id 'manual-xxx' ya almacenado: no es resoluble por APIs —
@@ -136,7 +150,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   if (directMeta) {
     const row = flatMetaToRow('Coleccionables', directMeta);
     row.metadata.catalog_lang = lang;
-    if (await alreadyInLibrary(admin, libIds, row.external_id, 'Coleccionables')) {
+    if (await alreadyInLibrary(admin, targets.mine, row.external_id, 'Coleccionables')) {
       return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
     }
     let item = await findMediaItem(admin, 'Coleccionables', row.provider, row.external_id);
@@ -153,7 +167,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
         item = ins.data;
       }
     }
-    for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
+    for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
     return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
   }
 
@@ -176,7 +190,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   
   if (!res.ok) {
     // Si la Edge Function falla, usar fallback manual
-    return await addManualCollectible(admin, userId, libIds, input);
+    return await addManualCollectible(admin, userId, targets.all, input);
   }
   
   const data = await res.json();
@@ -184,14 +198,14 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
   
   if (!results.length) {
     // Fallback manual: crear item con provider='manual'
-    return await addManualCollectible(admin, userId, libIds, input);
+    return await addManualCollectible(admin, userId, targets.all, input);
   }
   
   // Usar el primer resultado
   const primero = results[0];
   const externalId = primero.provider + '-' + primero.external_id;
   
-  if (await alreadyInLibrary(admin, libIds, externalId, 'Coleccionables')) {
+  if (await alreadyInLibrary(admin, targets.mine, externalId, 'Coleccionables')) {
     return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.title });
   }
   
@@ -218,7 +232,7 @@ async function handleCollectible(admin: any, userId: string, libIds: string[], i
     }
   }
   
-  for (const libId of libIds) {
+  for (const libId of targets.all) {
     await ensureLibraryItem(admin, libId, item.id, userId);
   }
   
@@ -406,12 +420,12 @@ Deno.serve(async (req: Request) => {
     if (!CATEGORIES.includes(category)) return json({ success: false, msg: 'Categoría inválida.' }, 400);
     if (!input) return json({ success: false, msg: 'Introduce un valor válido.' });
 
-    const libIds = await targetLibraries(admin, userId);
-    if (!libIds.length) return json({ success: false, msg: 'No tienes biblioteca personal.' });
+    const targets = await targetLibraries(admin, userId);
+    if (!targets.all.length) return json({ success: false, msg: 'No tienes biblioteca personal.' });
 
     // 0) Coleccionables: manejo especial con APIs + fallback manual
     if (category === 'Coleccionables') {
-      return await handleCollectible(admin, userId, libIds, input, lang, req.headers.get('Authorization') || '');
+      return await handleCollectible(admin, userId, targets, input, lang, req.headers.get('Authorization') || '');
     }
 
     // 1) ID/URL directo
@@ -421,7 +435,7 @@ Deno.serve(async (req: Request) => {
       let probeId = idDirecto;
       if (category === 'Libros' && !/^isbn:/i.test(probeId)) probeId = probeId; // mantener formato OL completo
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
-      if (await alreadyInLibrary(admin, libIds, probeId, category)) {
+      if (await alreadyInLibrary(admin, targets.mine, probeId, category)) {
         return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
       }
 
@@ -432,7 +446,7 @@ Deno.serve(async (req: Request) => {
       row.metadata.catalog_lang = lang;
       // check autoritativo: el probe anterior usa el ID crudo (isbn:/mal- no
       // coinciden con el external_id almacenado); aqui ya es canonico
-      if (await alreadyInLibrary(admin, libIds, row.external_id, category)) {
+      if (await alreadyInLibrary(admin, targets.mine, row.external_id, category)) {
         return json({ success: false, msg: 'Este elemento ya está en tu biblioteca.' });
       }
 
@@ -453,7 +467,7 @@ Deno.serve(async (req: Request) => {
       } else if (metadataStale(category, item)) {
         await refreshExisting(admin, item, row);
       }
-      for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
+      for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
       return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
     }
 
@@ -463,7 +477,7 @@ Deno.serve(async (req: Request) => {
       const primero = resultados[0];
       let probeId = primero.id;
       if (category === 'Mangas') probeId = probeId.replace(/^al-/i, '');
-      if (await alreadyInLibrary(admin, libIds, probeId, category)) {
+      if (await alreadyInLibrary(admin, targets.mine, probeId, category)) {
         return json({ success: false, msg: 'Ya existe en tu lista: ' + primero.titulo });
       }
 
@@ -472,7 +486,7 @@ Deno.serve(async (req: Request) => {
       if (meta) {
         const row = flatMetaToRow(category, meta, pair);
         row.metadata.catalog_lang = lang;
-        if (await alreadyInLibrary(admin, libIds, row.external_id, category)) {
+        if (await alreadyInLibrary(admin, targets.mine, row.external_id, category)) {
           return json({ success: false, msg: 'Ya existe en tu lista: ' + (meta.titulo || primero.titulo) });
         }
         let item = await findMediaItem(admin, category, row.provider, row.external_id);
@@ -491,7 +505,7 @@ Deno.serve(async (req: Request) => {
         } else if (metadataStale(category, item)) {
           await refreshExisting(admin, item, row);
         }
-        for (const libId of libIds) await ensureLibraryItem(admin, libId, item.id, userId);
+        for (const libId of targets.all) await ensureLibraryItem(admin, libId, item.id, userId);
         return json({ success: true, msg: '¡Añadido: ' + item.title + '!' });
       }
     }

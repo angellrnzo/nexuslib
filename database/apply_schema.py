@@ -56,6 +56,7 @@ FILES = [
     "29_item_couple_fields.sql",
     "30_fuente_access.sql",
     "31_pareja_vis_default.sql",
+    "32_audit_fixes.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,

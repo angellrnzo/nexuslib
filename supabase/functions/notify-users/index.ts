@@ -1,6 +1,6 @@
 import { json, options } from '../_shared/http.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { sendWebPush } from '../_shared/webpush.ts';
+import { sendWebPush, isAllowedPushEndpoint } from '../_shared/webpush.ts';
 
 // notify-users — la invoca pg_cron via pg_net (header x-cron-secret).
 // Resume por usuario las notificaciones activadas en
@@ -213,6 +213,10 @@ Deno.serve(async (req: Request) => {
   let actsByProfile = new Map<string, Array<Record<string, unknown>>>();
   let titles = new Map<string, string>();
   let wishMetaById = new Map<string, Record<string, unknown>>();
+  let linksAll: Array<Record<string, unknown>> = [];
+  let catByMediaId = new Map<string, string>();
+  let linkByPair = new Map<string, Record<string, unknown>>();
+  let activeMediaByProfile = new Map<string, Set<string>>();
   try {
     trackingRows = await fetchByIds('user_media_tracking',
       'profile_id, media_item_id, status, is_wishlisted, is_private, shared_with, updated_at', 'profile_id', uidList);
@@ -224,10 +228,11 @@ Deno.serve(async (req: Request) => {
     // links accepted (tabla pequena) -> partner libs por usuario
     const { data: allLinks, error: linksErr } = await admin
       .from('library_links')
-      .select('owner_library_id, linked_library_id')
+      .select('owner_library_id, linked_library_id, link_type, visibility')
       .eq('status', 'accepted')
       .limit(10000);
     if (linksErr) throw new Error(`library_links: ${linksErr.message}`);
+    linksAll = (allLinks || []) as Array<Record<string, unknown>>;
 
     const allPartnerLibIds = new Set<string>();
     for (const prof of recipients) {
@@ -264,12 +269,56 @@ Deno.serve(async (req: Request) => {
       : [];
     actsByProfile = groupByKey(actsRows, r => r.profile_id as string);
 
-    // titulos de todos los items involucrados (tracking propio + actividad pareja)
+    // titulos + categoria de todos los items involucrados (tracking propio + actividad pareja)
     const allMediaIds = [...new Set([
       ...trackingRows.map(r => r.media_item_id as string),
       ...actsRows.map(r => r.media_item_id as string),
     ])];
     titles = await itemTitles(admin, allMediaIds);
+    const catRows = allMediaIds.length
+      ? await fetchByIds('media_items', 'id, category', 'id', allMediaIds)
+      : [];
+    catByMediaId = new Map(catRows.map(r => [r.id as string, r.category as string]));
+
+    // items activos en las libraries personales de los partners:
+    // la actividad solo notifica si el item sigue en SU biblioteca
+    const { data: partnerLibRows } = allPartnerLibIds.size
+      ? await admin.from('libraries').select('id, kind').in('id', [...allPartnerLibIds])
+      : { data: [] };
+    const personalPartnerLibs = new Set(
+      (partnerLibRows || []).filter((r: any) => r.kind === 'personal').map((r: any) => r.id as string));
+    const partnerItemRows = personalPartnerLibs.size
+      ? await fetchByIds('library_items', 'library_id, media_item_id', 'library_id',
+          [...personalPartnerLibs], (q: any) => q.is('deleted_at', null))
+      : [];
+    const itemsByLib = groupByKey(partnerItemRows, r => r.library_id as string);
+    for (const [libId, rows] of itemsByLib) {
+      for (const m of membByLib.get(libId) || []) {
+        const pid = m.profile_id as string;
+        const set = activeMediaByProfile.get(pid) || new Set<string>();
+        for (const r of rows) set.add(r.media_item_id as string);
+        activeMediaByProfile.set(pid, set);
+      }
+    }
+
+    // link (tipo + matriz de visibilidad) por par destinatario|actor:
+    // la actividad del partner se filtra por la misma matriz que
+    // get_items_merged — un vínculo con status-only no filtra ★rating
+    for (const prof of recipients) {
+      const uid = prof.id as string;
+      const libIds = (libsByUser.get(uid) || []).map(m => m.library_id as string);
+      for (const l of linksAll) {
+        const lo = l.owner_library_id as string, ll = l.linked_library_id as string;
+        const otherLib = libIds.includes(lo) ? ll : (libIds.includes(ll) ? lo : null);
+        if (!otherLib) continue;
+        for (const m of membByLib.get(otherLib) || []) {
+          const pid = m.profile_id as string;
+          if (pid !== uid && !linkByPair.has(`${uid}|${pid}`)) {
+            linkByPair.set(`${uid}|${pid}`, l);
+          }
+        }
+      }
+    }
 
     // metadata de items en wishlist (alerta de precio: solo Juegos)
     const wishIds = [...new Set(trackingRows
@@ -431,6 +480,17 @@ Deno.serve(async (req: Request) => {
                 if (!myItemIds.has(mid)) continue; // solo items que el destinatario tambien tiene
                 const sw = a.shared_with as string[] | null;
                 if (sw && sw.length && !sw.includes(uid)) continue; // opt-in por item
+                // el item debe seguir ACTIVO en la biblioteca del actor
+                if (!activeMediaByProfile.get(a.profile_id as string)?.has(mid)) continue;
+                // matriz de visibilidad del vínculo (misma regla que
+                // get_items_merged): campo ausente -> default por link_type
+                // (pareja comparte todo; el resto opt-in)
+                const link = linkByPair.get(`${uid}|${a.profile_id as string}`);
+                if (!link) continue;
+                const catVis = (((link.visibility as Record<string, unknown>) || {})[catByMediaId.get(mid) || ''] || {}) as Record<string, unknown>;
+                const isPareja = link.link_type === 'pareja';
+                const canStatus = catVis.status !== undefined ? !!catVis.status : isPareja;
+                const canRating = catVis.rating !== undefined ? !!catVis.rating : isPareja;
                 const pkey = `${mid}:${a.profile_id}`;
                 if (seen.has(pkey)) continue;
                 seen.add(pkey);
@@ -442,8 +502,9 @@ Deno.serve(async (req: Request) => {
                 const title = titles.get(mid) || '?';
                 const who = nameByProfile.get(a.profile_id as string) || 'Pareja';
                 const bits = [`${who} actualizó **${title}**`];
-                if (a.status) bits.push(`→ ${STATUS_ES[a.status as string] || a.status}`);
-                if (a.rating != null) bits.push(`★${a.rating}`);
+                if (canStatus && a.status) bits.push(`→ ${STATUS_ES[a.status as string] || a.status}`);
+                if (canRating && a.rating != null) bits.push(`★${a.rating}`);
+                if (bits.length === 1) continue; // nada compartible -> no notificar
                 lines.push(`• ${bits.join(' ')}`);
                 pendingLogs.push({ profile_id: uid, kind: 'partner', dedup_key: dkey });
                 if (lines.length >= MAX_LINES) break;
@@ -492,6 +553,9 @@ Deno.serve(async (req: Request) => {
           errors.push('VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY no configurados');
         } else {
           for (const s of subs) {
+            // defensa en profundidad: suscripciones guardadas antes del
+            // filtro de push-subscribe (o insertadas por service role)
+            if (!isAllowedPushEndpoint(s.endpoint)) continue;
             try {
               const r = await sendWebPush(
                 { endpoint: s.endpoint, keys: s.keys },
