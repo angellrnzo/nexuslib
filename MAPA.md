@@ -11,12 +11,14 @@ Guía rápida para encontrar dónde está cada cosa. El frontend está **dividid
 | `js/stats.js` | ~216 | Estadísticas: renderizarEstadisticas + tarjetas |
 | `js/calendar.js` | ~287 | Calendario de lanzamientos (items propios + sets TCG) |
 | `js/backup.js` | ~152 | Backup/export-import JSON de la biblioteca |
-| `js/app.js` | ~3.970 | App principal: categorías, grid, filtros, modales, social 5D |
-| `js/boot.js` | ~374 | Beacon de errores → `client-errors`, registro del service worker |
+| `js/app.js` | ~4.540 | App principal: categorías, grid, filtros, modales, social 5D, tour trigger |
+| `js/tour.js` | ~190 | Tour spotlight primera vez (overlay propio, 5 pasos) |
+| `js/import.js` | ~170 | Bulk import CSV/JSON: parser, modal, chunks → `bulk_import_library_items` |
+| `js/boot.js` | ~215 | Beacon de errores → `client-errors`, collectible manual, registro del service worker |
 | `js/umami.js` | ~1 | Analítica Umami |
 | `service-worker.js` | ~92 | Cache `nexuslib-cache-vNNN` (actual v161) — network-first same-origin, CDN nunca cacheado |
 
-Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/boot.js` con `defer` (orden garantizado). Preload de core/i18n/app/boot en `<head>`.
+Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` → `js/app.js` → `js/stats.js` → `js/calendar.js` → `js/backup.js` → `js/tour.js` → `js/import.js` → `js/boot.js` con `defer` (orden garantizado). Preload de core/i18n/app/boot en `<head>`.
 
 `search.py` en la raíz busca patrones en los archivos: `python search.py <patron>`.
 
@@ -82,8 +84,13 @@ Carga: `css/app.css` en `<head>`; `js/umami.js` + `js/core.js` → `js/i18n.js` 
 ## 5. `js/boot.js` — arranque tardío
 
 - `nexusReportError` — beacon a edge function `client-errors` (dedup, máx 10/sesión)
-- Import bulk: `parseCSVRow`/`parseCSV`/`parseImportFile` ~272-310, `cerrarModalImport` ~92, submit del import ~354
 - Registro del service worker (`load` event)
+- Modal collectible manual (`abrirModalCollectibleManual`/`guardarCollectibleManual`)
+
+## 5b. `js/import.js` y `js/tour.js`
+
+- **`import.js`**: bulk import CSV/JSON — `_importSchemas`, `parseCSVRow`/`parseCSV`/`parseImportFile`, `processImportChunks` → RPC `bulk_import_library_items`, modal open/close/tabs
+- **`tour.js`**: tour spotlight primera vez — overlay propio (fuera del sistema de modales), `NEXUS_TOUR_PASOS` (5 anclas del header), `?tour=1|always|0` overrides en app.js
 
 ---
 

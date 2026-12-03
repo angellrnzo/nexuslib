@@ -2466,7 +2466,7 @@
     }
     #nexus-tour.nt-out { opacity: 0 !important; }
     #nexus-tour.nt-ready { opacity: 1; }
-    body.nexus-tour-lock { overflow: hidden; overscroll-behavior: none; }
+    html.nexus-tour-lock, body.nexus-tour-lock { overflow: hidden; overscroll-behavior: none; }
     .nt-rect {
       position: fixed; pointer-events: auto; touch-action: none;
       background: color-mix(in srgb, var(--bg) 78%, transparent);

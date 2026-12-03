@@ -105,8 +105,10 @@
       reader.onload = function(e) {
         try {
           var text = e.target.result;
+          // BOM (Excel/Windows) rompe JSON.parse y el header del CSV
+          text = String(text).replace(/^\uFEFF/, '');
           var items;
-          if (file.name.endsWith('.json')) {
+          if (file.name.toLowerCase().endsWith('.json')) {
             items = JSON.parse(text);
             if (!Array.isArray(items)) items = [items];
           } else {

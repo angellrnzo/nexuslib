@@ -29,7 +29,7 @@ function nexusTourStart() {
     '<div class="nt-bubble">' +
       '<div class="nt-head"><span class="nt-step"></span></div>' +
       '<div class="nt-title"></div>' +
-      '<div class="nt-text"></div>' +
+      '<div class="nt-text" aria-live="polite"></div>' +
       '<div class="nt-actions">' +
         '<button type="button" class="nt-btn nt-btn-ghost" data-act="nexusTourPrev"></button>' +
         '<button type="button" class="nt-btn nt-btn-ghost" data-act="nexusTourSkip"></button>' +
@@ -41,6 +41,9 @@ function nexusTourStart() {
   NEXUS_TOUR.idx = 0;
   NEXUS_TOUR.pasos = NEXUS_TOUR_PASOS;
   NEXUS_TOUR.wrap = wrap;
+  // scroll-lock en html+body (mismo patrón que modal-open: html tiene
+  // overflow-x:clip y el overflow de body solo no bloquea el viewport)
+  document.documentElement.classList.add('nexus-tour-lock');
   document.body.classList.add('nexus-tour-lock');
   // marcar al INICIAR: un reload por cambio de idioma no debe repetir el tour
   if (typeof nexusMarkOnboarded === 'function') nexusMarkOnboarded();
@@ -105,6 +108,8 @@ function nexusTourPosition() {
   q('.nt-bottom').style.cssText = 'left:0;top:' + B + 'px;width:' + vw + 'px;height:' + Math.max(0, vh - B) + 'px';
   q('.nt-left').style.cssText = 'left:0;top:' + T + 'px;width:' + L + 'px;height:' + (B - T) + 'px';
   q('.nt-ring').style.cssText = 'left:' + (L - 3) + 'px;top:' + (T - 3) + 'px;width:' + (R - L + 6) + 'px;height:' + (B - T + 6) + 'px';
+  // el anillo hereda el border-radius del ancla (btn-circle → círculo)
+  try { q('.nt-ring').style.borderRadius = getComputedStyle(a.el).borderRadius || ''; } catch (e) {}
   nexusTourPlaceBubble(L, T, R, B, vw, vh);
 }
 
@@ -173,6 +178,7 @@ function nexusTourFinish() {
   window.removeEventListener('resize', nexusTourReposition);
   window.removeEventListener('orientationchange', nexusTourReposition);
   document.removeEventListener('keydown', nexusTourKey, true);
+  document.documentElement.classList.remove('nexus-tour-lock');
   document.body.classList.remove('nexus-tour-lock');
   var w = NEXUS_TOUR.wrap;
   NEXUS_TOUR.wrap = null;

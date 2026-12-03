@@ -148,6 +148,18 @@
       if (!NEXUS.state._nexusProfile && NEXUS.state._nexusUser) {
         var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', NEXUS.state._nexusUser.id).single();
         NEXUS.state._nexusProfile = p.data;
+        // reconciliación: si el remoto no tiene categories pero localStorage
+        // sí (cambio hecho antes de cargar el perfil o write remoto fallido),
+        // el local es la intención más reciente -> subirlo al perfil
+        try {
+          var _rc = p.data && p.data.preferences && p.data.preferences.categories;
+          var _lc = JSON.parse(localStorage.getItem('nexus_cat_prefs') || 'null');
+          if (!_rc && _lc && NEXUS.state._nexusUser) {
+            var _prefs = Object.assign({}, p.data.preferences || {}, { categories: _lc });
+            p.data.preferences = _prefs;
+            sb.from('profiles').update({ preferences: _prefs }).eq('id', NEXUS.state._nexusUser.id).then(function() {});
+          }
+        } catch (e) {}
         // prefs de categorías remotas: refrescar tabs si llegaron después del init
         if (p.data && p.data.preferences && p.data.preferences.categories &&
             typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();

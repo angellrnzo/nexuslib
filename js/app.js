@@ -351,7 +351,7 @@
       if (nav) {
         nav.innerHTML = nexusCategories(true).map(function(c) {
           var label = t('cat.' + c.id);
-          return '<button class="tab-btn' + (c.id === cur ? ' active' : '') + '" style="--pc:' + c.pc + '" data-cat="' + c.id + '" title="' + label + '" data-act="cambiarCategoria" data-args=\'["' + c.id + '"]\'>' +
+          return '<button class="tab-btn' + (c.id === cur ? ' active' : '') + '" style="--pc:' + c.pc + '" data-cat="' + c.id + '" title="' + escaparHTML(label) + '" data-act="cambiarCategoria" data-args=\'["' + c.id + '"]\'>' +
             '<svg class="ico"><use href="#' + c.icon + '"/></svg> <span class="tab-text">' + label + '</span></button>';
         }).join('');
       }
@@ -415,8 +415,8 @@
           '<svg class="ico cat-grip"><use href="#i-sort"/></svg>' +
           '<span class="cat-label"><svg class="ico"><use href="#' + c.icon + '"/></svg>' + escaparHTML(t('cat.' + id)) + '</span>' +
           '<span class="cat-actions">' +
-          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",-1]\' ' + (i === 0 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.up')) + '"><svg class="ico ico-sm" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button>' +
-          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",1]\' ' + (i === p.order.length - 1 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.down')) + '"><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg></button>' +
+          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",-1]\' ' + (i === 0 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.up')) + '" aria-label="' + escaparHTML(t('cats.up')) + '"><svg class="ico ico-sm" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button>' +
+          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",1]\' ' + (i === p.order.length - 1 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.down')) + '" aria-label="' + escaparHTML(t('cats.down')) + '"><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg></button>' +
           '</span></div>';
       }).join('');
       // presets
@@ -435,6 +435,7 @@
       nexusOverlayOpen('modal-cats');
     }
     function cerrarCatsModal() {
+      NEXUS.state._catsDragging = false; // por si se perdió el pointerup
       var m = document.getElementById('modal-cats');
       if (!m) return;
       m.style.opacity = '0';
