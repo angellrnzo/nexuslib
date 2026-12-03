@@ -2444,6 +2444,9 @@
       transition: none;
     }
     body.cat-dragging-body { user-select: none; -webkit-user-select: none; }
+    /* durante el drag el modal no debe scrollear (rueda/wheel táctil);
+       al soltar la clase se quita y vuelve a deslizar normal */
+    body.cat-dragging-body #modal-cats .modal-content { overflow: hidden; overscroll-behavior: none; }
 
     .cats-presets-empty { font-size: 11px; color: var(--muted); }
     .cat-preset-wrap { display: inline-flex; align-items: center; gap: 2px; }
