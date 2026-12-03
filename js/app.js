@@ -59,6 +59,7 @@
     NEXUS.state._modsList = [];
     NEXUS.state._modsOpenVersion = null;
     NEXUS.state._confirmResolve = null;
+    NEXUS.state._catsDragging = false; // guard anti doble-drag en modal categorías
     NEXUS.state._updatesLoaded = false;
     NEXUS.state._editionsLoaded = false;
     NEXUS.state._resenasLoaded = false;
@@ -494,11 +495,13 @@
       if (!body) return;
       body.querySelectorAll('.cat-grip').forEach(function(grip) {
         grip.addEventListener('pointerdown', function(e) {
+          if (NEXUS.state._catsDragging) return; // un solo drag a la vez (multi-toque)
           var row = grip.closest('.cat-row');
           var rows = Array.prototype.slice.call(body.querySelectorAll('.cat-row'));
           var idx = rows.indexOf(row);
           if (idx === -1 || e.button > 0) return;
           e.preventDefault();
+          NEXUS.state._catsDragging = true;
           var p0 = nexusCatPrefs();
           var startY = e.clientY, dy = 0, target = idx, moved = false;
           var rh = row.offsetHeight + 6; // alto + margin-bottom de .cat-row
@@ -532,6 +535,7 @@
             document.removeEventListener('pointercancel', onUp);
             row.classList.remove('cat-dragging');
             document.body.classList.remove('cat-dragging-body');
+            NEXUS.state._catsDragging = false;
             rows.forEach(function(r) { r.style.transform = ''; });
             if (moved && target !== idx) {
               var order = p0.order.slice();
