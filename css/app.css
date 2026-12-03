@@ -799,7 +799,7 @@
 
     /* transiciones push/pop del Perfil: entra desde la derecha, sale hacia la derecha */
     #stats-view.stats-enter { animation: statsInRight var(--t-base) var(--ease-out); }
-    @keyframes statsInRight { from { transform: translateX(100vw); opacity: .4; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes statsInRight { from { transform: translateX(100vw); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     #stats-view.stats-exit {
       position: fixed; z-index: 5;
       left: 0; right: 0; width: min(1400px, calc(100vw - 24px)); margin-inline: auto;
@@ -809,7 +809,7 @@
       padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
       animation: statsOutRight var(--t-base) var(--ease-inout) forwards;
     }
-    @keyframes statsOutRight { to { transform: translateX(100vw); opacity: .85; } }
+    @keyframes statsOutRight { to { transform: translateX(100vw); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
       #stats-view.stats-enter, #stats-view.stats-exit { animation: none !important; }
     }
@@ -848,7 +848,7 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+      transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
     }
     .stats-prof-btn:hover, .stats-cat-btn:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--bright); }
     /* activo = superficie tintada oscura con borde del color propio (--pc:
@@ -934,7 +934,7 @@
       cursor: pointer; padding: 3px 7px; border-radius: 6px; display: inline-flex;
     }
     .sdp-close:hover { color: var(--bright); background: color-mix(in srgb, var(--bright) 8%, transparent); }
-    .sdp-body { animation: sdpIn 140ms var(--ease-out); }
+    .sdp-body { animation: sdpIn var(--t-fast) var(--ease-out); }
     @keyframes sdpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
     @media (min-width: 960px) {

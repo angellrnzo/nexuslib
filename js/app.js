@@ -872,30 +872,28 @@
       var dropdown = document.getElementById('search-dropdown');
       var panelFiltros = document.getElementById('panel-filtros');
 
+      // Los cierres de UI por back CONSUMEN la entrada (sin pushState):
+      // re-empujar duplicaba el estado y el back posterior quedaba "atascado"
+      // un paso detras (habia que pulsar back dos veces para cambiar de vista)
       if (nexusOverlayCloseTop()) {
-        history.pushState(null, '', window.location.href);
+        // overlay cerrado — la entrada ya se consumio con el pop
       }
       else if (NEXUS.state._touchInboxOpen) {
           cerrarTouchInbox();
-          history.pushState(null, '', window.location.href);
         }
         else if (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open')) {
           cerrarMenuPanel();
-          history.pushState(null, '', window.location.href);
         }
         else if (panelFiltros.classList.contains('open')) {
           panelFiltros.classList.remove('open');
           document.getElementById('btn-toggle-filtros').classList.remove('active');
-          history.pushState(null, '', window.location.href);
         }
         else if (NEXUS.state.busquedaFiltroActiva || document.activeElement === document.getElementById('inputBuscar')) {
           NEXUS.state.busquedaFiltroActiva = false;
           document.getElementById('inputBuscar').blur();
-          history.pushState(null, '', window.location.href);
         }
         else if (dropdown.classList.contains('open') || document.activeElement === document.getElementById('inputAgregar') || document.getElementById('add-wrapper-box').classList.contains('expanded')) {
           cerrarBusquedaAgregar();
-          history.pushState(null, '', window.location.href);
         }
         else if (event.state && (event.state.nexusCat || event.state.nexusStats)) {
           // entrada de categoria/stats: retroceder a la vista anterior real
