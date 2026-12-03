@@ -1549,6 +1549,12 @@
       });
 
       var sw = Array.isArray(st.shared_with) ? st.shared_with : [];
+      var swSet = {};
+      sw.forEach(function(id) { swSet[id] = true; });
+      // pareja comparte siempre (migracion 34): su casilla va marcada y
+      // deshabilitada; los demas vinculos requieren seleccion explicita.
+      // Si TODOS los vinculos son pareja la seccion de audiencia no aporta.
+      var soloPareja = personas.length > 0 && personas.every(function(x) { return x.link_type === 'pareja'; });
       var h = '';
 
       h += '<div class="sp-label txt-danger">' + svgIcon('i-lock', 'ico-sm') + ' ' + t('sh.privacy') + '</div>';
@@ -1558,19 +1564,23 @@
            '<input type="checkbox" class="sp-check" id="share-privado-' + k + '"' + (st.is_private ? ' checked' : '') + '> ' +
            svgIcon('i-lock', 'ico-sm') + ' <span class="sp-name txt-12">' + t('sh.private') + '</span></label>';
 
-      // audiencia (solo si no está privado)
-      h += '<div id="share-aud-' + k + '" style="' + (st.is_private ? 'display:none;' : '') + 'margin-top:10px;">';
+      // audiencia (solo si no está privado y hay algo que elegir)
+      h += '<div id="share-aud-' + k + '" style="' + (st.is_private || soloPareja ? 'display:none;' : '') + 'margin-top:10px;">';
       h += '<div class="sp-label">' + t('sh.visible') + '</div>';
-      h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" id="share-mode-all-' + k + '" name="share-mode-' + k + '"' + (sw.length === 0 ? ' checked' : '') + '> ' +
+      var allPids = personas.map(function(x) { return x.other.profile_id; });
+      var todosOn = allPids.length > 0 && allPids.every(function(id) { return swSet[id]; });
+      h += '<label class="sp-row" style="padding:8px 10px;"><input type="radio" class="sp-check" id="share-mode-all-' + k + '" name="share-mode-' + k + '"' + (todosOn ? ' checked' : '') + '> ' +
            '<span class="sp-name txt-12">' + t('sh.all') + '</span></label>';
       personas.forEach(function(x) {
         var pid = x.other.profile_id;
-        var sel = sw.indexOf(pid) !== -1;
+        var isPareja = x.link_type === 'pareja';
+        var sel = isPareja || swSet[pid];
         var col = VINCULOS_BADGE_COLORS[x.link_type] ? VINCULOS_BADGE_COLORS[x.link_type].bg : '#66c0f4';
-        h += '<label class="sp-row" style="padding:8px 10px;"><input type="checkbox" class="sp-check share-person-' + k + '" value="' + pid + '"' + (sel ? ' checked' : '') + '> ' +
+        h += '<label class="sp-row" style="padding:8px 10px;' + (isPareja ? 'opacity:.75;' : '') + '"><input type="checkbox" class="sp-check share-person-' + k + '" value="' + pid + '"' + (sel ? ' checked' : '') + (isPareja ? ' disabled' : '') + '> ' +
              nexusAvatar(vinculosNombre(x.other), col) +
              '<span class="sp-name txt-12">' + vinculosEsc(vinculosNombre(x.other)) + '</span>' +
-             nexusLinkBadge(x.link_type, x.link_label) + '</label>';
+             nexusLinkBadge(x.link_type, x.link_label) +
+             (isPareja ? ' <span class="sp-hint">(' + t('sh.always') + ')</span>' : '') + '</label>';
       });
       if (!personas.length) {
         h += '<div class="sp-empty">' + t('sh.nolink') + '</div>';
@@ -1588,18 +1598,23 @@
         if (row) row.classList.toggle('sp-row-danger', priv.checked);
         document.getElementById('share-aud-' + k).style.display = priv.checked ? 'none' : 'block';
       });
-      // "Visible para: Todos" es estado real: al activarlo limpia las
-      // personas marcadas; al marcar una persona se desactiva el radio.
+      // "Visible para: Todos" = seleccion explicita de todas las personas
+      // (los disabled de pareja quedan checked igualmente). Al destildar
+      // una persona el radio se apaga; al activarlo se marcan todas.
       var modeAll = document.getElementById('share-mode-all-' + k);
+      var selectable = function() {
+        return Array.prototype.filter.call(
+          document.querySelectorAll('.share-person-' + k),
+          function(c) { return !c.disabled; });
+      };
       if (modeAll) {
         modeAll.addEventListener('change', function() {
-          if (modeAll.checked) {
-            document.querySelectorAll('.share-person-' + k).forEach(function(c) { c.checked = false; });
-          }
+          if (modeAll.checked) selectable().forEach(function(c) { c.checked = true; });
         });
-        document.querySelectorAll('.share-person-' + k).forEach(function(c) {
+        selectable().forEach(function(c) {
           c.addEventListener('change', function() {
-            modeAll.checked = !document.querySelector('.share-person-' + k + ':checked');
+            var sel = selectable();
+            modeAll.checked = sel.length > 0 && sel.every(function(x) { return x.checked; });
           });
         });
       }
@@ -1615,7 +1630,11 @@
       nexusItemPersonas(it).forEach(function(p) {
         var acc = document.getElementById('acc-' + p.key);
         var tab = document.querySelector('#personas-tabbar .persona-tab[data-ptab="' + p.key + '"]');
-        var oculto = it['visible' + p.suffix] === false;
+        // visible{suf}=false solo oculta si tampoco esta 'presente' (item
+        // activo en su biblioteca sin veto de privacidad): asi el tab de
+        // la persona sale siempre en items del catalogo compartido, aunque
+        // aun no tenga tracking -> datos vacios, no seccion invisible.
+        var oculto = it['visible' + p.suffix] === false && it['presente' + p.suffix] !== true;
         if (acc) acc.style.display = oculto ? 'none' : '';
         if (tab) tab.style.display = oculto ? 'none' : '';
         if (!oculto) { visibles++; if (!primeraVisible) primeraVisible = p; }
@@ -1643,7 +1662,7 @@
         var fresh = r.data;
         var changed = false;
         Object.keys(fresh).forEach(function(k) {
-          if (/^(visible|estado|estrellas|deseado|progreso|nota)/.test(k) && fresh[k] !== it[k]) {
+          if (/^(visible|presente|estado|estrellas|deseado|progreso|nota)/.test(k) && fresh[k] !== it[k]) {
             it[k] = fresh[k]; changed = true;
           }
         });
@@ -2050,7 +2069,13 @@
       var isPrivate = priv && priv.checked;
       var sw = [];
       if (!isPrivate) {
-        document.querySelectorAll('.share-person-' + k + ':checked').forEach(function(c) { sw.push(c.value); });
+        // "Todos" = array explicito con todas las personas (incluye la de
+        // pareja, que va disabled+checked); si no, solo las marcadas.
+        var modeAllEl = document.getElementById('share-mode-all-' + k);
+        var sel = modeAllEl && modeAllEl.checked
+          ? document.querySelectorAll('.share-person-' + k)
+          : document.querySelectorAll('.share-person-' + k + ':checked');
+        sel.forEach(function(c) { sw.push(c.value); });
       }
       try {
         await nexusTrackingUpsert(NEXUS.state._shareCtx.cat, NEXUS.state._shareCtx.id, {
