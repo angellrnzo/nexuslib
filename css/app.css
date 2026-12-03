@@ -396,7 +396,7 @@
       padding: 6px; list-style: none; background: var(--panel); border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent);
       border-radius: 10px; box-shadow: var(--shadow-popover); z-index: var(--layer-dropdown);
       opacity: 0; visibility: hidden; transform: translateY(-6px) scale(0.96);
-      transform-origin: top center; transition: opacity var(--t-micro) var(--ease-out), transform var(--t-fast) var(--ease-out), visibility var(--t-fast);
+      transform-origin: top center; transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), visibility var(--t-fast);
     }
     .custom-select.open .custom-select-menu { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
     .custom-select-menu li {
@@ -454,11 +454,11 @@
       transform-origin: top right;
       visibility: hidden; opacity: 0; pointer-events: none;
       transform: translateY(-12px) scale(0.95);
-      transition: opacity var(--t-fast) var(--ease-out), transform var(--t-base) var(--ease-drawer), visibility 0s linear var(--t-base);
+      transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-drawer), visibility 0s linear var(--t-base);
     }
     .menu-panel.open {
       visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0) scale(1);
-      transition: opacity var(--t-fast) var(--ease-out), transform var(--t-base) var(--ease-drawer), visibility 0s;
+      transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-drawer), visibility 0s;
     }
     .menu-item {
       display: flex; align-items: center; gap: 10px; width: 100%;
@@ -532,7 +532,7 @@
     }
     .perfil-edit {
       display: grid; grid-template-rows: minmax(0,0fr); opacity: 0;
-      transition: grid-template-rows var(--t-slow) var(--ease-out), opacity var(--t-base) var(--ease-out);
+      transition: grid-template-rows var(--t-slow) var(--ease-out), opacity var(--t-slow) var(--ease-out);
     }
     .perfil-edit.open { grid-template-rows: minmax(0,1fr); opacity: 1; }
     /* perfil-edit vive dentro de .perfil-accordion: un solo contenedor
@@ -2169,7 +2169,7 @@
         transform: translateY(105%);
         transform-origin: bottom center;
         /* sheet de 82dvh: curva drawer un poco mas larga que el dropdown */
-        transition: opacity var(--t-fast) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s linear var(--t-slow);
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s linear var(--t-slow);
       }
       .menu-panel::before {
         content: ''; display: block; flex-shrink: 0;
@@ -2178,7 +2178,7 @@
       }
       .menu-panel.open {
         transform: translateY(0);
-        transition: opacity var(--t-fast) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s;
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s;
       }
       #modal, #modal-papelera, #modal-match, #modal-vinculos, #modal-import, #modal-collectible-manual, #modal-calendario, #modal-install, #modal-confirm, #modal-cats, #modal-ayuda {
         align-items: flex-end; padding: 0;
