@@ -1723,7 +1723,10 @@
         var wishDots = '';
         var anyWish = false;
         pers.forEach(function(p) {
-          var vis = it['visible' + p.suffix] !== false;
+          // chip visible si hay datos visibles O la persona esta 'presente'
+          // (item activo en su biblioteca sin veto) — igual que las tabs
+          // del modal: ambos miembros de la pareja salen siempre.
+          var vis = it['visible' + p.suffix] !== false || it['presente' + p.suffix] === true;
           if (!vis) return;
           var est = it['estado' + p.suffix] || 'No jugado';
           var cls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
