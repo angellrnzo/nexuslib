@@ -111,24 +111,7 @@
 
   <div id="app-screen">
     <div class="top-header">
-      <div class="category-tabs">
-        <button class="tab-btn active" style="--pc:#66c0f4" data-cat="Juegos" title="Juegos" data-i18n-title="cat.Juegos" data-act="cambiarCategoria" data-args='["Juegos"]'>
-          <svg class="ico"><use href="#i-gamepad"/></svg> <span class="tab-text" data-i18n="cat.Juegos">Juegos</span>
-        </button>
-        <button class="tab-btn" style="--pc:#a78bfa" data-cat="Peliculas_Series" title="Cine y Series" data-i18n-title="cat.Peliculas_Series" data-act="cambiarCategoria" data-args='["Peliculas_Series"]'>
-          <svg class="ico"><use href="#i-film"/></svg> <span class="tab-text" data-i18n="cat.Peliculas_Series">Cine y Series</span>
-        </button>
-        <button class="tab-btn" style="--pc:#34d399" data-cat="Libros" title="Libros" data-i18n-title="cat.Libros" data-act="cambiarCategoria" data-args='["Libros"]'>
-          <svg class="ico"><use href="#i-book"/></svg> <span class="tab-text" data-i18n="cat.Libros">Libros</span>
-        </button>
-        <button class="tab-btn" style="--pc:#fb7185" data-cat="Mangas" title="Mangas" data-i18n-title="cat.Mangas" data-act="cambiarCategoria" data-args='["Mangas"]'>
-          <svg class="ico"><use href="#i-manga"/></svg> <span class="tab-text" data-i18n="cat.Mangas">Mangas</span>
-        </button>
-        <button class="tab-btn" style="--pc:#ffd700" data-cat="Coleccionables" title="Coleccionables" data-i18n-title="cat.Coleccionables" data-act="cambiarCategoria" data-args='["Coleccionables"]'>
-          <svg class="ico"><use href="#i-star"/></svg> <span class="tab-text" data-i18n="cat.Coleccionables">Coleccionables</span>
-        </button>
-
-      </div>
+      <div class="category-tabs" id="cat-tabs-nav"></div>
 
       <div class="controls" id="main-controls-box">
         <div class="controls-row">
@@ -171,6 +154,12 @@
               </button>
               <button class="menu-item" data-act="menuRun" data-args='["abrirModalInstall"]'>
                 <svg class="ico ico-sm txt-accent"><use href="#i-download"/></svg> <span data-i18n="menu.install">Instalar app</span>
+              </button>
+              <button class="menu-item" data-act="menuRun" data-args='["abrirCatsModal"]'>
+                <svg class="ico ico-sm txt-links"><use href="#i-sort"/></svg> <span data-i18n="menu.cats">Categorías</span>
+              </button>
+              <button class="menu-item" data-act="menuRun" data-args='["abrirAyudaModal"]'>
+                <svg class="ico ico-sm txt-accent"><use href="#i-chat"/></svg> <span data-i18n="menu.ayuda">Ayuda y novedades</span>
               </button>
               <div class="menu-sep"></div>
               <button class="menu-item" data-act="menuRun" data-args='["cambiarIdioma"]'>
@@ -419,26 +408,7 @@
         </div>
       </details>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
-      <div class="stats-selectors-row">
-        <button class="stats-cat-btn active" data-statcat="todas" data-act="cambiarCategoriaStats" data-args='["todas"]'>
-          <svg class="ico ico-sm"><use href="#i-globe"/></svg> <span data-i18n="st.global">Global</span>
-        </button>
-        <button class="stats-cat-btn" style="--pc:#66c0f4" data-statcat="Juegos" data-act="cambiarCategoriaStats" data-args='["Juegos"]'>
-          <svg class="ico ico-sm"><use href="#i-gamepad"/></svg> <span data-i18n="cat.Juegos">Juegos</span>
-        </button>
-        <button class="stats-cat-btn" style="--pc:#a78bfa" data-statcat="Peliculas_Series" data-act="cambiarCategoriaStats" data-args='["Peliculas_Series"]'>
-          <svg class="ico ico-sm"><use href="#i-film"/></svg> <span data-i18n="cat.Peliculas_Series">Cine y Series</span>
-        </button>
-        <button class="stats-cat-btn" style="--pc:#34d399" data-statcat="Libros" data-act="cambiarCategoriaStats" data-args='["Libros"]'>
-          <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="cat.Libros">Libros</span>
-        </button>
-        <button class="stats-cat-btn" style="--pc:#fb7185" data-statcat="Mangas" data-act="cambiarCategoriaStats" data-args='["Mangas"]'>
-          <svg class="ico ico-sm"><use href="#i-manga"/></svg> <span data-i18n="cat.Mangas">Mangas</span>
-        </button>
-        <button class="stats-cat-btn" style="--pc:#ffd700" data-statcat="Coleccionables" data-act="cambiarCategoriaStats" data-args='["Coleccionables"]'>
-          <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="cat.Coleccionables">Coleccionables</span>
-        </button>
-      </div>
+      <div class="stats-selectors-row" id="stats-cat-tabs"></div>
       <div class="stats-split">
         <div class="stats-list-col" id="stats-cards-container"></div>
         <aside class="stats-detail-panel" id="stats-detail-panel" aria-live="polite">
@@ -647,23 +617,7 @@
       <h2 class="modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="modal.match">Match de Pareja</span></h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;" data-i18n="match.desc">Elementos que ambos tienen en estado Pendiente o en su Lista de Deseados:</p>
       <div class="match-container">
-        <div class="match-tabs">
-          <button class="match-tab active" data-matchcat="Juegos" data-act="cambiarMatchCat" data-args='["Juegos"]'>
-            <svg class="ico ico-sm"><use href="#i-gamepad"/></svg> <span data-i18n="cat.Juegos">Juegos</span>
-          </button>
-          <button class="match-tab" data-matchcat="Peliculas_Series" data-act="cambiarMatchCat" data-args='["Peliculas_Series"]'>
-            <svg class="ico ico-sm"><use href="#i-film"/></svg> <span data-i18n="cat.Peliculas_Series">Cine y Series</span>
-          </button>
-          <button class="match-tab" data-matchcat="Libros" data-act="cambiarMatchCat" data-args='["Libros"]'>
-            <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="cat.Libros">Libros</span>
-          </button>
-          <button class="match-tab" data-matchcat="Mangas" data-act="cambiarMatchCat" data-args='["Mangas"]'>
-            <svg class="ico ico-sm"><use href="#i-manga"/></svg> <span data-i18n="cat.Mangas">Mangas</span>
-          </button>
-          <button class="match-tab" data-matchcat="Coleccionables" data-act="cambiarMatchCat" data-args='["Coleccionables"]'>
-            <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="cat.Coleccionables">Coleccionables</span>
-          </button>
-        </div>
+        <div class="match-tabs" id="match-tabs"></div>
         <div id="match-grid" class="match-grid"></div>
       </div>
     </div>
@@ -705,13 +659,7 @@
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> <span data-i18n="imp.title">Importar items</span></h2>
       <div id="import-body" style="margin-top:14px;">
         <!-- TABS DE CATEGORÍA -->
-        <div class="import-tabs" role="tablist">
-          <button type="button" class="import-tab active" data-cat="Juegos" role="tab" aria-selected="true"><svg class="ico"><use href="#i-gamepad"/></svg> <span data-i18n="cfg.Juegos.label">Juegos</span></button>
-          <button type="button" class="import-tab" data-cat="Peliculas_Series" role="tab" aria-selected="false"><svg class="ico"><use href="#i-film"/></svg> <span data-i18n="cfg.Peliculas_Series.label">Películas</span></button>
-          <button type="button" class="import-tab" data-cat="Libros" role="tab" aria-selected="false"><svg class="ico"><use href="#i-book"/></svg> <span data-i18n="cfg.Libros.label">Libros</span></button>
-          <button type="button" class="import-tab" data-cat="Mangas" role="tab" aria-selected="false"><svg class="ico"><use href="#i-manga"/></svg> <span data-i18n="cfg.Mangas.label">Mangas</span></button>
-          <button type="button" class="import-tab" data-cat="Coleccionables" role="tab" aria-selected="false"><svg class="ico"><use href="#i-star"/></svg> <span data-i18n="cfg.Coleccionables.label">Coleccionables</span></button>
-        </div>
+        <div class="import-tabs" id="import-tabs" role="tablist"></div>
         
         <!-- INFO DE CAMPOS POR CATEGORÍA -->
         <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:color-mix(in srgb, var(--bright) 3%, transparent);padding:10px;border-radius:8px;">
@@ -837,6 +785,48 @@
         <svg class="ico ico-sm"><use href="#i-download"/></svg> <span data-i18n="inst.btn">Instalar ahora</span>
       </button>
       <p id="inst-already" class="inst-note" style="display:none;" data-i18n="inst.already">NexusLib ya está instalada — ábrela desde tu pantalla de inicio.</p>
+    </div>
+  </div>
+
+  <!-- MODAL GESTIÓN DE CATEGORÍAS (orden/visibilidad/presets — beta) -->
+  <div id="modal-cats" role="presentation" data-act="cerrarCatsModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:480px;">
+      <button class="modal-close" data-act="cerrarCatsModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg txt-links"><use href="#i-sort"/></svg> <span data-i18n="cats.title">Categorías</span></h2>
+      <p class="cats-desc" data-i18n="cats.desc">Ordena y muestra u oculta las categorías del menú. Los cambios se guardan en tu perfil.</p>
+      <div id="cats-body"></div>
+      <div class="cats-presets">
+        <div class="sp-label mb-6" data-i18n="cats.presets">Presets</div>
+        <div id="cats-presets-row" class="cats-presets-row"></div>
+        <div class="cats-presets-save">
+          <input type="text" id="cats-preset-name" class="vinc-field" data-i18n-ph="cats.preset.ph" maxlength="30">
+          <button type="button" class="btn btn-text btn-text-sm" data-act="catsSavePreset" data-i18n="cats.preset.save">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AYUDA / NOVEDADES (permanente) -->
+  <div id="modal-ayuda" role="presentation" data-act="cerrarAyudaModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:560px;">
+      <button class="modal-close" data-act="cerrarAyudaModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg txt-accent"><use href="#i-chat"/></svg> <span data-i18n="ayuda.title">Ayuda y novedades</span></h2>
+      <div class="ayuda-body">
+        <div class="sp-label mb-6" data-i18n="ayuda.guia">Cómo usar NexusLib</div>
+        <ul id="ayuda-guia" class="ayuda-list"></ul>
+        <div class="sp-label mb-6" style="margin-top:18px;" data-i18n="ayuda.novedades">Novedades</div>
+        <ul id="ayuda-novedades" class="ayuda-list ayuda-novedades"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BIENVENIDA (primera vez — se muestra una sola vez) -->
+  <div id="modal-bienvenida" role="presentation" data-act="cerrarBienvenida">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:460px;">
+      <h2 class="modal-title"><svg class="ico ico-lg ico-wish"><use href="#i-heart-fill"/></svg> <span data-i18n="bienv.title">Bienvenido a NexusLib</span></h2>
+      <p class="cats-desc" data-i18n="bienv.desc">Tu biblioteca unificada de juegos, películas, libros y coleccionables. Esto es lo básico para empezar:</p>
+      <ol id="bienvenida-pasos" class="ayuda-list"></ol>
+      <button type="button" class="btn btn-trailer" style="width:100%;margin-top:16px;" data-act="cerrarBienvenida" data-i18n="bienv.btn">Empezar</button>
     </div>
   </div>
 

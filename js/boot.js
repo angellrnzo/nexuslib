@@ -83,13 +83,12 @@
       });
     }
 
-    // Event listeners para tabs
-    document.querySelectorAll('.import-tab').forEach(function(tab) {
-      tab.addEventListener('click', function() {
-        NEXUS.state._importCategory = this.dataset.cat;
-        updateImportSchema();
-      });
-    });
+    // tabs de importación se renderizan dinámicos (nexusRenderCatTabs en
+    // app.js) -> dispatcher data-act, no listeners por nodo
+    window.importSetCat = function(cat) {
+      NEXUS.state._importCategory = cat;
+      updateImportSchema();
+    };
 
     window.cerrarModalImport = function() {
       var m = document.getElementById('modal-import');

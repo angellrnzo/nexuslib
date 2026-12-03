@@ -3,7 +3,7 @@
     // Dos fuentes: (a) items propios con fecha de estreno futura
     // (metadata.release_date -> it.fecha, todas las categorías) y
     // (b) sets TCG anunciados (Magic/Pokémon vía releases-calendar).
-    var CAL_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+    // categorías = registry (nexusCatIds, core.js)
     NEXUS.state._calFilter = 'todas';
     NEXUS.state._calSets = null;   // null = sin cargar
     NEXUS.state._calSetsErr = false;
@@ -21,7 +21,7 @@
     function _calUpcomingItems() {
       var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
       var out = [];
-      CAL_CATS.forEach(function(cat) {
+      nexusCatIds().forEach(function(cat) {
         (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
           var d = _calParseFecha(it.fecha);
           if (!d || d < hoy) return;
@@ -58,7 +58,7 @@
       nexusOverlayOpen('modal-calendario');
 
       // asegurar que todas las categorías estén cargadas (cache o red)
-      var missing = CAL_CATS.filter(function(c) { return !NEXUS.state.itemsByCategory[c]; });
+      var missing = nexusCatIds().filter(function(c) { return !NEXUS.state.itemsByCategory[c]; });
       if (!missing.length) { renderCalendarioView(); return; }
       var pending = missing.length, finished = false;
       var to = setTimeout(finish, 12000);
@@ -157,7 +157,7 @@
 
       // chips: Todas + categorías con estrenos + Sets TCG
       var chips = '<button class="cal-chip' + (NEXUS.state._calFilter === 'todas' ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ(['todas']) + "'>" + escaparHTML(t('cal.all')) + '</button>';
-      CAL_CATS.forEach(function(c) {
+      nexusCatIds().forEach(function(c) {
         if (!catsPresent[c]) return;
         chips += '<button class="cal-chip' + (NEXUS.state._calFilter === c ? ' active' : '') + '" data-act="calSetFilter" data-args=\'' + nexusJQ([c]) + "'>" +
           svgIcon(CAT_CONFIG[c].icon, 'ico-sm') + ' ' + escaparHTML(catText(c, 'label')) + '</button>';

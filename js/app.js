@@ -1,6 +1,6 @@
 
-    const CATEGORY_ORDER = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
-    NEXUS.state.currentCategory = 'Juegos';
+    // orden/visibilidad de categorías: registry en core.js (nexusCatIds/nexusCatVisibleIds)
+    NEXUS.state.currentCategory = (typeof nexusCatVisibleIds === 'function' ? nexusCatVisibleIds()[0] : null) || 'Juegos';
     NEXUS.state.elementosPorPagina = 36;
     NEXUS.state.paginaActual = 1;
     NEXUS.state.observer = null;
@@ -31,7 +31,10 @@
       'modal-vinculos': function() { cerrarVinculosModal(); },
       'modal-import': function() { cerrarModalImport(); },
       'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-      'modal-install': function() { cerrarModalInstall(); }
+      'modal-install': function() { cerrarModalInstall(); },
+      'modal-cats': function() { cerrarCatsModal(); },
+      'modal-ayuda': function() { cerrarAyudaModal(); },
+      'modal-bienvenida': function() { cerrarBienvenida(); }
     };
     NEXUS.state._modalCloseMap = [
       ['perfil-edit', cerrarPerfilEdit],
@@ -43,6 +46,9 @@
       ['modal-import', function() { cerrarModalImport(); }],
       ['modal-collectible-manual', function() { cerrarModalCollectibleManual(); }],
       ['modal-install', function() { cerrarModalInstall(); }],
+      ['modal-cats', function() { cerrarCatsModal(); }],
+      ['modal-ayuda', function() { cerrarAyudaModal(); }],
+      ['modal-bienvenida', function() { cerrarBienvenida(); }],
       ['modal-confirm', cerrarConfirmModal],
       ['modal', cerrarModal]
     ];
@@ -322,6 +328,275 @@
       var cfg = CAT_CONFIG[cat];
       return cfg ? (cfg[field] || '') : '';
     }
+
+    // Renderiza los 4 grupos de tabs de categoría desde el registro
+    // (nexusCategories en core.js): nav (solo visibles), stats, match e
+    // import (todas, en orden efectivo del usuario).
+    function nexusRenderCatTabs() {
+      var cur = NEXUS.state.currentCategory;
+      var curStats = NEXUS.state.currentStatsCategory || 'todas';
+      var curMatch = NEXUS.state.currentMatchCategory || 'Juegos';
+      var curImport = (NEXUS.state._importCategory) || 'Juegos';
+
+      var nav = document.getElementById('cat-tabs-nav');
+      if (nav) {
+        nav.innerHTML = nexusCategories(true).map(function(c) {
+          var label = t('cat.' + c.id);
+          return '<button class="tab-btn' + (c.id === cur ? ' active' : '') + '" style="--pc:' + c.pc + '" data-cat="' + c.id + '" title="' + label + '" data-act="cambiarCategoria" data-args=\'["' + c.id + '"]\'>' +
+            '<svg class="ico"><use href="#' + c.icon + '"/></svg> <span class="tab-text">' + label + '</span></button>';
+        }).join('');
+      }
+
+      var st = document.getElementById('stats-cat-tabs');
+      if (st) {
+        st.innerHTML =
+          '<button class="stats-cat-btn' + (curStats === 'todas' ? ' active' : '') + '" data-statcat="todas" data-act="cambiarCategoriaStats" data-args=\'["todas"]\'>' +
+          '<svg class="ico ico-sm"><use href="#i-globe"/></svg> <span>' + t('st.global') + '</span></button>' +
+          nexusCategories().map(function(c) {
+            var label = t('cat.' + c.id);
+            return '<button class="stats-cat-btn' + (c.id === curStats ? ' active' : '') + '" style="--pc:' + c.pc + '" data-statcat="' + c.id + '" data-act="cambiarCategoriaStats" data-args=\'["' + c.id + '"]\'>' +
+              '<svg class="ico ico-sm"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
+          }).join('');
+      }
+
+      var mt = document.getElementById('match-tabs');
+      if (mt) {
+        mt.innerHTML = nexusCategories().map(function(c) {
+          var label = t('cat.' + c.id);
+          return '<button class="match-tab' + (c.id === curMatch ? ' active' : '') + '" data-matchcat="' + c.id + '" data-act="cambiarMatchCat" data-args=\'["' + c.id + '"]\'>' +
+            '<svg class="ico ico-sm"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
+        }).join('');
+      }
+
+      var it = document.getElementById('import-tabs');
+      if (it) {
+        it.innerHTML = nexusCategories().map(function(c) {
+          var label = catText(c.id, 'label');
+          var sel = c.id === curImport;
+          return '<button type="button" class="import-tab' + (sel ? ' active' : '') + '" data-cat="' + c.id + '" role="tab" aria-selected="' + sel + '" data-act="importSetCat" data-args=\'["' + c.id + '"]\'>' +
+            '<svg class="ico"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
+        }).join('');
+      }
+    }
+    // ==================== MODAL CATEGORÍAS (orden/visibilidad/presets) ====================
+    function nexusCatsMeta() {
+      var m = {};
+      NEXUS.CATS.forEach(function(c) { m[c.id] = c; });
+      return m;
+    }
+    function nexusCatsSave(patch) {
+      nexusSetCatPrefs(patch);
+      // si la categoría activa quedó oculta, saltar a la primera visible
+      var vis = nexusCatVisibleIds();
+      if (vis.indexOf(NEXUS.state.currentCategory) === -1 && vis.length) {
+        cambiarCategoria(vis[0]);
+      }
+      if (typeof nexusRenderCatsModal === 'function') nexusRenderCatsModal();
+    }
+    function nexusRenderCatsModal() {
+      var body = document.getElementById('cats-body');
+      if (!body) return;
+      var p = nexusCatPrefs();
+      var meta = nexusCatsMeta();
+      body.innerHTML = p.order.map(function(id, i) {
+        var c = meta[id];
+        if (!c) return '';
+        var hidden = p.hidden.indexOf(id) !== -1;
+        return '<div class="cat-row' + (hidden ? ' hidden-cat' : '') + '" style="--pc:' + c.pc + '">' +
+          '<svg class="ico cat-grip"><use href="#i-sort"/></svg>' +
+          '<span class="cat-label"><svg class="ico"><use href="#' + c.icon + '"/></svg>' + escaparHTML(t('cat.' + id)) + '</span>' +
+          '<span class="cat-actions">' +
+          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",-1]\' ' + (i === 0 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.up')) + '"><svg class="ico ico-sm" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button>' +
+          '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",1]\' ' + (i === p.order.length - 1 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.down')) + '"><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg></button>' +
+          '<button type="button" class="btn btn-text btn-text-sm" data-act="catsToggle" data-args=\'["' + id + '\']\'>' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '</button>' +
+          '</span></div>';
+      }).join('');
+      // presets
+      var row = document.getElementById('cats-presets-row');
+      if (row) {
+        var names = Object.keys(p.presets || {});
+        row.innerHTML = names.length ? names.map(function(nm) {
+          return '<span class="cat-preset-chip" data-act="catsApplyPreset" data-args=\'' + nexusJQ([nm]) + '\'>' + escaparHTML(nm) +
+            ' <span data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\' data-stop="1" title="' + escaparHTML(t('cats.preset.del')) + '">×</span></span>';
+        }).join('') : '<span style="font-size:11px;color:var(--muted);">' + escaparHTML(t('cats.presets.empty')) + '</span>';
+      }
+    }
+    function abrirCatsModal() {
+      nexusRenderCatsModal();
+      nexusOverlayOpen('modal-cats');
+    }
+    function cerrarCatsModal() {
+      var m = document.getElementById('modal-cats');
+      if (!m) return;
+      m.style.opacity = '0';
+      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+    }
+    function catsMove(id, dir) {
+      var p = nexusCatPrefs();
+      var i = p.order.indexOf(id);
+      var j = i + dir;
+      if (i === -1 || j < 0 || j >= p.order.length) return;
+      var order = p.order.slice();
+      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+      nexusCatsSave({ order: order });
+    }
+    function catsToggle(id) {
+      var p = nexusCatPrefs();
+      var hidden = p.hidden.slice();
+      var i = hidden.indexOf(id);
+      if (i === -1) {
+        // no permitir ocultar la última visible (el nav quedaría vacío)
+        var wouldHide = p.order.filter(function(x) { return hidden.concat([id]).indexOf(x) === -1; });
+        if (!wouldHide.length) { showToast && showToast(t('cats.lastone'), 'warning'); return; }
+        hidden.push(id);
+      } else {
+        hidden.splice(i, 1);
+      }
+      nexusCatsSave({ hidden: hidden });
+    }
+    function catsApplyPreset(name) {
+      var p = nexusCatPrefs();
+      var pr = p.presets && p.presets[name];
+      if (!pr) return;
+      var vis = (pr.order || p.order).filter(function(x) { return (pr.hidden || []).indexOf(x) === -1; });
+      if (!vis.length) { showToast && showToast(t('cats.lastone'), 'warning'); return; }
+      nexusCatsSave({ order: pr.order || p.order, hidden: pr.hidden || [] });
+    }
+    function catsDeletePreset(name) {
+      var p = nexusCatPrefs();
+      var presets = Object.assign({}, p.presets || {});
+      delete presets[name];
+      nexusCatsSave({ presets: presets });
+    }
+    function catsSavePreset() {
+      var inp = document.getElementById('cats-preset-name');
+      var name = (inp && inp.value || '').trim();
+      if (!name) { showToast && showToast(t('cats.preset.need'), 'warning'); return; }
+      var p = nexusCatPrefs();
+      var presets = Object.assign({}, p.presets || {});
+      presets[name] = { order: p.order.slice(), hidden: p.hidden.slice() };
+      nexusCatsSave({ presets: presets });
+      if (inp) inp.value = '';
+      showToast && showToast(t('cats.preset.saved'), 'success');
+    }
+
+    // ==================== AYUDA / NOVEDADES ====================
+    // contenido dinámico por idioma (es/en) — las claves de chrome están en STR
+    var NEXUS_AYUDA_GUIA = [
+      { es: 'Toca una categoría arriba para cambiar de sección; desliza horizontalmente en móvil.', en: 'Tap a category on top to switch sections; swipe horizontally on mobile.' },
+      { es: 'El botón + abre el asistente para añadir items a tu biblioteca.', en: 'The + button opens the wizard to add items to your library.' },
+      { es: 'Busca por título en la lupa; los filtros afinan por estado, persona y más.', en: 'Search by title in the magnifier; filters narrow by status, person and more.' },
+      { es: 'Estadísticas y retos están en el menú lateral (icono de menú).', en: 'Stats and challenges are in the side menu (menu icon).' },
+      { es: 'Personaliza el orden y visibilidad de categorías en Menú → Categorías.', en: 'Customize category order and visibility in Menu → Categories.' },
+      { es: 'Importa tu biblioteca desde CSV/JSON en Menú → Importar.', en: 'Import your library from CSV/JSON in Menu → Import.' }
+    ];
+    var NEXUS_BIENVENIDA = [
+      { es: 'Explora las categorías: Juegos, Películas, Libros, Mangas y Coleccionables.', en: 'Explore the categories: Games, Movies, Books, Manga and Collectibles.' },
+      { es: 'Añade tu primer item con el botón + y el asistente paso a paso.', en: 'Add your first item with the + button and the step-by-step wizard.' },
+      { es: 'Busca al instante con la lupa o filtra por estado y persona.', en: 'Search instantly with the magnifier or filter by status and person.' },
+      { es: 'Revisa estadísticas, retos y próximos lanzamientos desde el menú.', en: 'Check stats, challenges and upcoming releases from the menu.' },
+      { es: 'Todo se sincroniza en la nube — entra desde cualquier dispositivo.', en: 'Everything syncs to the cloud — sign in from any device.' }
+    ];
+    // novedades: {v: versión, f: fecha, es, en} — añadir una entrada por release
+    var NEXUS_NOVEDADES = [
+      { v: 'Categorías a medida', f: '2026-12', es: 'Reordena, oculta y guarda presets de categorías desde Menú → Categorías.', en: 'Reorder, hide and save category presets from Menu → Categories.' },
+      { v: 'Guía y ayuda', f: '2026-12', es: 'Nuevo centro de Ayuda y Novedades permanente en el menú.', en: 'New permanent Help and Changelog center in the menu.' }
+    ];
+    function nexusLangPick(arr) {
+      for (var i = 0; i < arr.length; i++) {
+        if (NEXUS_LANG === 'en' && arr[i].en) return arr[i].en;
+        if (NEXUS_LANG !== 'en' && arr[i].es) return arr[i].es;
+      }
+      return arr[0] ? (arr[0].es || arr[0].en || '') : '';
+    }
+    function nexusRenderAyuda() {
+      var g = document.getElementById('ayuda-guia');
+      if (g) g.innerHTML = NEXUS_AYUDA_GUIA.map(function(x) { return '<li>' + escaparHTML(nexusLangPick([x])) + '</li>'; }).join('');
+      var n = document.getElementById('ayuda-novedades');
+      if (n) {
+        n.innerHTML = NEXUS_NOVEDADES.map(function(x) {
+          return '<li><span class="nv-ver">' + escaparHTML(x.v) + '</span><span class="nv-fecha">' + escaparHTML(x.f) + '</span><br>' + escaparHTML(nexusLangPick([x])) + '</li>';
+        }).join('');
+      }
+      var b = document.getElementById('bienvenida-pasos');
+      if (b) b.innerHTML = NEXUS_BIENVENIDA.map(function(x) { return '<li>' + escaparHTML(nexusLangPick([x])) + '</li>'; }).join('');
+    }
+    function abrirAyudaModal() {
+      nexusRenderAyuda();
+      nexusOverlayOpen('modal-ayuda');
+    }
+    function cerrarAyudaModal() {
+      var m = document.getElementById('modal-ayuda');
+      if (!m) return;
+      m.style.opacity = '0';
+      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+    }
+
+    // ---- BIENVENIDA (primera vez) + tooltips contextuales de una sola vez ----
+    function nexusOnboardSeen() {
+      try { if (localStorage.getItem('nexus_onboarded') === '1') return true; } catch (e) {}
+      var prof = NEXUS.state._nexusProfile;
+      return !!(prof && prof.preferences && prof.preferences.onboarded);
+    }
+    function nexusMarkOnboarded() {
+      try { localStorage.setItem('nexus_onboarded', '1'); } catch (e) {}
+      var prof = NEXUS.state._nexusProfile;
+      var user = NEXUS.state._nexusUser;
+      if (prof && user && prof.id === user.id) {
+        var prefs = Object.assign({}, prof.preferences || {}, { onboarded: true });
+        prof.preferences = prefs;
+        nexusSb().then(function(sb) {
+          sb.from('profiles').update({ preferences: prefs }).eq('id', user.id).then(function() {});
+        });
+      }
+    }
+    function abrirBienvenida() {
+      nexusRenderAyuda();
+      nexusOverlayOpen('modal-bienvenida');
+    }
+    function cerrarBienvenida() {
+      var m = document.getElementById('modal-bienvenida');
+      if (m) { m.style.opacity = '0'; setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220); }
+      nexusMarkOnboarded();
+      nexusScheduleTips();
+    }
+    // tooltips de una sola vez: burbuja fija junto al elemento, se autodescarta
+    function nexusTipSeen(key) {
+      try { return (JSON.parse(localStorage.getItem('nexus_tips_seen') || '[]') || []).indexOf(key) !== -1; } catch (e) { return true; }
+    }
+    function nexusTipMark(key) {
+      try {
+        var arr = JSON.parse(localStorage.getItem('nexus_tips_seen') || '[]') || [];
+        if (arr.indexOf(key) === -1) { arr.push(key); localStorage.setItem('nexus_tips_seen', JSON.stringify(arr)); }
+      } catch (e) {}
+    }
+    function nexusShowTip(key, selector, textKey) {
+      if (nexusTipSeen(key)) return;
+      var anchor = document.querySelector(selector);
+      if (!anchor || !anchor.getBoundingClientRect) return;
+      var r = anchor.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      nexusTipMark(key);
+      var tip = document.createElement('div');
+      tip.className = 'nexus-tip';
+      tip.textContent = t(textKey);
+      document.body.appendChild(tip);
+      var top = Math.min(r.bottom + 8, window.innerHeight - 70);
+      var left = Math.max(8, Math.min(r.left, window.innerWidth - tip.offsetWidth - 8));
+      tip.style.top = top + 'px';
+      tip.style.left = left + 'px';
+      setTimeout(function() { tip.classList.add('on'); }, 30);
+      var done = function() { tip.classList.remove('on'); setTimeout(function() { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 200); };
+      tip.addEventListener('click', done);
+      setTimeout(done, 6000);
+    }
+    function nexusScheduleTips() {
+      // escalonados para no solapar; cada uno se muestra una única vez
+      setTimeout(function() { nexusShowTip('menu', '#btn-menu', 'tip.menu'); }, 800);
+      setTimeout(function() { nexusShowTip('cats', '#cat-tabs-nav .tab-btn', 'tip.cats'); }, 5200);
+      setTimeout(function() { nexusShowTip('search', '#main-controls-box input[type="search"], #main-controls-box input', 'tip.buscar'); }, 9600);
+    }
+
     function nexusHideBoot() {
       var b = document.getElementById('nexus-boot');
       if (!b) return;
@@ -450,6 +725,9 @@
           document.getElementById('modal-collectible-manual').style.display === 'flex' ||
           document.getElementById('modal-install').style.display === 'flex' ||
           document.getElementById('modal-confirm').style.display === 'flex' ||
+          document.getElementById('modal-cats').style.display === 'flex' ||
+          document.getElementById('modal-ayuda').style.display === 'flex' ||
+          document.getElementById('modal-bienvenida').style.display === 'flex' ||
           document.getElementById('panel-filtros').classList.contains('open');
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -469,12 +747,13 @@
         const dt = Date.now() - touchStartTime;
 
         if (dt < 550 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-          const idx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
+          var _swipeOrder = nexusCatVisibleIds();
+          const idx = _swipeOrder.indexOf(NEXUS.state.currentCategory);
           if (idx === -1) return;
-          if (dx < 0 && idx < CATEGORY_ORDER.length - 1) {
-            cambiarCategoria(CATEGORY_ORDER[idx + 1]);
+          if (dx < 0 && idx < _swipeOrder.length - 1) {
+            cambiarCategoria(_swipeOrder[idx + 1]);
           } else if (dx > 0 && idx > 0) {
-            cambiarCategoria(CATEGORY_ORDER[idx - 1]);
+            cambiarCategoria(_swipeOrder[idx - 1]);
           }
         }
       }, { passive: true });
@@ -494,11 +773,18 @@
         if (!document.hidden) nexusRefreshSocialBadges();
       });
       window.addEventListener('focus', nexusRefreshSocialBadges);
-      configurarFiltrosCategoria('Juegos');
+      var _homeCat = nexusCatVisibleIds()[0] || 'Juegos';
+      configurarFiltrosCategoria(_homeCat);
       applyStaticI18n();
-      cargarCategoria('Juegos', false);
+      nexusRenderCatTabs();
+      cargarCategoria(_homeCat, false);
       setTimeout(nexusSyncHeaderSpace, 50);
-      ['Peliculas_Series', 'Libros', 'Mangas'].forEach(c => precargarCategoriaSilenciosa(c));
+      // bienvenida: solo la primera vez (flag en profiles.preferences + local)
+      if (!nexusOnboardSeen()) setTimeout(abrirBienvenida, 900);
+      // precarga silenciosa: categorías visibles ligeras (sin la de inicio ya
+      // cargada ni Coleccionables, que es pesada — misma regla de antes)
+      nexusCatVisibleIds().filter(function(c) { return c !== _homeCat && c !== 'Coleccionables'; })
+        .forEach(c => precargarCategoriaSilenciosa(c));
       inicializarGestosSwipe();
       var inputBuscarEl = document.getElementById('inputBuscar');
       if (inputBuscarEl) {
@@ -575,10 +861,11 @@
           history.pushState(null, '', window.location.href);
         }
         else {
-          // back = volver a Juegos (pantalla por defecto) desde cualquier
-          // categoria o vista (incl. Estadisticas); en Juegos el back se
-          // consume aqui para no salir de la app
-          if (NEXUS.state.currentCategory !== 'Juegos') cambiarCategoria('Juegos');
+          // back = volver a la primera categoría visible (pantalla por
+          // defecto) desde cualquier vista; en ella el back se consume
+          // aqui para no salir de la app
+          var _homeCat = nexusCatVisibleIds()[0] || 'Juegos';
+          if (NEXUS.state.currentCategory !== _homeCat) cambiarCategoria(_homeCat);
           history.pushState(null, '', window.location.href);
         }
       });
@@ -707,8 +994,9 @@
 
     function cambiarCategoria(cat) {
       if (cat === NEXUS.state.currentCategory) return;
-      var _prevIdx = CATEGORY_ORDER.indexOf(NEXUS.state.currentCategory);
-      var _newIdx = CATEGORY_ORDER.indexOf(cat);
+      var _catOrder = nexusCatIds();
+      var _prevIdx = _catOrder.indexOf(NEXUS.state.currentCategory);
+      var _newIdx = _catOrder.indexOf(cat);
       var _dir = (_prevIdx !== -1 && _newIdx > _prevIdx) ? 'next' : (_prevIdx !== -1 ? 'prev' : '');
       NEXUS.state.currentCategory = cat;
       NEXUS.state.paginaActual = 1;
@@ -743,7 +1031,7 @@
         void statsView.offsetWidth;
         statsView.classList.add('stats-enter');
         NEXUS.state._statsPanelClosed = false;
-        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
+        nexusCatIds().forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
         return;
@@ -868,7 +1156,7 @@
 
     function forzarSincronizacion() {
       if (NEXUS.state.currentCategory === 'Estadisticas') {
-        ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => cargarCategoria(c, true));
+        nexusCatIds().forEach(c => cargarCategoria(c, true));
         showToast(t('toast.statsupd'), 'success');
       } else {
         cargarCategoria(NEXUS.state.currentCategory, true);
@@ -3137,7 +3425,7 @@
     }
 
     // ---- Retos anuales ----
-    var CH_CATS = ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'];
+    function nexusChallengeCats() { return nexusCatIds(); }
     // funcion, no constante: la PWA puede quedar abierta dias y cruzar el ano nuevo
     function chYear() { return new Date().getFullYear(); }
 
@@ -3224,7 +3512,7 @@
         var goals = nexusChallengesGoals();
         var counts = {};
         try { counts = await nexusChallengesCounts(); } catch (e) {}
-        var active = CH_CATS.filter(function(c) { return (goals[c] || 0) > 0; });
+        var active = nexusChallengeCats().filter(function(c) { return (goals[c] || 0) > 0; });
         var hasHoras = (goals[CH_HORAS] || 0) > 0;
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
@@ -3249,7 +3537,7 @@
           '<div class="ch-editbox">' +
           '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
           ((!active.length && !hasHoras) ? '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>' : '') +
-          CH_CATS.map(function(c) { return nexusChallengeEditRow(c, goals, counts, false); }).join('') +
+          nexusChallengeCats().map(function(c) { return nexusChallengeEditRow(c, goals, counts, false); }).join('') +
           nexusChallengeEditRow(CH_HORAS, goals, counts, true) +
           '<div class="bk-btns ch-edit-btns">' +
             '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
@@ -3286,7 +3574,7 @@
 
     NEXUS.state.currentMatchCategory = 'Juegos';
     function abrirMatchModal() {
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(c => precargarCategoriaSilenciosa(c));
+      nexusCatIds().forEach(c => precargarCategoriaSilenciosa(c));
       var modal = document.getElementById('modal-match');
       nexusOverlayOpen('modal-match');
       renderMatchGrid(NEXUS.state.currentMatchCategory);
@@ -3423,7 +3711,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
       var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal'].forEach(function(mid) {
+      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-bienvenida','modal'].forEach(function(mid) {
         var el = document.getElementById(mid);
         if (el && el.style.display === 'flex') open = el;
       });
@@ -3459,7 +3747,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -3470,7 +3758,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -3487,7 +3775,10 @@
         'modal': cerrarModal, 'modal-papelera': cerrarPapelera, 'modal-match': cerrarMatchModal,
         'modal-vinculos': cerrarVinculosModal, 'modal-calendario': function() { cerrarCalendario(); }, 'perfil-edit': cerrarPerfilEdit,
         'modal-import': function() { cerrarModalImport(); }, 'modal-collectible-manual': function() { cerrarModalCollectibleManual(); },
-        'modal-install': function() { cerrarModalInstall(); }, 'modal-confirm': cerrarConfirmModal
+        'modal-install': function() { cerrarModalInstall(); }, 'modal-confirm': cerrarConfirmModal,
+        'modal-cats': function() { cerrarCatsModal(); },
+        'modal-ayuda': function() { cerrarAyudaModal(); },
+        'modal-bienvenida': function() { cerrarBienvenida(); }
       };
       document.querySelectorAll('.modal-content').forEach(function(mc) {
         var sy = 0, dragging = false;
@@ -3932,13 +4223,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-bienvenida', 'modal']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);

@@ -66,6 +66,73 @@
     NEXUS.state._touchTab = 'act';
     NEXUS.state._touchInboxData = null;
     NEXUS.state._inboxSeq = 0;
+
+    // ---- REGISTRO DE CATEGORÍAS (orden/visibilidad por usuario) ----
+    // NEXUS.CATS = metadatos canónicos (orden por defecto + color --pc + icono).
+    // El usuario puede reordenar y ocultar del nav; prefs en
+    // profiles.preferences.categories {order, hidden, presets} con cache
+    // localStorage 'nexus_cat_prefs' para paint instantáneo.
+    NEXUS.CATS = [
+      { id: 'Juegos',           icon: 'i-gamepad', pc: '#66c0f4' },
+      { id: 'Peliculas_Series', icon: 'i-film',    pc: '#a78bfa' },
+      { id: 'Libros',           icon: 'i-book',    pc: '#34d399' },
+      { id: 'Mangas',           icon: 'i-manga',   pc: '#fb7185' },
+      { id: 'Coleccionables',   icon: 'i-star',    pc: '#ffd700' }
+    ];
+    function nexusCatDefaultIds() { return NEXUS.CATS.map(function(c) { return c.id; }); }
+    function nexusCatPrefs() {
+      var remote = (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences && NEXUS.state._nexusProfile.preferences.categories) || null;
+      var local = null;
+      try { local = JSON.parse(localStorage.getItem('nexus_cat_prefs') || 'null'); } catch (e) {}
+      var p = remote || local || {};
+      var valid = {};
+      NEXUS.CATS.forEach(function(c) { valid[c.id] = true; });
+      var order = Array.isArray(p.order) ? p.order.filter(function(id) { return valid[id]; }) : [];
+      NEXUS.CATS.forEach(function(c) { if (order.indexOf(c.id) === -1) order.push(c.id); });
+      return {
+        order: order,
+        hidden: Array.isArray(p.hidden) ? p.hidden.filter(function(id) { return valid[id]; }) : [],
+        presets: (p.presets && typeof p.presets === 'object') ? p.presets : {}
+      };
+    }
+    // ids en orden efectivo (incluye ocultas — para superficies de datos)
+    function nexusCatIds() { return nexusCatPrefs().order; }
+    // ids visibles en el nav (respeta hidden)
+    function nexusCatVisibleIds() {
+      var p = nexusCatPrefs();
+      return p.order.filter(function(id) { return p.hidden.indexOf(id) === -1; });
+    }
+    // objetos completos {id,icon,pc,...CAT_CONFIG[id]} en orden efectivo
+    function nexusCategories(onlyVisible) {
+      var ids = onlyVisible ? nexusCatVisibleIds() : nexusCatIds();
+      return ids.map(function(id) {
+        var meta = null;
+        for (var i = 0; i < NEXUS.CATS.length; i++) if (NEXUS.CATS[i].id === id) { meta = NEXUS.CATS[i]; break; }
+        var cfg = (typeof CAT_CONFIG !== 'undefined') ? CAT_CONFIG[id] : null;
+        return meta ? Object.assign({}, meta, cfg || {}) : null;
+      }).filter(function(c) { return !!c; });
+    }
+    // guarda prefs: localStorage inmediato + merge en profiles.preferences
+    // (mismo patrón merge-write que notifications/challenges)
+    function nexusSetCatPrefs(patch) {
+      var cur = nexusCatPrefs();
+      var next = {
+        order: patch.order || cur.order,
+        hidden: patch.hidden !== undefined ? patch.hidden : cur.hidden,
+        presets: patch.presets || cur.presets
+      };
+      try { localStorage.setItem('nexus_cat_prefs', JSON.stringify(next)); } catch (e) {}
+      var prof = NEXUS.state._nexusProfile;
+      var user = NEXUS.state._nexusUser;
+      if (prof && user && prof.id === user.id) {
+        var prefs = Object.assign({}, prof.preferences || {}, { categories: next });
+        nexusSb().then(function(sb) {
+          sb.from('profiles').update({ preferences: prefs }).eq('id', user.id)
+            .then(function() { prof.preferences = prefs; });
+        });
+      }
+      if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
+    }
     async function nexusEnsureProfile() {
       if (NEXUS.state._nexusEnsureProfilePromise) return NEXUS.state._nexusEnsureProfilePromise;
       NEXUS.state._nexusEnsureProfilePromise = (async function() {
@@ -77,6 +144,9 @@
       if (!NEXUS.state._nexusProfile && NEXUS.state._nexusUser) {
         var p = await sb.from('profiles').select('id,display_name,username,preferences').eq('id', NEXUS.state._nexusUser.id).single();
         NEXUS.state._nexusProfile = p.data;
+        // prefs de categorías remotas: refrescar tabs si llegaron después del init
+        if (p.data && p.data.preferences && p.data.preferences.categories &&
+            typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
         var lm = await sb.from('library_members').select('library_id').eq('profile_id', NEXUS.state._nexusUser.id).limit(1);
         NEXUS.state._nexusLibId = (lm.data && lm.data[0]) ? lm.data[0].library_id : null;
       }
@@ -1175,11 +1245,11 @@
     }
 
     // ---- editor matriz visibility por vínculo (Phase 5A) ----
-    var VINCULOS_CATS = [
-      ['Juegos', 'cfg.Juegos.label'], ['Peliculas_Series', 'cfg.Peliculas_Series.label'],
-      ['Libros', 'cfg.Libros.label'], ['Mangas', 'cfg.Mangas.label'],
-      ['Coleccionables', 'cfg.Coleccionables.label']
-    ];
+    // categorías desde el registro (orden del usuario; incluye ocultas — es
+    // matriz de datos, no nav)
+    function vinculosCats() {
+      return nexusCatIds().map(function(id) { return [id, 'cfg.' + id + '.label']; });
+    }
     var VINCULOS_FIELDS = [
       ['status', 'vf.status'], ['rating', 'vf.rating'], ['wishlist', 'vf.wishlist'],
       ['progress', 'vf.progress'], ['notes', 'vf.notes'], ['edition', 'vf.edition']
@@ -1230,7 +1300,7 @@
       h += '</div>';
       h += '<div class="sp-label mb-6">' + t('vis.cat') + '</div>' +
            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">';
-      VINCULOS_CATS.forEach(function(cc) {
+      vinculosCats().forEach(function(cc) {
         var on = cc[0] === sel.cat;
         h += '<button class="sp-btn" style="padding:5px 9px;font-size:11px;' +
              (on ? 'background:color-mix(in srgb, var(--accent) 18%, transparent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);color:var(--accent);' : '') +
@@ -1885,7 +1955,7 @@
 
     function nexusTouchOpen(cat, extId) {
       cerrarTouchInbox();
-      if (CATEGORY_ORDER.indexOf(cat) === -1) {
+      if (nexusCatIds().indexOf(cat) === -1) {
         showToast && showToast(t('touch.noitem'), 'warning');
         return;
       }

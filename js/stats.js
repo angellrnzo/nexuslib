@@ -23,7 +23,7 @@
       var profTitulo = NEXUS.state.currentStatsProfile === 'ambos' ? t('st.todos') :
         (selPers[0] ? nexusPersonaDisplay(selPers[0].label || selPers[0].suffix) : t('st.todos'));
 
-      var catsToProcess = NEXUS.state.currentStatsCategory === 'todas' ? ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'] : [NEXUS.state.currentStatsCategory];
+      var catsToProcess = NEXUS.state.currentStatsCategory === 'todas' ? nexusCatIds() : [NEXUS.state.currentStatsCategory];
       var catTitulo = NEXUS.state.currentStatsCategory === 'todas' ? 'Global' : catText(NEXUS.state.currentStatsCategory, 'label');
 
       let totalElementos = 0;
@@ -31,9 +31,10 @@
       pers.forEach(function(p) { stats[p.suffix] = { comp: 0, proc: 0, wish: 0, suma: 0, cuenta: 0, horas: 0, horasComp: 0, compHoras: 0 }; });
       let distribucion = { Juegos: 0, 'Cine/Series': 0, Libros: 0, Mangas: 0, Coleccionables: 0 };
 
-      ['Juegos', 'Peliculas_Series', 'Libros', 'Mangas', 'Coleccionables'].forEach(cat => {
+      nexusCatIds().forEach(cat => {
         var lista = NEXUS.state.itemsByCategory[cat] || [];
-        distribucion[cat === 'Peliculas_Series' ? 'Cine/Series' : (cat === 'Mangas' ? 'Mangas' : (cat === 'Libros' ? 'Libros' : (cat === 'Coleccionables' ? 'Coleccionables' : 'Juegos')))] = lista.length;
+        var dl = { 'Peliculas_Series': 'Cine/Series' }[cat] || cat;
+        distribucion[dl] = (distribucion[dl] || 0) + lista.length;
       });
 
       catsToProcess.forEach(cat => {
