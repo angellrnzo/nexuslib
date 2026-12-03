@@ -408,7 +408,6 @@
           '<span class="cat-actions">' +
           '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",-1]\' ' + (i === 0 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.up')) + '"><svg class="ico ico-sm" style="transform:rotate(180deg)"><use href="#i-chevron-down"/></svg></button>' +
           '<button type="button" class="btn btn-circle" data-act="catsMove" data-args=\'["' + id + '",1]\' ' + (i === p.order.length - 1 ? 'disabled' : '') + ' title="' + escaparHTML(t('cats.down')) + '"><svg class="ico ico-sm"><use href="#i-chevron-down"/></svg></button>' +
-          '<button type="button" class="btn btn-circle cat-vis-btn' + (hidden ? '' : ' active') + '" data-act="catsToggle" data-args=\'["' + id + '\']\' title="' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '" aria-label="' + escaparHTML(hidden ? t('cats.show') : t('cats.hide')) + '"><svg class="ico ico-sm"><use href="#' + (hidden ? 'i-eye-off' : 'i-eye') + '"/></svg></button>' +
           '</span></div>';
       }).join('');
       // presets
@@ -447,21 +446,6 @@
       var order = p.order.slice();
       var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
       nexusCatsSave({ order: order });
-      nexusCatsRefocusRow(id);
-    }
-    function catsToggle(id) {
-      var p = nexusCatPrefs();
-      var hidden = p.hidden.slice();
-      var i = hidden.indexOf(id);
-      if (i === -1) {
-        // no permitir ocultar la última visible (el nav quedaría vacío)
-        var wouldHide = p.order.filter(function(x) { return hidden.concat([id]).indexOf(x) === -1; });
-        if (!wouldHide.length) { showToast && showToast(t('cats.lastone'), 'warning'); return; }
-        hidden.push(id);
-      } else {
-        hidden.splice(i, 1);
-      }
-      nexusCatsSave({ hidden: hidden });
       nexusCatsRefocusRow(id);
     }
     async function catsReset() {
@@ -572,7 +556,7 @@
       { es: 'El botón + abre el asistente para añadir items a tu biblioteca.', en: 'The + button opens the wizard to add items to your library.' },
       { es: 'Busca por título en la lupa; los filtros afinan por estado, persona y más.', en: 'Search by title in the magnifier; filters narrow by status, person and more.' },
       { es: 'Estadísticas y retos están en el menú lateral (icono de menú).', en: 'Stats and challenges are in the side menu (menu icon).' },
-      { es: 'Personaliza el orden y visibilidad de categorías en Menú → Categorías.', en: 'Customize category order and visibility in Menu → Categories.' },
+      { es: 'Personaliza el orden de categorías y guarda presets en Menú → Categorías.', en: 'Customize category order and save presets in Menu → Categories.' },
       { es: 'Importa tu biblioteca desde CSV/JSON en Menú → Importar.', en: 'Import your library from CSV/JSON in Menu → Import.' }
     ];
     var NEXUS_BIENVENIDA = [
@@ -584,7 +568,7 @@
     ];
     // novedades: {v: versión, f: fecha, es, en} — añadir una entrada por release
     var NEXUS_NOVEDADES = [
-      { v: 'Categorías a medida', f: '2026-12', es: 'Reordena, oculta y guarda presets de categorías desde Menú → Categorías.', en: 'Reorder, hide and save category presets from Menu → Categories.' },
+      { v: 'Categorías a medida', f: '2026-12', es: 'Reordena categorías y guarda presets desde Menú → Categorías.', en: 'Reorder categories and save presets from Menu → Categories.' },
       { v: 'Guía y ayuda', f: '2026-12', es: 'Nuevo centro de Ayuda y Novedades permanente en el menú.', en: 'New permanent Help and Changelog center in the menu.' }
     ];
     function nexusLangPick(arr) {
