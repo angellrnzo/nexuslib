@@ -89,29 +89,11 @@
     }
 
     html.modal-open, body.modal-open { overflow: hidden !important; overscroll-behavior: none; }
-    /* el header (tabs + busqueda) queda FIJO por encima del backdrop del
-       modal: z-index sobre --layer-modal. Queda visible e inerte
-       (pointer-events:none — los clicks pasan al backdrop y cierran).
-       filter-panel/menu-panel siguen ocultos: son popups transitorios. */
+    /* con modal abierto el header (tabs + busqueda) NO se oculta: queda
+       debajo del backdrop y se atenúa igual que el resto de la pagina.
+       Solo los popups transitorios (filtros/menu) se ocultan. */
     html.modal-open .filter-panel,
     html.modal-open .menu-panel { visibility: hidden; }
-    html.modal-open .top-header { pointer-events: none; }
-    /* en desktop los modales se anclan debajo del header fijo para que la
-       tarjeta nunca quede tapada por el (min-width:769px — en movil los
-       modales son bottom-sheets que ya no llegan a la zona del header) */
-    @media (min-width: 769px) {
-      html.modal-open #modal, html.modal-open #modal-papelera, html.modal-open #modal-match,
-      html.modal-open #modal-vinculos, html.modal-open #modal-import, html.modal-open #modal-collectible-manual,
-      html.modal-open #modal-calendario, html.modal-open #modal-install, html.modal-open #modal-cats,
-      html.modal-open #modal-ayuda {
-        align-items: flex-start;
-        /* ~140px de header + holgura (el banner offline lo baja otros ~28px) */
-        padding-top: calc(170px + env(safe-area-inset-top, 0px));
-      }
-      html.modal-open .modal-content {
-        max-height: calc(100dvh - 190px - env(safe-area-inset-top, 0px));
-      }
-    }
     body.view-stats {
       padding-top: calc(62px + env(safe-area-inset-top, 0px));
     }
@@ -158,9 +140,7 @@
       width: auto;
       max-width: 1400px;
       margin: 0 auto;
-      /* por encima de --layer-modal: el header queda fijo y visible
-         cuando se abre un modal (ver regla html.modal-open arriba) */
-      z-index: calc(var(--layer-modal) + 1);
+      z-index: var(--layer-dropdown);
       display: flex;
       flex-direction: column;
       gap: 6px;
