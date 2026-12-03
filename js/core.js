@@ -1363,10 +1363,14 @@
       // 'in' = la fila es del OTRO (el owner decide su exposicion) -> solo lectura.
       // El UPDATE de library_links ahora exige ser miembro del owner_library_id.
       var canEdit = sel.dir === 'out';
+      // pareja: el catalogo ya es compartido -> los campos defaultean a
+      // compartido (solo un false explicito guardado los apaga). Espejo
+      // del default all-true de get_items_merged (migracion 31).
+      var isPareja = row.link_type === 'pareja' || info.type === 'pareja';
       h += '<div class="sp-label mb-6">' + t('vis.fields') + ' — ' +
            vinculosEsc(sel.dir === 'out' ? t('vis.you') : t('vis.them')) + '</div>';
       VINCULOS_FIELDS.forEach(function(f) {
-        var on = catVis[f[0]] === true;
+        var on = isPareja ? catVis[f[0]] !== false : catVis[f[0]] === true;
         h += '<label class="sp-row" style="padding:6px 10px;' + (canEdit ? '' : 'opacity:.55;') + '">' +
              '<input type="checkbox" class="sp-check" id="vis-f-' + pid + '-' + f[0] + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '> ' +
              '<span class="sp-name txt-12">' + t(f[1]) + '</span></label>';
