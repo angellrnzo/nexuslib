@@ -63,12 +63,15 @@
     NEXUS.state._resenasLoaded = false;
     NEXUS.state._lbUrls = []; NEXUS.state._lbIdx = 0;
     NEXUS.state._nexusForceTour = false;
+    NEXUS.state._nexusTourRan = false; // tour.js lo marca al iniciar
     // overrides del tour a top-level: corren aunque no haya sesión (el flag
-    // ?tour=always debe persistir antes del login, no dentro de nexusInitApp)
+    // ?tour=always debe persistir antes del login, no dentro de nexusInitApp).
+    // nexus_tour_always: '1' = siempre · '0' = nunca (explícito) · ausente =
+    // seguir profiles.preferences.tourAlways (sync en nexusEnsureProfile)
     try {
       var _tq = new URLSearchParams(location.search).get('tour');
       if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); NEXUS.state._nexusForceTour = true; }
-      else if (_tq === '0' || _tq === 'off') { localStorage.removeItem('nexus_tour_always'); }
+      else if (_tq === '0' || _tq === 'off') { localStorage.setItem('nexus_tour_always', '0'); }
       else if (_tq) { NEXUS.state._nexusForceTour = true; }
       if (!NEXUS.state._nexusForceTour) NEXUS.state._nexusForceTour = localStorage.getItem('nexus_tour_always') === '1';
     } catch (e) {}

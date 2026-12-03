@@ -160,6 +160,28 @@
             sb.from('profiles').update({ preferences: _prefs }).eq('id', NEXUS.state._nexusUser.id).then(function() {});
           }
         } catch (e) {}
+        // tour "siempre": sync flag localStorage ↔ profiles.preferences.tourAlways.
+        // '1'/'0' local = decisión explícita en este navegador -> se sube al perfil;
+        // sin flag local se adopta la preferencia del perfil (multi-dispositivo)
+        // y se programa el tour (el chequeo de init ya pasó antes del fetch)
+        try {
+          var _tl = localStorage.getItem('nexus_tour_always');
+          var _tp = !!(p.data.preferences && p.data.preferences.tourAlways);
+          var _tourWrite = null;
+          if (_tl === '1' && !_tp) _tourWrite = true;
+          else if (_tl === '0' && _tp) _tourWrite = false;
+          else if (!_tl && _tp) {
+            localStorage.setItem('nexus_tour_always', '1');
+            setTimeout(function() {
+              if (!NEXUS.state._nexusTourRan && typeof nexusTourStart === 'function') nexusTourStart();
+            }, 400);
+          }
+          if (_tourWrite !== null) {
+            var _prefsT = Object.assign({}, p.data.preferences || {}, { tourAlways: _tourWrite });
+            p.data.preferences = _prefsT;
+            sb.from('profiles').update({ preferences: _prefsT }).eq('id', NEXUS.state._nexusUser.id).then(function() {});
+          }
+        } catch (e) {}
         // prefs de categorías remotas: refrescar tabs si llegaron después del init
         if (p.data && p.data.preferences && p.data.preferences.categories &&
             typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();

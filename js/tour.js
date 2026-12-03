@@ -18,6 +18,7 @@ function nexusTourEl() { return NEXUS_TOUR.wrap; }
 
 function nexusTourStart() {
   if (NEXUS_TOUR.activo) return;
+  NEXUS.state._nexusTourRan = true; // evita re-disparos (p.ej. sync de perfil)
   var wrap = document.createElement('div');
   wrap.id = 'nexus-tour';
   wrap.setAttribute('role', 'dialog');
