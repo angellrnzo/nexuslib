@@ -2969,7 +2969,7 @@
         var x = links[i];
         if (!x || x.status !== 'accepted' || x.link_type !== 'pareja' || !x.other_lib) continue;
         var other = x.other || {};
-        var name = other.username || other.display_name || '';
+        var name = other.display_name || other.username || '';
         var pair = [myLib, x.other_lib].sort();
         return { low: pair[0], high: pair[1], otherName: name };
       }
