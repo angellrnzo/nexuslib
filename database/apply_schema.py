@@ -54,6 +54,7 @@ FILES = [
     "27_activity_feed.sql",
     "28_social_fields.sql",
     "29_item_couple_fields.sql",
+    "30_fuente_access.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,

@@ -2976,6 +2976,24 @@
       return null;
     }
 
+    // allowlist (migración 30): la feature es solo para perfiles en
+    // private_couple_access — pareja aceptada pero no autorizada = sin sección
+    async function nexusFuenteAllowed() {
+      if (NEXUS.state._fuenteAllowed !== null && NEXUS.state._fuenteAllowed !== undefined) {
+        return NEXUS.state._fuenteAllowed;
+      }
+      try {
+        await nexusEnsureProfile();
+        var sb = await nexusSb();
+        var r = await sb.from('private_couple_access').select('profile_id')
+          .eq('profile_id', NEXUS.state._nexusUser.id).maybeSingle();
+        NEXUS.state._fuenteAllowed = !!(r.data && !r.error);
+      } catch (e) {
+        NEXUS.state._fuenteAllowed = false;
+      }
+      return NEXUS.state._fuenteAllowed;
+    }
+
     async function nexusFuenteMediaId(ctx) {
       if (ctx.mediaId) return ctx.mediaId;
       ctx.mediaId = await nexusMediaId(ctx.cat, ctx.extId);
@@ -2991,7 +3009,7 @@
       acc.setAttribute('aria-expanded', 'false');
       NEXUS.state._fuenteCtx = null;
       var par = nexusFuentePareja();
-      if (!par) return;
+      if (!par || !(await nexusFuenteAllowed())) return;
       var ctx = {
         cat: NEXUS.state.currentCategory,
         extId: NEXUS.state.currentItemId,
