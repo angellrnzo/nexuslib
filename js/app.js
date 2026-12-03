@@ -796,8 +796,19 @@
       cargarCategoria(_homeCat, false);
       setTimeout(nexusSyncHeaderSpace, 50);
       // guía inicial: tour spotlight primera vez (tour.js); flag
-      // profiles.preferences.onboarded + localStorage nexus_onboarded
-      if (!nexusOnboardSeen()) setTimeout(function() { if (typeof nexusTourStart === 'function') nexusTourStart(); }, 900);
+      // profiles.preferences.onboarded + localStorage nexus_onboarded.
+      // Overrides: ?tour=1 fuerza una vez · ?tour=always persiste en
+      // localStorage (siempre al iniciar sesión — testing/demo) ·
+      // ?tour=0 lo desactiva
+      var _forceTour = false;
+      try {
+        var _tq = new URLSearchParams(location.search).get('tour');
+        if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); _forceTour = true; }
+        else if (_tq === '0' || _tq === 'off') { localStorage.removeItem('nexus_tour_always'); }
+        else if (_tq) { _forceTour = true; }
+        if (!_forceTour) _forceTour = localStorage.getItem('nexus_tour_always') === '1';
+      } catch (e) {}
+      if (!nexusOnboardSeen() || _forceTour) setTimeout(function() { if (typeof nexusTourStart === 'function') nexusTourStart(); }, 900);
       // precarga silenciosa: categorías visibles ligeras (sin la de inicio ya
       // cargada ni Coleccionables, que es pesada — misma regla de antes)
       nexusCatVisibleIds().filter(function(c) { return c !== _homeCat && c !== 'Coleccionables'; })
