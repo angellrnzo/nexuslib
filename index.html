@@ -668,7 +668,8 @@
     <svg class="ico"><use href="#i-bell"/></svg>
     <span id="touch-fab-badge" class="touch-fab-badge"></span>
   </button>
-  <div id="touch-inbox" class="touch-inbox" style="display:none;">
+  <div id="touch-inbox" class="touch-inbox" data-act="cerrarTouchInbox" style="display:none;">
+    <div class="touch-inbox-card" data-stop="1">
     <div class="touch-inbox-head">
       <div class="touch-tabs" role="tablist">
         <button type="button" class="touch-tab active" role="tab" data-act="touchSetTab" data-args='["act"]'>
@@ -681,6 +682,7 @@
       <button class="btn btn-circle" style="margin-left:auto;" data-act="toggleTouchInbox" title="Cerrar" data-i18n-title="btn.cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
     <div id="touch-inbox-list" class="touch-inbox-list"></div>
+    </div>
   </div>
 
   <!-- MODAL IMPORT BULK -->

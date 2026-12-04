@@ -2466,7 +2466,12 @@
     .touch-fab:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
     .touch-fab:active { transform: scale(.94); }
     .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); line-height: 16px; }
-    .touch-inbox { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 32px)); max-height: min(62vh, 480px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); z-index: var(--layer-fab); overflow: hidden; }
+    /* inbox como overlay modal: backdrop + tarjeta centrada (mismo lenguaje
+       que .modal/.modal-content). z-index sobre el FAB -> la campana queda
+       debajo del panel */
+    .touch-inbox { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 88%, transparent); z-index: calc(var(--layer-fab) + 2); padding: 10px; opacity: 0; transition: opacity var(--t-base) var(--ease-out); overscroll-behavior: contain; touch-action: none; }
+    .touch-inbox-card { width: min(400px, 100%); max-height: min(80dvh, 560px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); overflow: hidden; touch-action: pan-x pan-y; transform: translateY(10px) scale(0.985); opacity: 0; transition: transform var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out); }
+    .touch-inbox[style*="opacity: 1"] .touch-inbox-card { transform: translateY(0) scale(1); opacity: 1; }
     .touch-inbox-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .touch-tabs { display: flex; gap: 4px; background: color-mix(in srgb, var(--ink) 45%, transparent); border-radius: var(--radius-pill); padding: 3px; }
     .touch-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: none; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out); }
@@ -2496,7 +2501,7 @@
     .touch-note-input:focus { border-color: var(--accent); }
     .touch-chip:active { transform: scale(.95); }
     @media (max-width: 640px) {
-      .touch-inbox { left: 0; right: 0; bottom: 0; width: 100%; max-height: 78vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-left: none; border-right: none; border-bottom: none; }
+      .touch-inbox-card { max-height: 85dvh; }
     }
     /* BOOT SPLASH — cubre el arranque hasta que auth resuelve (evita flash de contenido) */
     #nexus-boot { position: fixed; inset: 0; z-index: var(--layer-boot); background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity var(--t-base) var(--ease-out); }

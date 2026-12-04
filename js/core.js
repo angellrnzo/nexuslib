@@ -2023,18 +2023,27 @@
     }
 
     // ---- inbox global de actividad (FAB) ----
+    // overlay modal: cierre con fade-out (mismo patron que cerrarModal —
+    // opacity 0 -> display none tras la transicion)
     function cerrarTouchInbox() {
       var box = document.getElementById('touch-inbox');
-      if (box) box.style.display = 'none';
       NEXUS.state._touchInboxOpen = false;
+      if (!box || box.style.display === 'none') return;
+      box.style.opacity = '0';
+      setTimeout(function() {
+        if (box.style.opacity === '0') box.style.display = 'none';
+      }, 220);
     }
 
     async function toggleTouchInbox() {
       var box = document.getElementById('touch-inbox');
       if (!box) return;
-      NEXUS.state._touchInboxOpen = !NEXUS.state._touchInboxOpen;
-      box.style.display = NEXUS.state._touchInboxOpen ? 'flex' : 'none';
-      if (!NEXUS.state._touchInboxOpen) return;
+      if (NEXUS.state._touchInboxOpen) { cerrarTouchInbox(); return; }
+      NEXUS.state._touchInboxOpen = true;
+      box.style.display = 'flex';
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() { box.style.opacity = '1'; });
+      });
       // reciproco: abrir notificaciones cierra los demas paneles
       cerrarMenuPanel();
       var fp = document.getElementById('panel-filtros');
