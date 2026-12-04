@@ -3042,6 +3042,8 @@
       acc.classList.remove('open');
       acc.setAttribute('aria-expanded', 'false');
       NEXUS.state._fuenteCtx = null;
+      // la fuente privada de pareja es solo para Juegos
+      if (NEXUS.state.currentCategory !== 'Juegos') return;
       var par = nexusFuentePareja();
       if (!par || !(await nexusFuenteAllowed())) return;
       var ctx = {
