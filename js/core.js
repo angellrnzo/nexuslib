@@ -621,9 +621,6 @@
         if (hint) { hint.textContent = t('nt.pushhint'); hint.setAttribute('data-i18n', 'nt.pushhint'); }
       }
     }
-    function cerrarPerfilEdit(btn) {
-      cerrarPerfilModal(); cerrarAjustesModal();
-    }
     // guarda SOLO notificaciones (modal-ajustes) — merge sobre preferences
     async function guardarAjustes() {
       if (guardarAjustes._pending) return;
@@ -644,6 +641,7 @@
         if (r.error) throw new Error(r.error.message);
         NEXUS.state._nexusProfile.preferences = prefs;
         showToast && showToast(t('toast.profile'), 'success');
+        cerrarAjustesModal();
       } catch (e) {
         showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
       } finally {

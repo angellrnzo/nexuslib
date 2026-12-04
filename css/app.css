@@ -2213,6 +2213,16 @@
       /* en bottom-sheet el cierre es gesto (pull-down) + tap en backdrop: ocultar X */
       .modal-content .modal-close { display: none; }
       .modal-content .modal-title { padding-right: 8px; }
+      /* perfil/ajustes: cierre direccional — la hoja sale por el borde
+         inferior (translateY 105%) en vez de solo desvanecer; el estado
+         abierto lo sigue ganando la regla [style*="opacity: 1"]. La
+         duracion iguala el hide de 220ms del closer (evita el corte a
+         mitad del transform t-slow=320ms que se veia como "pegado"). */
+      #modal-perfil .modal-content,
+      #modal-ajustes .modal-content {
+        transform: translateY(105%);
+        transition: transform var(--t-base) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
+      }
       /* persona tabs: en pantallas angostas se apilan — un usuario arriba,
          otro abajo — en vez de pelear por ancho con el chip/estrellas */
       #personas-tabbar { flex-direction: column; overflow: visible; }
