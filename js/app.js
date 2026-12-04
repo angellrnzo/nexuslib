@@ -983,9 +983,12 @@
         var dd = document.getElementById('search-dropdown');
         var addWrap = document.querySelector('.add-wrapper');
         var addBox = document.getElementById('add-wrapper-box');
-        if (addBox && addBox.classList.contains('expanded') && !addWrap.contains(e.target)) {
+        // el dropdown es hermano de .add-wrapper (tarjeta propia en el
+        // sheet): un click dentro cuenta como "dentro" para no cerrarlo
+        var enAdd = addWrap && (addWrap.contains(e.target) || (dd && dd.contains(e.target)));
+        if (addBox && addBox.classList.contains('expanded') && !enAdd) {
           cerrarBusquedaAgregar();
-        } else if (dd && dd.classList.contains('open') && !addWrap.contains(e.target)) {
+        } else if (dd && dd.classList.contains('open') && !enAdd) {
           cerrarBusquedaAgregar();
         }
       });
@@ -1437,6 +1440,11 @@
       if (addBody) {
         addBody.appendChild(addWrap);
         if (actionBar) addBody.appendChild(actionBar);
+        // dropdown de resultados: hermano del well, no hijo — dentro de
+        // .add-wrapper se veia "apretado" dentro de la zona de escritura;
+        // como tarjeta propia debajo del input respira mejor
+        var dd = document.getElementById('search-dropdown');
+        if (dd) addBody.appendChild(dd);
       }
 
       if (mobile) {
@@ -1555,6 +1563,8 @@
     window.nexusAddSheetModo = function(mode) {
       var manual = mode === 'manual';
       nexusSyncAddSheetMode(manual ? 'sheet' : 'search');
+      var sdd = document.getElementById('search-dropdown');
+      if (sdd) sdd.classList.remove('open');
       if (manual && typeof window.nexusInitCmForm === 'function') window.nexusInitCmForm(null);
       setTimeout(function() {
         var i = manual ? document.getElementById('cm-title') : document.getElementById('inputAgregar');
