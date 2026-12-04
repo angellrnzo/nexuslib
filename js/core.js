@@ -624,6 +624,13 @@
     // guarda SOLO notificaciones (modal-ajustes) — merge sobre preferences
     async function guardarAjustes() {
       if (guardarAjustes._pending) return;
+      // si el perfil no cargo al abrir, los toggles quedaron disabled pero
+      // .checked sigue leyendose con defaults del HTML — no persistir eso
+      var nte = document.getElementById('nt-enabled');
+      if (nte && nte.disabled) {
+        showToast && showToast(t('auth.err.generic'), 'error');
+        return;
+      }
       guardarAjustes._pending = true;
       try {
         var sb = await nexusSb();
@@ -708,6 +715,14 @@
         var sb = await nexusSb();
         try { await sb.auth.signOut(); }
         catch (e) { await sb.auth.signOut({ scope: 'local' }); }
+      } catch (e) {}
+      // purgar cache local de la biblioteca: media_lib_* guarda la biblioteca
+      // completa (incl. campos de vinculos/pareja) con TTL 12h — en equipo
+      // compartido no debe sobrevivir al cierre de sesion
+      try {
+        Object.keys(localStorage)
+          .filter(function(k) { return k.indexOf('media_lib_') === 0; })
+          .forEach(function(k) { localStorage.removeItem(k); });
       } catch (e) {}
       try { localStorage.removeItem('nexus_persona_key'); } catch (e) {}
       nexusFadeReload();

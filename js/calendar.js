@@ -74,11 +74,14 @@
         renderCalendarioView();
       }
       missing.forEach(function(c) {
+        var intentos = 0;
         var poll = setInterval(function() {
-          if (NEXUS.state.itemsByCategory[c]) {
-            clearInterval(poll);
-            if (--pending <= 0) finish();
-          }
+          intentos++;
+          // tope ~10s: si la categoria nunca carga (fallo de red) el poll
+          // no puede vivir para siempre — finish() ya renderiza a los 12s
+          if (!NEXUS.state.itemsByCategory[c] && intentos <= 40) return;
+          clearInterval(poll);
+          if (--pending <= 0) finish();
         }, 250);
         try { cargarCategoria(c); } catch (e) { if (--pending <= 0) finish(); }
       });

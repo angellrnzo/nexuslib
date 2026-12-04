@@ -252,7 +252,6 @@
         var t7 = dayTot(dd); tot7 += t7;
         week.push({ k: k, dd: dd, tot: t7 });
       }
-      if (valEl) valEl.textContent = tot7;
       // heatmap NxN dias (statsActDays: 30/90) — celdas con fecha real para tooltip
       var heatN = (NEXUS.state.statsActDays === 90) ? 90 : 30;
       var heat = [], maxH = 1;
@@ -567,8 +566,21 @@
     }
 
     // tap en "¿Qué sigue?": misma navegación que Match — categoría del item
-    // + modal (el modal resuelve por currentCategory)
+    // + modal. Polling hasta que EL ITEM exista (la categoría puede estar
+    // cargando aún — abrirModal haría return silencioso sin el wait)
     function nexusStatsOpenNext(cat, id) {
       if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
-      abrirModal(id);
+      var intentos = 0;
+      var timer = setInterval(function() {
+        intentos++;
+        var lista = NEXUS.state.itemsByCategory[cat];
+        var found = lista && lista.some(function(x) { return String(x.id) === String(id); });
+        if (found) {
+          clearInterval(timer);
+          abrirModal(id);
+        } else if (intentos > 40) {
+          clearInterval(timer);
+          showToast && showToast(t('touch.noitem'), 'warning');
+        }
+      }, 150);
     }

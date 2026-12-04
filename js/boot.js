@@ -94,6 +94,8 @@
     }
 
     window.abrirModalCollectibleManual = function(item) {
+      // data-act sin data-args pasa el MouseEvent como item — normalizar
+      if (item instanceof Event) item = null;
       var m = document.getElementById('modal-collectible-manual');
       nexusOverlayOpen('modal-collectible-manual');
       NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;

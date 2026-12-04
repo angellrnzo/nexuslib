@@ -1068,6 +1068,9 @@
     }
 
     function cambiarCategoria(cat, fromPop) {
+      // data-act pasa el MouseEvent como ultimo arg — sin este guard
+      // fromPop queda truthy y el pushState de historial nunca corre
+      if (typeof fromPop !== 'boolean') fromPop = false;
       if (cat === NEXUS.state.currentCategory) return;
       var _catOrder = nexusCatIds();
       var _prevIdx = _catOrder.indexOf(NEXUS.state.currentCategory);
@@ -4189,6 +4192,12 @@
             var c = el.querySelector('.modal-close');
             if (c) c.blur(); // evitar reborde de focus-visible al abrir
           }, 60);
+        } else {
+          // cierre por cualquier via (X, backdrop, pull-down, popstate):
+          // sacar el id de la pila — si queda, nexusOverlayCloseTop lo
+          // descarta igualmente pero la pila crecaria con fantasmas
+          var si = NEXUS.state._ovStack.indexOf(mid);
+          if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
         var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox']

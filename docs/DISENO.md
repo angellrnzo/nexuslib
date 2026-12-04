@@ -187,12 +187,14 @@ persona usan el mismo `.sd-chart` para su desglose.
 
 ### 5.6 Retos anuales (`#ch-card`)
 
-- `<details>` desplegable (persiste en `localStorage nexus_ch_open`), pero el
-  contenido es **directo el editor de metas** — sin vista intermedia.
+- Tarjeta `.yo-card.ch-card` con barras de progreso por categoría
+  (`.ch-prog`/`.ch-rbar`, `nexusChallengeProgRow`) + botón ⚙ en el
+  encabezado que despliega el editor **dentro de la misma tarjeta**
+  (`#ch-edit`, colapsado por defecto).
 - Editor enmarcado `.ch-editbox`: cabecera "Metas para {año}", filas
   `.ch-editrow` (icono+categoría | input 84px | hint "llevas N" 84px),
-  botones Guardar/Cancelar.
-- Inputs: `#ch-body .ch-input` fija 84×34px — **necesario** porque `.na-in`
+  botones Guardar/Restablecer (`nexusChallengesSave`).
+- Inputs: `#ch-edit .ch-input` fija 84×34px — **necesario** porque `.na-in`
   del login se inyecta después y pisa `width:100%/height:48px`.
 - Año automático (`chYear()` = año actual); metas por año en
   `preferences.challenges[año]`.

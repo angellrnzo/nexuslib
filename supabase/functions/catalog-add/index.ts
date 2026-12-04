@@ -184,7 +184,7 @@ async function handleCollectible(admin: any, userId: string, targets: { mine: st
   // y todo alta por texto caería al fallback manual silenciosamente.
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/collectibles-search`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': authHeader || `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+    headers: { 'Content-Type': 'application/json', 'Authorization': authHeader },
     body: JSON.stringify({ query: input, lang })
   });
   

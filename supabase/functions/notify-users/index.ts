@@ -478,17 +478,20 @@ Deno.serve(async (req: Request) => {
             for (const a of acts) {
                 const mid = a.media_item_id as string;
                 if (!myItemIds.has(mid)) continue; // solo items que el destinatario tambien tiene
-                const sw = a.shared_with as string[] | null;
-                if (sw && sw.length && !sw.includes(uid)) continue; // opt-in por item
                 // el item debe seguir ACTIVO en la biblioteca del actor
                 if (!activeMediaByProfile.get(a.profile_id as string)?.has(mid)) continue;
-                // matriz de visibilidad del vínculo (misma regla que
-                // get_items_merged): campo ausente -> default por link_type
-                // (pareja comparte todo; el resto opt-in)
+                // link (tipo + matriz de visibilidad) por par destinatario|actor —
+                // la actividad del partner se filtra por la misma matriz que
+                // get_items_merged — un vínculo con status-only no filtra ★rating
                 const link = linkByPair.get(`${uid}|${a.profile_id as string}`);
                 if (!link) continue;
-                const catVis = (((link.visibility as Record<string, unknown>) || {})[catByMediaId.get(mid) || ''] || {}) as Record<string, unknown>;
                 const isPareja = link.link_type === 'pareja';
+                // semantica mig 34 (igual que get_items_merged): para vinculos
+                // NO-pareja shared_with NULL/vacio = NO compartido (opt-in por
+                // item); pareja ignora shared_with por completo
+                const sw = a.shared_with as string[] | null;
+                if (!isPareja && (!sw || !sw.length || !sw.includes(uid))) continue;
+                const catVis = (((link.visibility as Record<string, unknown>) || {})[catByMediaId.get(mid) || ''] || {}) as Record<string, unknown>;
                 const canStatus = catVis.status !== undefined ? !!catVis.status : isPareja;
                 const canRating = catVis.rating !== undefined ? !!catVis.rating : isPareja;
                 const pkey = `${mid}:${a.profile_id}`;
