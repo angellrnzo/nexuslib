@@ -2365,8 +2365,10 @@
       }
 
       /* el FAB de actividad ya no existe en movil: su funcion pasa al
-         item "Actividad" del menu-panel (con su propio badge) */
-      .touch-fab { display: none; }
+         item "Actividad" del menu-panel (con su propio badge).
+         !important: la regla base .touch-fab (mas abajo en el archivo)
+         tambien aplica en movil y ganaria la cascada sin el flag */
+      .touch-fab { display: none !important; }
     }
 
     /* ===== CHROME v2 DESKTOP (>=769px, spec v3) =====
@@ -2399,7 +2401,11 @@
     }
 
     @media (min-width: 1200px) {
-      /* fila unica slim: buscador de ancho fijo 310px */
+      /* fila unica slim: buscador de ancho fijo 310px. nowrap obligatorio:
+         con wrap, tabs+controls superan el max-width 1400 y .controls
+         salta a una 2a linea desalineada (order solo existe en 769-1199) */
+      body.nexus-chrome-v2 .top-header { flex-wrap: nowrap; }
+      body.nexus-chrome-v2 .controls { flex: 0 0 auto; }
       body.nexus-chrome-v2 .controls .search-wrapper { flex: none; width: 310px; }
     }
 
