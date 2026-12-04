@@ -2394,6 +2394,10 @@
     body.nexus-chrome-v2 .controls-row { display: none; }
 
     @media (min-width: 769px) {
+      /* el dock entero es solo-movil: sin estilos propios fuera del
+         media <=768 quedaba como div estatico y el pill "Buscar…"
+         (nunca se reubica) se veia sin estilo bajo el header */
+      #bottom-dock { display: none !important; }
       body.nexus-chrome-v2 .top-header {
         flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px;
       }
