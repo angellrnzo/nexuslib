@@ -96,6 +96,16 @@
     window.abrirModalCollectibleManual = function(item) {
       // data-act sin data-args pasa el MouseEvent como item — normalizar
       if (item instanceof Event) item = null;
+      // spec v4: en Coleccionables el alta ya vive dentro de #add-sheet
+      // (modo manual) — el lapiz solo abre el sheet; con item (edicion)
+      // o desde otra categoria el formulario vuelve al modal
+      if (!item && NEXUS.state.currentCategory === 'Coleccionables' &&
+          typeof nexusSyncAddSheetMode === 'function' && typeof nexusOpenTopSheet === 'function') {
+        nexusSyncAddSheetMode('sheet');
+        nexusOpenTopSheet('add');
+        return;
+      }
+      if (typeof nexusSyncAddSheetMode === 'function') nexusSyncAddSheetMode('modal');
       var m = document.getElementById('modal-collectible-manual');
       nexusOverlayOpen('modal-collectible-manual');
       NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
@@ -133,6 +143,12 @@
       var m = document.getElementById('modal-collectible-manual');
       m.style.opacity = '0';
       setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      // si el formulario esta reubicado en #add-sheet (modo manual),
+      // Cancelar/Guardar dentro del sheet tambien lo cierran
+      var fb = document.getElementById('cm-form-body');
+      if (fb && fb.closest('#add-sheet') && typeof nexusCloseTopSheet === 'function') {
+        nexusCloseTopSheet('add');
+      }
     };
 
     window.guardarCollectibleManual = async function() {

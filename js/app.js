@@ -847,6 +847,7 @@
       nexusRenderCatTabs();
       nexusSyncChromeLayout();
       nexusSyncCatColor();
+      nexusSyncAddSheetMode();
       cargarCategoria(_homeCat, false);
       // ancla de historial: la categoria inicial es la entrada base del
       // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
@@ -1029,6 +1030,16 @@
       var wrap = document.getElementById('search-wrapper-box');
       var inp = document.getElementById('inputBuscar');
       if (wrap && inp) wrap.classList.toggle('has-text', inp.value.trim().length > 0);
+      // spec v4: la pill del dock refleja la query activa (has-query +
+      // texto en la etiqueta) para que se vea por que el grid esta
+      // filtrado aunque el sheet este cerrado
+      var pill = document.getElementById('btn-search-trigger');
+      var lbl = pill && pill.querySelector('.dock-pill-label');
+      if (pill && lbl && inp) {
+        var q = inp.value.trim();
+        pill.classList.toggle('has-query', q.length > 0);
+        lbl.textContent = q || t('dock.search');
+      }
     }
 
     function limpiarBusquedaFiltro() {
@@ -1169,6 +1180,7 @@
       // Mostrar/ocultar botón manual para Coleccionables
       var btnManual = document.getElementById('btn-add-manual');
       if (btnManual) btnManual.style.display = (cat === 'Coleccionables') ? 'inline-flex' : 'none';
+      nexusSyncAddSheetMode();
 
       grid.classList.toggle('poster-mode', cfg.poster);
       grid.classList.toggle('cat-coleccionables', cat === 'Coleccionables');
@@ -1474,6 +1486,7 @@
       var id = which + '-sheet';
       var el = document.getElementById(id);
       if (!el || el.style.display === 'flex') return;
+      if (which === 'add') nexusSyncAddSheetMode();
       // reciprocidad: los paneles transitorios se cierran (mismo patron
       // que toggleTouchInbox/toggleFiltros)
       cerrarMenuPanel();
@@ -1510,6 +1523,25 @@
       if (inp && document.activeElement === inp) inp.blur();
     }
 
+    // modo manual del add-sheet (spec v4): en Coleccionables no hay
+    // catalogo externo util — el formulario #cm-form-body se REUBICA
+    // desde #modal-collectible-manual al #add-manual-slot (mismos IDs,
+    // custom-selects y guardado intactos) y el catalogo se oculta.
+    // force='modal' lo devuelve al modal (edicion/uso standalone).
+    function nexusSyncAddSheetMode(force) {
+      var sheet = document.getElementById('add-sheet');
+      var slot = document.getElementById('add-manual-slot');
+      var form = document.getElementById('cm-form-body');
+      var modalBox = document.querySelector('#modal-collectible-manual .modal-content');
+      if (!sheet || !slot || !form || !modalBox) return;
+      var manual = force === 'modal' ? false
+        : (force === 'sheet' ? true
+        : NEXUS.state.currentCategory === 'Coleccionables');
+      sheet.classList.toggle('add-sheet--manual', manual);
+      if (manual) slot.appendChild(form);
+      else if (form.parentNode !== modalBox) modalBox.appendChild(form);
+    }
+
     // retraccion de .category-tabs al hacer scroll hacia abajo (solo movil,
     // nunca en vista Yo); al subir o volver arriba reaparecen al instante.
     var _dockScrollY = 0;
@@ -1538,6 +1570,22 @@
 
     // resize/orientacion: reubicar nodos del chrome entre header y dock
     window.matchMedia('(max-width: 768px)').addEventListener('change', nexusSyncChromeLayout);
+
+    // atajos desktop (spec v4): "/" enfoca el buscador, Esc limpia el
+    // filtro — solo cuando no se esta escribiendo en otro campo ni hay
+    // overlay/modal abierto (Esc sigue cerrando modales via _modalCloseMap)
+    document.addEventListener('keydown', function(e) {
+      if (document.body.classList.contains('modal-open')) return;
+      var tag = (e.target && e.target.tagName) || '';
+      var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+      if (e.key === '/' && !typing) {
+        var inp = document.getElementById('inputBuscar');
+        if (inp && inp.offsetParent !== null) { e.preventDefault(); inp.focus(); inp.select(); }
+      } else if (e.key === 'Escape' && !typing) {
+        var q = document.getElementById('inputBuscar');
+        if (q && q.value.trim()) { e.preventDefault(); limpiarBusquedaFiltro(); }
+      }
+    });
 
     // ---- menu hamburguesa ----
     function toggleMenu(e) {

@@ -118,6 +118,7 @@
           <div class="search-wrapper" id="search-wrapper-box">
             <svg class="ico"><use href="#i-search"/></svg>
             <input type="text" id="inputBuscar" data-i18n-ph="cfg.Juegos.search" placeholder="Filtrar juegos por título, dev, género o tag..." data-input="onBuscarInput">
+            <kbd class="kbd-hint" aria-hidden="true">/</kbd>
             <button type="button" class="btn-clear-search" id="btn-clear-search" data-act="limpiarBusquedaFiltro" title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
@@ -143,7 +144,7 @@
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
           <div class="action-bar">
-            <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Buscar o añadir" data-i18n-title="tip.buscar">
+            <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Añadir al catálogo" data-i18n-title="tip.add">
               <svg class="ico"><use href="#i-add"/></svg>
             </button>
             <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" data-i18n-title="tip.manual" style="display:none;">
@@ -190,7 +191,13 @@
           <span class="top-sheet-title" id="add-sheet-title"></span>
           <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["add"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
-        <div class="top-sheet-body" id="add-sheet-body"></div>
+        <div class="top-sheet-body" id="add-sheet-body">
+          <!-- modo manual (Coleccionables): recibe #cm-form-body reubicado
+               por nexusSyncAddSheetMode — el catálogo externo se oculta -->
+          <div id="add-manual-slot">
+            <p class="add-manual-hint" data-i18n="dock.manualhint">Sin catálogo externo — completa los datos de la pieza</p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -780,7 +787,7 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
       <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
-      <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
+      <div id="cm-form-body" style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
         <div>
           <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
           <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
