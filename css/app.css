@@ -501,7 +501,7 @@
       max-height: 280px;
       overflow-y: auto;
       background: var(--bg);
-      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 45%, transparent);
       border-radius: 12px;
       box-shadow: var(--shadow-popover);
       z-index: var(--layer-dropdown);
@@ -532,7 +532,7 @@
     .search-result-info { flex: 1; min-width: 0; }
     .search-result-title { font-size: 12px; font-weight: 800; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .search-result-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .search-result-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); flex-shrink: 0; }
+    .search-result-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; background: color-mix(in srgb, var(--pcc, var(--accent)) 18%, transparent); color: var(--pcc, var(--accent)); flex-shrink: 0; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -2828,7 +2828,7 @@
     .mb-14 { margin-bottom: 14px; }
 
     /* utilidades extraidas de inline styles (deuda css) */
-    .dd-msg { padding: 12px; text-align: center; color: var(--accent); font-size: 12px; }
+    .dd-msg { padding: 12px; text-align: center; color: var(--pcc, var(--accent)); font-size: 12px; }
     .dd-msg-err { color: var(--danger-text); }
     .dd-msg-muted { color: var(--muted); }
     .pa-btn { flex: 1; }
@@ -2880,7 +2880,11 @@
 
     /* ---- MODAL CATEGORÍAS + AYUDA (beta) ---- */
     .cats-desc { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
-    .cat-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; background: var(--bg); }
+    /* cada fila lleva el ritmo de color de su categoria (--pc inline):
+       filo izquierdo + superficie apenas tintada, mismo lenguaje que
+       .tab-btn.active / .add-mode-btn.is-active (nunca bloque solido) */
+    .cat-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 22%, transparent); border-left: 3px solid color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent); border-radius: 10px; margin-bottom: 6px; background: color-mix(in srgb, var(--pc, var(--accent)) 6%, var(--bg)); transition: background-color var(--t-fast) var(--ease-out); }
+    .cat-row:hover { background: color-mix(in srgb, var(--pc, var(--accent)) 12%, var(--bg)); }
     .cat-row .cat-grip { color: var(--muted); flex-shrink: 0; }
     .cat-row .cat-label { flex: 1; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; }
     .cat-row .cat-label .ico { width: 16px; height: 16px; color: var(--pc, var(--accent)); flex-shrink: 0; }
@@ -2904,11 +2908,11 @@
     /* drag & drop de categorías (modal gestión) */
     .cat-grip { cursor: grab; touch-action: none; flex-shrink: 0; }
     .cat-grip:active { cursor: grabbing; }
-    .cat-row { transition: transform var(--t-fast) var(--ease-out); }
+    .cat-row { transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
     .cat-row.cat-dragging {
       position: relative; z-index: 6;
       box-shadow: var(--shadow-popover);
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 55%, transparent);
       transition: none;
     }
     body.cat-dragging-body { user-select: none; -webkit-user-select: none; }
