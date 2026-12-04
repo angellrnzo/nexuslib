@@ -270,18 +270,23 @@
     .action-bar { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .action-bar .btn-circle { width: 34px; height: 34px; }
 
-    /* CTA solido "+ Anadir" — vive en #bottom-dock (movil) o en .controls
-       (desktop, spec v3); relleno = color de categoria activa (--pcc) */
+    /* CTA "+ Anadir" — vive en #bottom-dock (movil) o en .controls
+       (desktop, spec v3). Mismo lenguaje que .tab-btn.active: superficie
+       tintada --pcc (color de categoria via nexusSyncCatColor), nunca
+       bloque solido que oculte textos (DISENO) */
     .dock-add-cta {
       flex-shrink: 0; height: 44px; padding: 0 15px;
       display: inline-flex; align-items: center; gap: 6px;
-      border: none; border-radius: 22px;
-      background: var(--pcc, var(--accent)); color: var(--bg);
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 60%, transparent);
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 16%, var(--panel-deep));
+      color: var(--bright);
       font-family: inherit; font-size: 13px; font-weight: 800;
       cursor: pointer; -webkit-tap-highlight-color: transparent;
-      box-shadow: 0 0 14px color-mix(in srgb, var(--pcc, var(--accent)) 35%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pcc, var(--accent)) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 6%, transparent);
       transition: transform var(--t-fast) var(--ease-out);
     }
+    .dock-add-cta .ico { color: var(--pcc, var(--accent)); }
     .dock-add-cta:active { transform: scale(.96); }
 
     /* badge unificado de pendientes sobre .menu-wrap — el boton de menu
@@ -328,6 +333,15 @@
     .top-sheet-body .search-wrapper, .top-sheet-body .add-wrapper { height: 44px; }
     .top-sheet-body .action-bar { justify-content: flex-end; }
     .top-sheet-body .action-bar .btn-circle { width: 40px; height: 40px; }
+    /* el dropdown de sugerencias NO puede ser absolute aqui: el panel
+       tiene overflow-y:auto y lo recortaria — fluye en linea dentro del
+       wrapper (wrap) y el panel crece/scrolla si hace falta */
+    .top-sheet-body .add-wrapper { height: auto; min-height: 44px; flex-wrap: wrap; }
+    .top-sheet-body .add-wrapper #inputAgregar { flex: 1 1 auto; width: auto; }
+    .top-sheet-body .search-results-dropdown {
+      position: static; flex-basis: 100%; width: 100%;
+      max-height: 240px; margin-top: 2px;
+    }
 
     .modal-input {
       width: 100%; padding: 0 12px; height: 38px;
