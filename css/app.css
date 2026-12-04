@@ -942,6 +942,22 @@
     #modal-ajustes[style*="opacity: 1"] .modal-content {
       transform: translateY(0) scale(1); opacity: 1;
     }
+    /* Anchos por modal — solo >=769px; en <=768px los sheets van full-bleed
+       (el max-width inline anterior los dejaba centrados en tablets) */
+    @media (min-width: 769px) {
+      #modal-papelera .modal-content { max-width: 500px; }
+      #modal-confirm .modal-content { max-width: 380px; }
+      #modal-calendario .modal-content { max-width: 560px; }
+      #modal-match .modal-content { max-width: 650px; }
+      #modal-vinculos .modal-content { max-width: 520px; }
+      #modal-perfil .modal-content { max-width: 480px; }
+      #modal-ajustes .modal-content { max-width: 520px; }
+      #modal-import .modal-content { max-width: 480px; }
+      #modal-collectible-manual .modal-content { max-width: 420px; }
+      #modal-install .modal-content { max-width: 460px; }
+      #modal-cats .modal-content { max-width: 480px; }
+      #modal-ayuda .modal-content { max-width: 560px; }
+    }
     /* boton cerrar: sticky arriba-derecha — sigue visible al hacer scroll
        dentro del modal; margin-bottom negativo evita reservar fila extra */
     .modal-close {
