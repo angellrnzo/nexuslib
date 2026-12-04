@@ -23,7 +23,7 @@
     if (window.NEXUS_ENV === 'standby' && document.body) {
       var _envBadge = document.createElement('div');
       _envBadge.textContent = 'STANDBY';
-      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:rgba(255,180,0,0.18);color:#ffb400;border:1px solid rgba(255,180,0,0.5);pointer-events:none;';
+      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:color-mix(in srgb,#ffb400 18%,transparent);color:#ffb400;border:1px solid color-mix(in srgb,#ffb400 50%,transparent);pointer-events:none;';
       document.body.appendChild(_envBadge);
     }
 

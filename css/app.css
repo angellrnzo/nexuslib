@@ -1587,9 +1587,13 @@
     }
     .persona-tab:hover { background: color-mix(in srgb, var(--bright) 5%, transparent); color: var(--text); }
     .persona-tab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+    /* activo = superficie tintada con el color de la persona (--pc),
+       mismo patron que los selectores de categoria/estadisticas (DISENO §4) */
     .persona-tab.active {
-      background: var(--bg); border-color: color-mix(in srgb, var(--bright) 14%, transparent); color: var(--text);
-      box-shadow: var(--shadow-sm);
+      background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--panel-deep));
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+      color: var(--text);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--pc, var(--accent)) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 6%, transparent);
     }
     .persona-tab .pa-avatar { width: 30px; height: 30px; }
     .ptab-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -2199,11 +2203,18 @@
          inferior (translateY 105%) en vez de solo desvanecer; el estado
          abierto lo sigue ganando la regla [style*="opacity: 1"]. La
          duracion iguala el hide de 220ms del closer (evita el corte a
-         mitad del transform t-slow=320ms que se veia como "pegado"). */
+         mitad del transform t-slow=320ms que se veia como "pegado").
+         La ENTRADA usa su propia transition (la del estado destino):
+         320ms drawer como el resto de sheets — antes heredaba los 220ms
+         del cierre y el recorrido 105%->0 se veia seco. */
       #modal-perfil .modal-content,
       #modal-ajustes .modal-content {
         transform: translateY(105%);
         transition: transform var(--t-base) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
+      }
+      #modal-perfil[style*="opacity: 1"] .modal-content,
+      #modal-ajustes[style*="opacity: 1"] .modal-content {
+        transition: transform var(--t-slow) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
       }
       /* persona tabs: en pantallas angostas se apilan — un usuario arriba,
          otro abajo — en vez de pelear por ancho con el chip/estrellas */

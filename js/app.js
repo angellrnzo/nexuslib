@@ -2096,7 +2096,8 @@
       var jsK = String(k).replace(/'/g, "\\'");
       var est = it['estado' + p.suffix] || 'No jugado';
       var chipCls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
-      return '<button type="button" class="persona-tab" role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" aria-controls="acc-' + escaparHTML(k) + '" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
+      var pcStyle = p.color ? ' style="--pc:' + p.color + '"' : '';
+      return '<button type="button" class="persona-tab"' + pcStyle + ' role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" aria-controls="acc-' + escaparHTML(k) + '" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
         '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
         '<span class="ptab-info">' +
           '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
