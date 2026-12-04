@@ -885,6 +885,10 @@
       if (i !== -1) NEXUS.state._ovStack.splice(i, 1); // re-apertura: una sola entrada
       NEXUS.state._ovStack.push(id);
       el.style.display = 'flex';
+      // scroll del sheet a 0 en cada apertura — el contenido no se desmonta
+      // al cerrar y sin esto el scroll persistia entre aperturas
+      var mc = el.querySelector('.modal-content');
+      if (mc) mc.scrollTop = 0;
       requestAnimationFrame(function() { requestAnimationFrame(function() { el.style.opacity = '1'; }); });
       history.pushState(null, '', window.location.href);
     }
