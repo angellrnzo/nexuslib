@@ -11,9 +11,10 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 **Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,import,tour,umami}.js`. SW `nexuslib-cache-v220` network-first same-origin. Mapa actualizado en `MAPA.md`.
 **Diseño:** `docs/DISENO.md` es la fuente de verdad visual — leer antes de tocar UI.
 
-## Deploys recientes
+## Deploys recientes (histórico)
 
 **Deploy 5 (2026-12, post-revert a `7f29545`):** fixes de modales móvil + cache namespacing.
+
 - **Revert:** se volvió a `7f29545` (force-push) descartando el trabajo de chips SVG de estado
   (introdujo `ReferenceError: est is not defined` que rompía `abrirModal` → fichas no abrían).
 - `dba33d6`: `#modal-install` añadido a las 3 reglas CSS de overlay — se renderizaba inline
@@ -235,16 +236,19 @@ git rev-parse main beta origin/main origin/beta
 **Último commit de esa etapa:** `04bb049` en `beta` — calendario de lanzamientos TCG + backup de biblioteca. (El estado vivo está arriba; esto es detalle de sesión.)
 
 **Nuevas features (`04bb049`, migración `15_releases_backup.sql` en standby+prod):**
+
 - **Calendario de lanzamientos**: modal `#modal-calendario` desde menú hamburguesa con DOS fuentes — (a) items propios con `metadata.release_date` futura en TODAS las categorías (it.fecha, chips de filtro por categoría, click abre el modal del item) y (b) chip "Sets TCG" lazy → edge fn `releases-calendar` → `cached_releases` (Magic vía Scryfall `/sets`, Pokémon vía pokemontcg.io `/v2/sets` — API muy inestable: retries×3 + paginación; lazy refresh si cache >24h, sin cron). Pokémon aún no tiene sets 2027 → hoy solo Magic (correcto). Ojo al generar `data-args` en HTML strings: `data-args='…'` con comilla simple de cierre — `"` suelto rompe el attr (bug real corregido).
 - **Backup biblioteca**: RPCs `export_library_backup()` / `import_library_backup(p_backup, p_mode, p_dry_run)` — JSON `{version:1, exported_at, entries[]}` keyed por `(category,provider,external_id)`; merge (default, no borra) / replace (wipe+reimport, doble click de confirmación en UI) / dry-run preview. Sección "Copia de seguridad" en el acordeón de perfil (`#perfil-edit`). Verificado en vivo: export 264 entries, previews correctos.
 - Iconos sprite nuevos: `i-calendar`, `i-shield`.
 
 **Auditoría 2026-12 (3 agentes + test en vivo :8960):**
+
 - Bugs corregidos (`d9e5d89`): `manual-full:` truncado a 300 chars (guardado manual roto), catalog-add→collectibles-search con service_role (401 → alta por texto caía a manual basura; ahora reenvía JWT usuario), ids VT/rebrickable/bgg sin formato canónico, alias bgg/boardgamegeek duplicaba items, TTL-refresh hinchaba batch con Coleccionables sin refrescarlas, toApiId corrompía ids googlebooks-/jikan-, fetches sin timeout (ahora AbortSignal 15s), placeholders Coleccionables vacíos, parseCSV sin comillas, nexusRun._exec {success:false} resuelto = fallo silencioso, VINCULOS_CATS sin Coleccionables
 - i18n (`bc8da11`): modales import + manual coleccionable 100% ES/EN (~70 claves cm.*/imp.*), opciones select por idioma, 'Leer ↗'→t('ed.read')
 - Deuda rgba (`bc8da11`): ~15 literales → color-mix; nuevo token --panel-deep; quedan 6 rgba() justificados
 
 **Deuda pendiente conocida:**
+
 - ~~will-change/z-index~~ — `will-change` quitado de `.tracking-panels` (queda en shimmer/lb-track que sí animan); `z-index:99999` ×3 → token `--layer-top`; `onerror=` inline ×5 → delegación capture (`error` no burbujea) — TODO verificado en vivo 2026-12-01
 - ~~onerror ×3 + ~20 handlers~~ — ya no quedan atributos inline; solo `.onclick=` en JS dinámico (login overlay) que es legítimo
 - ~~claves i18n muertas~~ — limpiadas 2026-12-01 (17 claves ×2 idiomas: bk.mode, btn.add/import, tip.import, toast.coming/nocolec, cat.collectdesc/Estadisticas, ed/upd/rv.err, mods.loading, vinc.inprofile, land.f1-4d). OJO: muchas claves parecen muertas pero se usan vía concatenación (`t('rv.t'+i)`, `'cfg.'+cat+'.'+field`, mapas `VINCULOS_LINK_TYPES`→`lt.*`) — verificar siempre antes de borrar
@@ -254,12 +258,14 @@ git rev-parse main beta origin/main origin/beta
 - **APIs externas (2026-12-01):** `GOOGLE_BOOKS_API_KEY` + `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` configuradas en prod+standby (IGDB = app Twitch "NexusLib-IGDB", OAuth client credentials verificado contra api.igdb.com; es fallback de Juegos tras Steam+RAWG). `OMDB_API_KEY`/`DISCOGS_TOKEN` pospuestos (TMDB cubre pelis, consumer key/secret cubren Discogs). Resto ya tenian key: RAWG, TMDB, Jikan/MAL, OpenLibrary, TVmaze, SteamGridDB, ComicVine, VendorTools, BGG, BGDB, Rebrickable
 
 **Deploys recientes:**
+
 - `collectibles-search`, `catalog-add`, `catalog-search`, `catalog-ttl-refresh`, `item-refresh` deployados en standby + prod
 - Secrets en ambos entornos: `VENDOR_TOOLS_KEY/SECRET`, `DISCOGS_CONSUMER_KEY/SECRET`
 - Migración `14_collectibles_ficha.sql` aplicada en standby **y prod**: `get_items_merged` emite `provider`, `meta` (metadata jsonb completo), `ownership`/`condicion`/`valor` para Coleccionables
 - `CACHE_VERSION` = `v25` (obligatorio: las cachés v24 no tienen meta/provider)
 
 **Ficha técnica Coleccionables (verificada en vivo standby):**
+
 - `renderFichaColeccionable` en el modal: secciones Fuente / Datos del ítem / Atributos por provider / Datos / Tu ejemplar
 - Charizard (VT): HP, tipos, ataques, habilidades, flavor_text, debilidad, retreat, regulation mark
 - Random Access Memories (Discogs): géneros, estilos, tracklist con artistas, barcode/EAN, notas — enriquecido vía botón "Reparar" (`item-refresh` ahora soporta Coleccionables)
@@ -270,6 +276,7 @@ git rev-parse main beta origin/main origin/beta
 - Descripciones por fuente (`8dd78ef`): Discogs `notes` ya no va entero a `description` — limpia+trunca ~700 chars al modal y el texto íntegro queda en `metadata.notes` → sección "Notas" de la ficha; Scryfall cubre `card_faces` (double-faced); `flavor_text` VT deduplicado de Atributos. Items viejos se arreglan con "Reparar"
 
 **Providers de coleccionables — verificados en vivo (standby):**
+
 - Vendor Tools ✓ — funko-pop, pokemon, lego, comic-books. external_id `game:expSlug:cardSlug` (VT no tiene GET /cards/{id}: detalle es `/expansions/{exp}/cards/{card}`). Search `?name=`; metadata rica (HP, ataques, rarity, barcode…) persistida vía merge de `meta.metadata` en `flatMetaToRow`
 - Discogs ✓ — OAuth 1.0a PLAINTEXT. Search NO trae imágenes; el detalle `/releases/{id}` sí (cover_url se resuelve al añadir)
 - Rebrickable (LEGO) ✓ · Scryfall (Magic) ✓ · Comic Vine (comics, ruidoso) ✓
@@ -306,6 +313,7 @@ categoría/año en `preferences.challenges[YYYY]`; progreso = items
 `completed_at`, updated_at es proxy). Edición inline, sin modal.
 
 **F5 — Evaluación datos extra (hecha, sin código nuevo):**
+
 - Coleccionables BGG: YA muestra designers/artists/publishers/mechanics/
   complexity/rating/year vía `meta` genérico en ficha (verificado en BD).
 - Precio: solo existe para juegos Steam (`metadata.price`); sin API gratuita
