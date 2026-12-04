@@ -846,6 +846,7 @@
       applyStaticI18n();
       nexusRenderCatTabs();
       nexusSyncChromeLayout();
+      nexusSyncCatColor();
       cargarCategoria(_homeCat, false);
       // ancla de historial: la categoria inicial es la entrada base del
       // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
@@ -1095,6 +1096,7 @@
       NEXUS.state.paginaActual = 1;
       window._pendingGridDir = _dir;
       window.scrollTo(0, 0);
+      nexusSyncCatColor();
 
       var panel = document.getElementById('panel-filtros');
       if (panel.classList.contains('open')) {
@@ -1390,44 +1392,82 @@
       document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 10 : 6)) + 'px';
     }
 
-    // ---- bottom dock + top sheets (spec v2, <=768px) ----
-    // Los controles del header NO se duplican: en movil sus nodos se
-    // REUBICAN (mismos IDs -> handlers intactos) — search-wrapper y
-    // btn-toggle-filtros al dock/sheets, add-wrapper+action-bar al
-    // add-sheet, menu-wrap al dock. >=769px vuelven a .controls-row.
+    // ---- chrome adaptativo (spec v2 movil + v3 desktop) ----
+    // Los controles del header NO se duplican: nexusSyncChromeLayout
+    // REUBICA los mismos nodos (IDs intactos -> handlers intactos).
+    //   <=768px : search-wrapper->#search-sheet, filtros->dock,
+    //             menu->dock, add-wrapper+action-bar->#add-sheet,
+    //             #btn-add-trigger se queda en #bottom-dock.
+    //   >=769px : search-wrapper+filtros+#btn-add-manual+#btn-add-trigger
+    //             -> .controls (fila de controles del header),
+    //             menu-wrap -> .top-header (extremo derecho),
+    //             add-wrapper+action-bar -> #add-sheet (Add Command
+    //             Modal — el input de anadir vive en sheet en ambos
+    //             breakpoints).
+    // Selectores SIN scope a #main-controls-box: tras el primer move
+    // los nodos ya no son descendientes y un query scoped devolveria
+    // null en el siguiente resize.
     function nexusSyncChromeLayout() {
       var mobile = window.matchMedia('(max-width: 768px)').matches;
-      var rows = document.querySelectorAll('#main-controls-box .controls-row');
-      var row1 = rows[0], row2 = rows[1];
+      var controls = document.getElementById('main-controls-box');
+      var topHeader = document.querySelector('.top-header');
+      var dock = document.getElementById('bottom-dock');
       var searchWrap = document.getElementById('search-wrapper-box');
       var addWrap = document.getElementById('add-wrapper-box');
-      var actionBar = document.querySelector('#main-controls-box .action-bar');
+      var actionBar = document.querySelector('.action-bar');
       var btnFiltros = document.getElementById('btn-toggle-filtros');
-      var menuWrap = document.querySelector('#main-controls-box .menu-wrap');
+      var menuWrap = document.querySelector('.menu-wrap');
+      var btnManual = document.getElementById('btn-add-manual');
+      var addTrigger = document.getElementById('btn-add-trigger');
       var searchBody = document.getElementById('search-sheet-body');
       var addBody = document.getElementById('add-sheet-body');
       var filterSlot = document.getElementById('dock-filter-slot');
       var menuSlot = document.getElementById('dock-menu-slot');
-      if (!searchWrap || !addWrap || !row1 || !row2) return;
+      if (!controls || !topHeader || !searchWrap || !addWrap || !dock || !addTrigger) return;
+      document.body.classList.add('nexus-chrome-v2');
+
+      // cerrar overlays que contienen nodos a punto de moverse
+      nexusCloseTopSheet('search');
+      nexusCloseTopSheet('add');
+
+      // add-wrapper + action-bar viven SIEMPRE en #add-sheet
+      if (addBody) {
+        addBody.appendChild(addWrap);
+        if (actionBar) addBody.appendChild(actionBar);
+      }
+
       if (mobile) {
-        // cerrar overlays que contienen nodos a punto de moverse
-        nexusCloseTopSheet('search');
-        nexusCloseTopSheet('add');
         if (searchBody) searchBody.appendChild(searchWrap);
-        if (addBody) {
-          addBody.appendChild(addWrap);
-          if (actionBar) addBody.appendChild(actionBar);
-        }
         if (filterSlot && btnFiltros) filterSlot.appendChild(btnFiltros);
         if (menuSlot && menuWrap) menuSlot.appendChild(menuWrap);
+        if (btnManual && actionBar) actionBar.appendChild(btnManual);
+        if (menuSlot) dock.insertBefore(addTrigger, menuSlot);
+        else dock.appendChild(addTrigger);
       } else {
-        // restaurar orden original dentro de cada controls-row
-        // (cada fila contiene solo sus nodos: append preserva el orden)
-        var r1 = [searchWrap, btnFiltros, menuWrap].filter(Boolean);
-        var r2 = [addWrap, actionBar].filter(Boolean);
-        r1.forEach(function(n) { row1.appendChild(n); });
-        r2.forEach(function(n) { row2.appendChild(n); });
+        // >=769: controles reales en el header — appendChild ordena
+        // [search][filtros][manual][CTA]; menu-wrap cierra .top-header
+        controls.appendChild(searchWrap);
+        if (btnFiltros) controls.appendChild(btnFiltros);
+        if (btnManual) controls.appendChild(btnManual);
+        controls.appendChild(addTrigger);
+        topHeader.appendChild(menuWrap);
       }
+    }
+
+    // --pcc = color --pc de la categoria activa, expuesto en #app-screen
+    // para el CTA solido "+ Anadir" (dock movil / controls desktop)
+    function nexusSyncCatColor() {
+      var scr = document.getElementById('app-screen');
+      if (!scr) return;
+      var cur = NEXUS.state.currentCategory;
+      var pc = '';
+      try {
+        var cats = nexusCategories(true);
+        for (var i = 0; i < cats.length; i++) {
+          if (cats[i].id === cur) { pc = cats[i].pc || ''; break; }
+        }
+      } catch (e) {}
+      scr.style.setProperty('--pcc', pc || 'var(--accent)');
     }
 
     function nexusOpenTopSheet(which) {
