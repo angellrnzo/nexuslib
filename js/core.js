@@ -170,20 +170,27 @@
           }
         } catch (e) {}
         // tour "siempre": sync flag localStorage ↔ profiles.preferences.tourAlways.
-        // '1'/'0' local = decisión explícita en este navegador -> se sube al perfil;
-        // sin flag local se adopta la preferencia del perfil (multi-dispositivo)
-        // y se programa el tour (el chequeo de init ya pasó antes del fetch)
+        // nexus_tour_own='1' = decisión explícita en este navegador (?tour=always/0)
+        // -> se sube al perfil. Sin own, el '1' local es heredado del perfil y el
+        // perfil manda (así un "always" apagado en otro dispositivo no resucita).
+        // El tour programado cubre el caso en que el perfil llega después del init.
         try {
           var _tl = localStorage.getItem('nexus_tour_always');
+          var _own = localStorage.getItem('nexus_tour_own') === '1';
           var _tp = !!(p.data.preferences && p.data.preferences.tourAlways);
           var _tourWrite = null;
-          if (_tl === '1' && !_tp) _tourWrite = true;
-          else if (_tl === '0' && _tp) _tourWrite = false;
-          else if (!_tl && _tp) {
-            localStorage.setItem('nexus_tour_always', '1');
-            setTimeout(function() {
+          if (_own) {
+            if (_tl === '1' && !_tp) _tourWrite = true;
+            else if (_tl === '0' && _tp) _tourWrite = false;
+          } else if (_tp) {
+            var _adopt = _tl !== '1';
+            if (_adopt) localStorage.setItem('nexus_tour_always', '1');
+            if (_adopt) setTimeout(function() {
               if (!NEXUS.state._nexusTourRan && typeof nexusTourStart === 'function') nexusTourStart();
             }, 400);
+          } else if (_tl === '1') {
+            // '1' heredado que el perfil ya no respalda -> alinear a '0'
+            localStorage.setItem('nexus_tour_always', '0');
           }
           if (_tourWrite !== null) {
             var _prefsT = Object.assign({}, p.data.preferences || {}, { tourAlways: _tourWrite });

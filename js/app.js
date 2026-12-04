@@ -70,8 +70,10 @@
     // seguir profiles.preferences.tourAlways (sync en nexusEnsureProfile)
     try {
       var _tq = new URLSearchParams(location.search).get('tour');
-      if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); NEXUS.state._nexusForceTour = true; }
-      else if (_tq === '0' || _tq === 'off') { localStorage.setItem('nexus_tour_always', '0'); }
+      // nexus_tour_own marca decisión EXPLÍCITA en este navegador — sin ella
+      // un '1' heredado del perfil no debe re-subirse (ver nexusEnsureProfile)
+      if (_tq === 'always') { localStorage.setItem('nexus_tour_always', '1'); localStorage.setItem('nexus_tour_own', '1'); NEXUS.state._nexusForceTour = true; }
+      else if (_tq === '0' || _tq === 'off') { localStorage.setItem('nexus_tour_always', '0'); localStorage.setItem('nexus_tour_own', '1'); }
       else if (_tq) { NEXUS.state._nexusForceTour = true; }
       if (!NEXUS.state._nexusForceTour) NEXUS.state._nexusForceTour = localStorage.getItem('nexus_tour_always') === '1';
     } catch (e) {}
