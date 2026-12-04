@@ -7,7 +7,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 
 **Rama:** `beta` = `main` (SW v229 — fixes auditoría visibilidad + idioma dispositivo).
 **Producción:** GitHub Pages `main` en vivo (SW v229).
-**DB:** prod + standby en espejo total (schema 00-36 aplicado en ambos; `get_items_merged` v36 — privado en pareja oculta la tarjeta solo a quien no tiene tracking propio).
+**DB:** prod + standby en espejo total (schema 00-37 aplicado en ambos; `get_items_merged` v36 — privado en pareja oculta la tarjeta solo a quien no tiene tracking propio; `bulk_import_library_items` v37 — items importados nacen compartidos, `is_private` default false).
 **Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,import,tour,umami}.js`. SW `nexuslib-cache-v229` network-first same-origin. Mapa actualizado en `MAPA.md`.
 **Diseño:** `docs/DISENO.md` es la fuente de verdad visual — leer antes de tocar UI.
 **Visibilidad:** `docs/VISIBILIDAD.md` = fuente de verdad de la matriz por vínculo (defaults por tipo en `default_visibility()` mig 35 + plantillas personales en `profiles.preferences.visDefaults`; UI "Compartir por tipo" + matriz por persona en modal Vínculos).
