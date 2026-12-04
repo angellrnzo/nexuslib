@@ -282,132 +282,9 @@
     <div id="stats-bar" class="stats-bar" style="display:none;"></div>
     <div id="grid"></div>
 
-    <!-- VISTA DE ESTADÍSTICAS REORGANIZADA Y COMPACTA -->
+    <!-- VISTA "YO" — identidad siempre visible + dashboard de estadisticas -->
     <div id="stats-view">
-      <div class="perfil-accordion" id="perfil-accordion">
       <div class="stats-profile-card" id="stats-profile-card"></div>
-      <div class="perfil-edit" id="perfil-edit">
-        <div class="perfil-edit-inner">
-          <div class="pf-grid-2">
-            <div>
-              <label for="pf-display" data-i18n="pf.display">Nombre público</label>
-              <input id="pf-display" class="na-in" type="text" maxlength="60">
-            </div>
-            <div>
-              <label for="pf-username" data-i18n="pf.username">Usuario</label>
-              <input id="pf-username" class="na-in" type="text" maxlength="30">
-            </div>
-          </div>
-          <div class="pf-sep"></div>
-          <div>
-            <div class="pf-sub" data-i18n="pf.invite">Código de vinculación</div>
-            <div class="pf-invite-row" style="margin-top:6px;">
-              <input id="pf-invite" class="na-in" type="text" readonly>
-              <button class="btn btn-circle" data-act="copiarInvitePerfil" title="Copiar" data-i18n-title="pf.copy"><svg class="ico"><use href="#i-copy"/></svg></button>
-            </div>
-          </div>
-          <div class="pf-sep"></div>
-          <div>
-            <div class="pf-sub" data-i18n="bk.title">Copia de seguridad</div>
-            <p class="bk-desc" data-i18n="bk.desc">Descarga tu biblioteca o restáurala desde un archivo .json.</p>
-            <div class="bk-btns">
-              <button class="pf-btn bk-btn" data-act="exportarBackup">
-                <svg class="ico ico-sm"><use href="#i-download"/></svg> <span data-i18n="bk.download">Descargar copia</span>
-              </button>
-              <button class="pf-btn bk-btn" data-act="seleccionarBackupFile">
-                <svg class="ico ico-sm"><use href="#i-upload"/></svg> <span data-i18n="bk.choose">Elegir archivo…</span>
-              </button>
-            </div>
-            <input type="file" id="bk-file" accept=".json,application/json" class="bk-file">
-            <div id="bk-panel" class="bk-panel"></div>
-          </div>
-          <div class="pf-sep"></div>
-          <div class="nt-group">
-            <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
-            <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
-            <label class="nt-row nt-master">
-              <input type="checkbox" id="nt-enabled" class="nt-check" checked>
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.enabled">Activar notificaciones</span>
-                <span class="nt-hint" data-i18n="nt.enabledhint">Apagado = no se envía nada, aunque tengas webhook o push configurados.</span>
-              </span>
-            </label>
-            <label class="nt-row">
-              <input type="checkbox" id="nt-releases" class="nt-check" checked>
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</span>
-                <span class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</span>
-              </span>
-            </label>
-            <label class="nt-row">
-              <input type="checkbox" id="nt-reminders" class="nt-check" checked>
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.reminders">Recordatorios</span>
-                <span class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</span>
-              </span>
-            </label>
-            <label class="nt-row">
-              <input type="checkbox" id="nt-partner" class="nt-check" checked>
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</span>
-                <span class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</span>
-              </span>
-            </label>
-            <label class="nt-row">
-              <input type="checkbox" id="nt-prices" class="nt-check" checked>
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.prices">Ofertas de precio</span>
-                <span class="nt-hint" data-i18n="nt.priceshint">Juegos de tu lista de deseados que caen a su mínimo histórico.</span>
-              </span>
-            </label>
-            <label class="nt-row">
-              <input type="checkbox" id="nt-push" class="nt-check">
-              <span class="nt-body">
-                <span class="nt-name" data-i18n="nt.push">Notificaciones del navegador</span>
-                <span class="nt-hint" id="nt-push-hint" data-i18n="nt.pushhint">Avisos push en este dispositivo. Requiere permiso del navegador y service worker.</span>
-              </span>
-            </label>
-            <div class="nt-row">
-              <span class="nt-body nt-full">
-                <span class="nt-name" data-i18n="nt.discord">Webhook de Discord</span>
-                <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph">
-                <span class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</span>
-              </span>
-            </div>
-          </div>
-          <div class="pf-sep"></div>
-          <div>
-            <a class="pf-btn pf-btn-ghost" href="privacy.html" target="_blank" rel="noopener noreferrer" style="width:100%;">
-              <svg class="ico ico-sm"><use href="#i-note"/></svg> <span data-i18n="menu.privacy">Privacidad</span>
-            </a>
-          </div>
-          <div class="pf-actions-row">
-            <button class="pf-btn pf-btn-danger" data-act="nexusSignOut">
-              <svg class="ico ico-sm"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
-            </button>
-            <button class="pf-btn pf-btn-save" data-act="guardarPerfil">
-              <svg class="ico ico-sm"><use href="#i-save"/></svg> <span data-i18n="pf.save">Guardar cambios</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      </div>
-      <details class="ch-card" id="ch-card">
-        <summary class="ch-head">
-          <span class="ch-head-l">
-            <svg class="ico ico-sm"><use href="#i-trophy"/></svg>
-            <span class="pf-sub" data-i18n="ch.title">Retos anuales</span>
-            <span class="ch-year" id="ch-year"></span>
-          </span>
-          <span class="ch-head-r">
-            <span class="ch-total" id="ch-total"></span>
-            <svg class="ico ico-sm ch-chev"><use href="#i-chevron-down"/></svg>
-          </span>
-        </summary>
-        <div class="ch-inner">
-          <div id="ch-body"></div>
-        </div>
-      </details>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
       <div class="stats-selectors-row" id="stats-cat-tabs"></div>
       <div class="stats-split">
@@ -425,6 +302,22 @@
           </div>
         </aside>
       </div>
+    <details class="ch-card" id="ch-card">
+      <summary class="ch-head">
+        <span class="ch-head-l">
+          <svg class="ico ico-sm"><use href="#i-trophy"/></svg>
+          <span class="pf-sub" data-i18n="ch.title">Retos anuales</span>
+          <span class="ch-year" id="ch-year"></span>
+        </span>
+        <span class="ch-head-r">
+          <span class="ch-total" id="ch-total"></span>
+          <svg class="ico ico-sm ch-chev"><use href="#i-chevron-down"/></svg>
+        </span>
+      </summary>
+      <div class="ch-inner">
+        <div id="ch-body"></div>
+      </div>
+      </details>
     </div>
   </div>
 
@@ -660,6 +553,138 @@
       <button class="modal-close" data-act="cerrarVinculosModal"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-users"/></svg> <span data-i18n="modal.vinculos">Vínculos</span></h2>
       <div id="vinculos-body" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR PERFIL (identidad) -->
+  <div id="modal-perfil" role="presentation" data-act="cerrarPerfilModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:480px;">
+      <button class="modal-close" data-act="cerrarPerfilModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-user"/></svg> <span data-i18n="pf.editTitle">Editar perfil</span></h2>
+      <div class="perfil-edit-inner" style="margin-top:10px;">
+        <div class="pf-grid-2">
+          <div>
+            <label for="pf-display" data-i18n="pf.display">Nombre público</label>
+            <input id="pf-display" class="na-in" type="text" maxlength="60">
+          </div>
+          <div>
+            <label for="pf-username" data-i18n="pf.username">Usuario</label>
+            <input id="pf-username" class="na-in" type="text" maxlength="30">
+          </div>
+        </div>
+        <div class="pf-sep"></div>
+        <div>
+          <div class="pf-sub" data-i18n="pf.invite">Código de vinculación</div>
+          <div class="pf-invite-row" style="margin-top:6px;">
+            <input id="pf-invite" class="na-in" type="text" readonly>
+            <button class="btn btn-circle" data-act="copiarInvitePerfil" title="Copiar" data-i18n-title="pf.copy"><svg class="ico"><use href="#i-copy"/></svg></button>
+          </div>
+        </div>
+        <div class="pf-actions-row">
+          <button class="pf-btn pf-btn-save" data-act="guardarPerfil">
+            <svg class="ico ico-sm"><use href="#i-save"/></svg> <span data-i18n="pf.save">Guardar cambios</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AJUSTES (notificaciones + datos + sesión) -->
+  <div id="modal-ajustes" role="presentation" data-act="cerrarAjustesModal">
+    <div class="modal-content" role="dialog" aria-modal="true" data-stop="1" style="max-width:520px;">
+      <button class="modal-close" data-act="cerrarAjustesModal"><svg class="ico"><use href="#i-x"/></svg></button>
+      <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-settings"/></svg> <span data-i18n="aj.title">Ajustes y cuenta</span></h2>
+      <div class="perfil-edit-inner" style="margin-top:10px;">
+        <div class="nt-group">
+          <div class="pf-sub" data-i18n="nt.title">Notificaciones</div>
+          <p class="bk-desc" data-i18n="nt.desc">Avisos de lanzamientos y recordatorios. Se envían por Discord si configuras un webhook.</p>
+          <label class="nt-row nt-master">
+            <input type="checkbox" id="nt-enabled" class="nt-check" checked>
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.enabled">Activar notificaciones</span>
+              <span class="nt-hint" data-i18n="nt.enabledhint">Apagado = no se envía nada, aunque tengas webhook o push configurados.</span>
+            </span>
+          </label>
+          <label class="nt-row">
+            <input type="checkbox" id="nt-releases" class="nt-check" checked>
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.releases">Lanzamientos próximos</span>
+              <span class="nt-hint" data-i18n="nt.releaseshint">Juegos, series, libros y cómics que estrenan pronto en tus listas.</span>
+            </span>
+          </label>
+          <label class="nt-row">
+            <input type="checkbox" id="nt-reminders" class="nt-check" checked>
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.reminders">Recordatorios</span>
+              <span class="nt-hint" data-i18n="nt.remindershint">Resumen semanal de items que llevas tiempo sin tocar.</span>
+            </span>
+          </label>
+          <label class="nt-row">
+            <input type="checkbox" id="nt-partner" class="nt-check" checked>
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.partner">Actividad de tu pareja</span>
+              <span class="nt-hint" data-i18n="nt.partnerhint">Cuando un usuario vinculado avance en items que comparten.</span>
+            </span>
+          </label>
+          <label class="nt-row">
+            <input type="checkbox" id="nt-prices" class="nt-check" checked>
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.prices">Ofertas de precio</span>
+              <span class="nt-hint" data-i18n="nt.priceshint">Juegos de tu lista de deseados que caen a su mínimo histórico.</span>
+            </span>
+          </label>
+          <label class="nt-row">
+            <input type="checkbox" id="nt-push" class="nt-check">
+            <span class="nt-body">
+              <span class="nt-name" data-i18n="nt.push">Notificaciones del navegador</span>
+              <span class="nt-hint" id="nt-push-hint" data-i18n="nt.pushhint">Avisos push en este dispositivo. Requiere permiso del navegador y service worker.</span>
+            </span>
+          </label>
+          <div class="nt-row">
+            <span class="nt-body nt-full">
+              <span class="nt-name" data-i18n="nt.discord">Webhook de Discord</span>
+              <input id="nt-webhook" class="na-in" type="url" maxlength="300" placeholder="https://discord.com/api/webhooks/…" data-i18n-ph="nt.webhookph">
+              <span class="nt-hint" data-i18n="nt.webhookhint">En Discord: Ajustes del canal → Integraciones → Webhooks → Copiar URL. Vacío = sin avisos.</span>
+            </span>
+          </div>
+        </div>
+        <div class="pf-sep"></div>
+        <div>
+          <div class="pf-sub" data-i18n="bk.title">Copia de seguridad</div>
+          <p class="bk-desc" data-i18n="bk.desc">Descarga tu biblioteca o restáurala desde un archivo .json.</p>
+          <div class="bk-btns">
+            <button class="pf-btn bk-btn" data-act="exportarBackup">
+              <svg class="ico ico-sm"><use href="#i-download"/></svg> <span data-i18n="bk.download">Descargar copia</span>
+            </button>
+            <button class="pf-btn bk-btn" data-act="seleccionarBackupFile">
+              <svg class="ico ico-sm"><use href="#i-upload"/></svg> <span data-i18n="bk.choose">Elegir archivo…</span>
+            </button>
+          </div>
+          <input type="file" id="bk-file" accept=".json,application/json" class="bk-file">
+          <div id="bk-panel" class="bk-panel"></div>
+        </div>
+        <div class="pf-sep"></div>
+        <div>
+          <div class="pf-sub" data-i18n="aj.prefs">Preferencias</div>
+          <div class="aj-row">
+            <div class="aj-row-txt"><span data-i18n="aj.lang">Idioma</span><small data-i18n="aj.langhint">Se aplica en todos tus dispositivos</small></div>
+            <button class="pf-btn bk-btn" data-act="cambiarIdioma"><span id="aj-lang-label">ES/EN</span></button>
+          </div>
+          <div class="aj-row">
+            <div class="aj-row-txt"><span data-i18n="menu.privacy">Privacidad</span></div>
+            <a class="pf-btn pf-btn-ghost" href="privacy.html" target="_blank" rel="noopener noreferrer"><svg class="ico ico-sm"><use href="#i-note"/></svg></a>
+          </div>
+        </div>
+        <div class="pf-sep"></div>
+        <div class="pf-actions-row">
+          <button class="pf-btn pf-btn-danger" data-act="nexusSignOut">
+            <svg class="ico ico-sm"><use href="#i-logout"/></svg> <span data-i18n="pf.logout">Cerrar sesión</span>
+          </button>
+          <button class="pf-btn pf-btn-save" data-act="guardarAjustes">
+            <svg class="ico ico-sm"><use href="#i-save"/></svg> <span data-i18n="aj.save">Guardar ajustes</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 

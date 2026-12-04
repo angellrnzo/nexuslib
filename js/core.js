@@ -445,14 +445,14 @@
 
 
     // ---- auth gate ----
-    // ---- PERFIL (modal) ----
-    async function togglePerfilEdit(btn) {
-      var panel = document.getElementById('perfil-edit');
-      if (!panel) return;
-      if (panel.classList.contains('open')) { panel.classList.remove('open'); if (btn) btn.classList.remove('open'); return; }
-      panel.classList.add('open');
-      if (btn) btn.classList.add('open');
-      // abrir al instante; los datos se rellenan async sin bloquear la animacion
+    // ---- PERFIL (modales) ----
+    // Rellena los campos de identidad + abre el modal. Las notificaciones
+    // viven en modal-ajustes (abrirAjustesModal) — guardarPerfil ya no
+    // las toca para no pisar preferencias con defaults del HTML.
+    async function abrirPerfilModal() {
+      var ov = document.getElementById('modal-perfil');
+      if (!ov) return;
+      nexusOverlayOpen('modal-perfil');
       try {
         await nexusEnsureProfile();
         var p = NEXUS.state._nexusProfile || {};
@@ -461,6 +461,20 @@
         var sb = await nexusSb();
         var lib = await sb.from('libraries').select('invite_code').eq('created_by', NEXUS.state._nexusUser.id).eq('kind', 'personal').maybeSingle();
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
+      } catch (e) {
+        document.getElementById('pf-invite').value = '';
+      }
+    }
+
+    async function abrirAjustesModal() {
+      var ov = document.getElementById('modal-ajustes');
+      if (!ov) return;
+      nexusOverlayOpen('modal-ajustes');
+      var lbl = document.getElementById('aj-lang-label');
+      if (lbl) lbl.textContent = NEXUS_LANG === 'en' ? 'English' : 'Español';
+      try {
+        await nexusEnsureProfile();
+        var p = NEXUS.state._nexusProfile || {};
         // notificaciones: preferencias persistidas en profiles.preferences.notifications
         var ntf = (p.preferences && p.preferences.notifications) || {};
         document.getElementById('nt-enabled').checked = ntf.enabled !== false;
@@ -481,9 +495,24 @@
         ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
           var el = document.getElementById(id); if (el) el.disabled = true;
         });
-        document.getElementById('pf-invite').value = '';
       }
     }
+
+    function cerrarPerfilModal() {
+      var ov = document.getElementById('modal-perfil');
+      if (!ov) return;
+      ov.style.opacity = '0';
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+    }
+    function cerrarAjustesModal() {
+      var ov = document.getElementById('modal-ajustes');
+      if (!ov) return;
+      ov.style.opacity = '0';
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+    }
+    // alias de compatibilidad (referencias viejas a 'perfil-edit')
+    function togglePerfilEdit() { abrirPerfilModal(); }
+    function cerrarPerfilEdit() { cerrarPerfilModal(); cerrarAjustesModal(); }
 
     function nexusNtSync() {
       var nte = document.getElementById('nt-enabled');
@@ -577,9 +606,33 @@
       }
     }
     function cerrarPerfilEdit(btn) {
-      var panel = document.getElementById('perfil-edit');
-      if (panel) panel.classList.remove('open');
-      document.querySelectorAll('.stats-profile-actions .btn.open').forEach(function(b){ b.classList.remove('open'); });
+      cerrarPerfilModal(); cerrarAjustesModal();
+    }
+    // guarda SOLO notificaciones (modal-ajustes) — merge sobre preferences
+    async function guardarAjustes() {
+      if (guardarAjustes._pending) return;
+      guardarAjustes._pending = true;
+      try {
+        var sb = await nexusSb();
+        await nexusEnsureProfile();
+        var ntf = {
+          enabled: document.getElementById('nt-enabled').checked,
+          releases: document.getElementById('nt-releases').checked,
+          reminders: document.getElementById('nt-reminders').checked,
+          partner: document.getElementById('nt-partner').checked,
+          prices: document.getElementById('nt-prices').checked,
+          discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
+        };
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf });
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
+        if (r.error) throw new Error(r.error.message);
+        NEXUS.state._nexusProfile.preferences = prefs;
+        showToast && showToast(t('toast.profile'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      } finally {
+        guardarAjustes._pending = false;
+      }
     }
     async function guardarPerfil() {
       if (guardarPerfil._pending) return;
@@ -592,16 +645,7 @@
           .replace(/[^a-z0-9_]/g, '').slice(0, 30);
         if (!uname) { showToast && showToast(t('err.nouser'), 'error'); return; }
         var sb = await nexusSb();
-        // notificaciones: merge sobre preferences existente (no pisa otras claves)
-        var ntf = {
-          enabled: document.getElementById('nt-enabled').checked,
-          releases: document.getElementById('nt-releases').checked,
-          reminders: document.getElementById('nt-reminders').checked,
-          partner: document.getElementById('nt-partner').checked,
-          prices: document.getElementById('nt-prices').checked,
-          discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
-        };
-        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf });
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {});
         var r = await sb.from('profiles').update({ display_name: nombre, username: uname, preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) {
           if (/duplicate|unique|already/i.test(r.error.message || '')) {

@@ -70,6 +70,7 @@
       var valDeseados = agg('wish');
       var notaMediaVal = aggNota();
       var valHoras = Math.round(agg('horas') * 10) / 10;
+      var totEnSeguimiento = valCompletados + valProceso + valDeseados;
 
       function barraPersona(p, field) {
         var st = stats[p.suffix];
@@ -112,50 +113,87 @@
         }).join('');
       }
 
-      // ---- Phase 3.5B: Balance del año + retos auto ----
+      // ---- actividad + balance (feed global de 380d) ----
       var anioActual = new Date().getFullYear();
-
-      // mounts de graficas de actividad — solo en vista Global (el feed no
-      // filtra por categoria): semanal en "Esta semana", sparkline en Horas,
-      // heatmap en Balance
       var esGlobal = NEXUS.state.currentStatsCategory === 'todas';
       var sparkMount = esGlobal ? '<div class="sd-chart" id="act-spark-body"></div>' : '';
-      var heatMount = esGlobal ? '<div class="sd-chart" id="act-heat-body"></div>' : '';
       var balance = nexusStatsBalance(selPers, stats, anioActual, esGlobal);
-
-      // ---- horas jugadas (solo si la vista incluye Juegos) ----
       var horasCard = nexusStatsHorasCard(selPers, stats, catsToProcess, valHoras, profTitulo, sparkMount);
 
-      // preservar tarjetas abiertas al re-renderizar (cambio de persona/categoria)
+      // segmented control de Progreso (comp/proc/wish en una sola tarjeta)
+      var seg = NEXUS.state.statsSeg || 'comp';
+      if (['comp', 'proc', 'wish'].indexOf(seg) === -1) seg = 'comp';
+      NEXUS.state.statsSeg = seg;
+      var segBtns = ['comp', 'proc', 'wish'].map(function(f) {
+        return '<button class="yo-seg-b' + (f === seg ? ' on' : '') + '" data-act="statsSegSet" data-args=\'["' + f + '"]\'>' +
+          escaparHTML(t(f === 'wish' ? 'st.segwish' : 'st.' + f)) + '</button>';
+      }).join('');
+
+      // heatmap: ventana 30/90d (estado + re-render sin refetch)
+      var heatDays = NEXUS.state.statsActDays || 30;
+      if (heatDays !== 90) heatDays = 30;
+      NEXUS.state.statsActDays = heatDays;
+      var heatDaysBtns = [30, 90].map(function(d) {
+        return '<button class="yo-chip' + (d === heatDays ? ' on' : '') + '" data-act="statsActDays" data-args="[' + d + ']">' + d + 'd</button>';
+      }).join('');
+
+      // ---- bloque resumen "¿Cómo voy?" (siempre visible, no acordeon) ----
+      function yoStat(lbl, val, deltaId) {
+        return '<div class="yo-stat"><div class="yo-stat-n">' + val + '</div>' +
+          '<div class="yo-stat-l">' + escaparHTML(lbl) + '</div>' +
+          (deltaId ? '<div class="yo-stat-d" id="' + deltaId + '"></div>' : '') + '</div>';
+      }
+      var resumenHtml =
+        '<div class="yo-resumen">' +
+          '<div class="yo-res-head"><span class="yo-q">' + escaparHTML(t('yo.how')) + '</span>' +
+            '<span class="yo-res-sub">' + escaparHTML(profTitulo + ' · ' + catTitulo) + '</span></div>' +
+          '<div class="yo-stats4">' +
+            yoStat(t('st.comp_lc'), valCompletados, 'res-comp-delta') +
+            yoStat(t('st.proc_lc'), valProceso, null) +
+            yoStat(t('st.wish_lc'), valDeseados, null) +
+            yoStat(t('st.avg'), notaMediaVal, null) +
+          '</div>' +
+        '</div>';
+
+      // ---- bloque "¿Qué sigue?" — items reales en curso / deseados ----
+      var nextHtml = nexusStatsNextHtml(catsToProcess, selPers, catTitulo);
+
+      // tarjeta Actividad: racha + semana + heatmap — siempre visible
+      // (el feed es global; con categoria filtrada se avisa en el pie)
+      var actCard = nexusStatCard(t('st.acttitle'), '<span id="act-val">—</span>', 'st.actdesc', profTitulo,
+        '<div class="yo-act-top" id="act-top"></div>' +
+        '<div id="act-week-rows"></div>' +
+        '<div id="act-week-body"></div>' +
+        '<div class="yo-heat-bar"><span class="yo-heat-lbl">' + t('st.actheat') + '</span>' +
+          '<span class="yo-heat-days">' + heatDaysBtns + '</span></div>' +
+        '<div id="act-heat-body"></div>',
+        true, 'act');
+
+      // tarjeta Progreso: segmented comp/proc/wish + barras por persona
+      var progCard = nexusStatCard(t('st.prog'), totEnSeguimiento, 'st.progdesc', profTitulo,
+        '<div class="yo-seg">' + segBtns + '</div>' + barras(seg), null, 'prog');
+
+      // tarjeta Balance: personas lado a lado + diferencia + progreso
+      var balanceCard = nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
+        '<div class="br-pgrid">' + balance.lineas + '</div>' + balance.vs + balance.prog, true, 'balance');
+
+      // preservar tarjetas abiertas al re-renderizar (cambio de persona/categoria/seg)
       var prevOpenKeys = [];
       container.querySelectorAll('.stat-card.open').forEach(function(c) {
         if (c.dataset.stat) prevOpenKeys.push(c.dataset.stat);
       });
       container.dataset.filter = profTitulo + ' · ' + catTitulo;
 
-      // tarjeta "Esta semana": mismo esqueleto que Horas — filas por persona
-      // + grafica enmarcada + pie con nota
-      var weekCard = esGlobal
-        ? nexusStatCard(t('st.week'), '<span id="act-val">—</span>', 'st.weekdesc', profTitulo,
-            '<div id="act-week-rows"><div class="stat-detail-line txt-muted">' + t('st.actload') + '</div></div>' +
-            '<div id="act-week-body"></div>',
-            null, 'week')
-        : '';
-
       container.innerHTML = [
+        resumenHtml,
         nexusStatCard(t('st.total') + ' (' + escaparHTML(catTitulo) + ')', totalElementos, 'st.items', catTitulo,
           '<div class="sd-chart">' + nexusStatsBreakdown(distribucion) + '</div>', null, 'total'),
-        nexusStatCard(t('st.balance') + ' (' + anioActual + ')', valCompletados, 'st.compacc', profTitulo,
-          '<div class="br-cols"><div><div class="br-h">' + svgIcon('i-users', 'ico-sm') + ' ' + t('st.balperson') + '</div>' +
-          '<div class="br-col-lines">' + balance.lineas + '</div></div>' +
-          '<div><div class="br-h">' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.retos') + '</div>' +
-          '<div class="br-col-lines">' + balance.retos + '</div></div></div>' + balance.prog + heatMount, true, 'balance'),
-        weekCard,
+        progCard,
+        nextHtml,
+        actCard,
         horasCard,
-        nexusStatCard(t('st.comp'), valCompletados, 'st.compdesc', profTitulo, barras('comp'), null, 'comp'),
-        nexusStatCard(t('st.proc'), valProceso, 'st.procdesc', profTitulo, barras('proc'), null, 'proc'),
-        nexusStatCard(t('st.wish'), valDeseados, 'st.wishdesc', profTitulo, barras('wish'), null, 'wish'),
-        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota(), null, 'avg')
+        nexusStatCard(t('st.avg'), svgIcon('i-star', 'ico-lg ico-gold') + ' ' + notaMediaVal + ' / 10', 'st.avgdesc', profTitulo, lineasNota(), null, 'avg'),
+        balanceCard
       ].filter(Boolean).join('');
 
       // desktop: restaurar la tarjeta abierta (por clave, no por indice —
@@ -250,17 +288,28 @@
         week.push({ k: k, dd: dd, tot: t7 });
       }
       if (valEl) valEl.textContent = tot7;
-      // heatmap 30d
+      // heatmap NxN dias (statsActDays: 30/90) — celdas con fecha real para tooltip
+      var heatN = (NEXUS.state.statsActDays === 90) ? 90 : 30;
       var heat = [], maxH = 1;
-      for (var j = 29; j >= 0; j--) {
-        var v = dayTot(days[keyOff(j)]);
-        heat.push(v); if (v > maxH) maxH = v;
+      for (var j = heatN - 1; j >= 0; j--) {
+        var kj = keyOff(j);
+        var v = dayTot(days[kj]);
+        heat.push({ v: v, k: kj });
+        if (v > maxH) maxH = v;
       }
-      // completados 30d
-      var done30 = 0;
-      for (var j2 = 29; j2 >= 0; j2--) {
+      // completados 30d vs 30d anteriores (delta del resumen)
+      var done30 = 0, donePrev = 0;
+      for (var j2 = 0; j2 < 60; j2++) {
         var dd2 = days[keyOff(j2)] || {};
-        sufs.forEach(function(s) { done30 += ((dd2[s] || {}).d) || 0; });
+        var ddn = 0;
+        sufs.forEach(function(s) { ddn += ((dd2[s] || {}).d) || 0; });
+        if (j2 < 30) done30 += ddn; else donePrev += ddn;
+      }
+      var resDelta = document.getElementById('res-comp-delta');
+      if (resDelta) {
+        var dd = done30 - donePrev;
+        resDelta.textContent = (dd > 0 ? '+' : '') + dd;
+        resDelta.className = 'yo-stat-d ' + (dd > 0 ? 'up' : (dd < 0 ? 'dn' : ''));
       }
       // sparkline 12 meses
       var months = {};
@@ -284,6 +333,8 @@
         if (weekRows) weekRows.innerHTML = '';
         if (sparkBody) sparkBody.innerHTML = '';
         if (heatBody) heatBody.innerHTML = '';
+        var topEl0 = nexusActEl('act-top');
+        if (topEl0) topEl0.innerHTML = '';
       } else {
         // mejor dia de la semana + racha actual (dias consecutivos con actividad)
         var best = week[0];
@@ -295,6 +346,13 @@
           if (dayTot(days[keyOff(sOff)]) > 0) streak++; else break;
         }
         var weekNote = tf('st.weeknote', { d: bestName, n: best.tot, s: streak });
+        // chips superiores: racha + acciones de la semana
+        var topEl = nexusActEl('act-top');
+        if (topEl) {
+          topEl.innerHTML =
+            '<span class="yo-chip on yo-streak">' + svgIcon('i-zap', 'ico-sm') + ' ' + tf('st.streakn', { n: streak }) + '</span>' +
+            '<span class="yo-chip">' + svgIcon('i-bell', 'ico-sm') + ' ' + tot7 + ' ' + t('st.act') + '</span>';
+        }
         // filas por persona (mismo patron que Horas/Completados): nombre +
         // total 7d a la izquierda, % a la derecha, barra con color de persona
         if (weekRows) {
@@ -314,15 +372,21 @@
           '<div class="sd-chart">' + nexusActWeekAreaHtml(week, sufs, pcolor) + '</div>' +
           '<div class="sd-foot"><span>' + weekNote + '</span><span><b>' + tot7 + '</b> ' + t('st.act') + '</span></div>';
         if (sparkBody) sparkBody.innerHTML = nexusActSparkWrapHtml(mvals, mkeys);
-        if (heatBody) heatBody.innerHTML =
-          '<div class="heat-head"><span>' + t('st.actheat') + '</span>' +
-          '<span class="heat-scale"><i>' + t('st.actless') + '</i>' +
-          '<b class="hs-0"></b><b class="hs-1"></b><b class="hs-2"></b><b class="hs-3"></b><i>' + t('st.actmost') + '</i></span></div>' +
-          '<div class="mini-heat">' + heat.map(function(v) {
-            var lvl = v === 0 ? '' : (v / maxH <= 0.33 ? ' l1' : (v / maxH <= 0.66 ? ' l2' : ' l3'));
-            return '<i class="' + lvl.trim() + '"></i>';
-          }).join('') + '</div>' +
-          '<div class="chart-note">' + tf('st.actdone', { n: done30 }) + '</div>';
+        if (heatBody) {
+          var locH = NEXUS_LANG === 'en' ? 'en-US' : 'es-ES';
+          heatBody.innerHTML =
+            '<div class="mini-heat yo-heat">' + heat.map(function(c) {
+              var lvl = c.v === 0 ? '' : (c.v / maxH <= 0.33 ? ' l1' : (c.v / maxH <= 0.66 ? ' l2' : ' l3'));
+              var dTxt = new Date(c.k + 'T00:00:00Z').toLocaleDateString(locH, { day: 'numeric', month: 'short' });
+              return '<i class="' + lvl.trim() + '" title="' + escaparHTML(dTxt) + ' — ' + c.v + '"></i>';
+            }).join('') + '</div>' +
+            '<div class="heat-scale" style="margin-top:8px;"><i>' + t('st.actless') + '</i>' +
+            '<b class="hs-0"></b><b class="hs-1"></b><b class="hs-2"></b><b class="hs-3"></b>' +
+            '<i>' + t('st.actmost') + '</i></div>' +
+            '<div class="chart-note">' + tf('st.actdone', { n: done30 }) + '</div>' +
+            (NEXUS.state.currentStatsCategory !== 'todas'
+              ? '<div class="chart-note txt-muted">' + escaparHTML(t('st.actglobal')) + '</div>' : '');
+        }
       }
       // mini-sparks por persona dentro de Balance y Retos (30d de actividad)
       var openCard0 = document.querySelector('#stats-cards-container .stat-card.open');
@@ -472,12 +536,15 @@
       return '<div class="tc-bar">' + bar + '</div><div class="tc-grid">' + chips + '</div>';
     }
 
-    // balance del año por persona + retos auto-sugeridos
+    // balance del año por persona + barra de progreso global.
+    // (los "retos automáticos" heurísticos se retiraron: competían con las
+    // metas anuales reales del ch-card y confundían — ver rediseño "Yo")
     function nexusStatsBalance(selPers, stats, anioActual, esGlobal) {
       var lineasBalance = selPers.map(function(p) {
         var st = stats[p.suffix];
         var pctWish = (st.comp + st.wish) > 0 ? Math.round((st.comp / (st.comp + st.wish)) * 100) : 0;
         var mediaB = st.cuenta > 0 ? (st.suma / st.cuenta).toFixed(1) : '0.0';
+        var hrs = Math.round((st.horas || 0) * 10) / 10;
         return '<div class="br-person" style="border-left-color:' + (p.color || 'var(--accent)') + ';">' +
           '<div class="br-person-head">' + nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + '</div>' +
           '<div class="br-chips">' +
@@ -486,24 +553,20 @@
             '<span class="br-chip"><b>' + st.wish + '</b> ' + t('st.wish_lc') + '</span>' +
           '</div>' +
           '<div class="br-sub">' + svgIcon('i-star-half', 'ico-sm') + ' ' + mediaB + '/10 · ' +
-            '<span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
+            hrs + 'h · <span class="txt-muted">' + tf('st.backlog', { n: pctWish }) + '</span></div>' +
           (esGlobal ? '<div class="br-actspark" data-brspark="' + p.suffix + '"></div>' : '') +
         '</div>';
       }).join('');
-      var retosAuto = selPers.map(function(p) {
-        var st = stats[p.suffix];
-        var metas = [];
-        if (st.wish > 0) metas.push({ txt: tf('st.retowish', { n: Math.min(st.wish, 5) }), ok: false });
-        if (st.comp < 10) metas.push({ txt: tf('st.retocomp', { y: anioActual }), ok: false });
-        if (st.cuenta > 0 && st.suma / st.cuenta < 7) metas.push({ txt: t('st.retorate'), ok: false });
-        if (!metas.length) metas.push({ txt: t('st.retosobra'), ok: true });
-        return '<div class="br-person" style="border-left-color:' + (p.color || 'var(--accent)') + ';">' +
-          '<div class="br-person-head">' + nexusPersonaDot(p, 14) + ' ' + vinculosEsc(p.label || p.key) + '</div>' +
-          '<div class="br-reto-list">' +
-          metas.map(function(m) { return '<div class="br-reto' + (m.ok ? ' ok' : '') + '">' + svgIcon(m.ok ? 'i-check' : 'i-target', 'ico-sm') +
-            '<span class="br-reto-txt">' + m.txt + '</span><span class="br-reto-tag">' + t(m.ok ? 'st.tagok' : 'st.tagpend') + '</span></div>'; }).join('') +
-          '</div></div>';
-      }).join('');
+      // diferencia directa cuando hay exactamente 2 personas visibles
+      var vs = '';
+      if (selPers.length === 2) {
+        var a = stats[selPers[0].suffix], b = stats[selPers[1].suffix];
+        var dComp = Math.abs(a.comp - b.comp), dH = Math.abs(Math.round((a.horas - b.horas) * 10) / 10);
+        var dMedia = a.cuenta && b.cuenta ? Math.abs(a.suma / a.cuenta - b.suma / b.cuenta).toFixed(1) : null;
+        vs = '<div class="bal-vs">' + svgIcon('i-users', 'ico-sm') + ' ' +
+          tf('st.baldiff', { c: dComp, h: dH }) +
+          (dMedia ? ' · ' + tf('st.baldiffmedia', { m: dMedia }) : '') + '</div>';
+      }
       // barra de progreso: completados vs total en seguimiento
       var totTrack = 0, totComp = 0;
       selPers.forEach(function(p) {
@@ -515,7 +578,7 @@
       var prog = '<div class="br-prog"><div class="br-prog-labels"><span>' + svgIcon('i-trophy', 'ico-sm') + ' ' + t('st.progshare') + '</span>' +
         '<span class="br-prog-val"><b>' + progPct + '%</b> · ' + totComp + '/' + totTrack + '</span></div>' +
         '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (progPct / 100) + ');background:linear-gradient(90deg,var(--accent),var(--gold));"></div></div></div>';
-      return { lineas: lineasBalance, retos: retosAuto, prog: prog };
+      return { lineas: lineasBalance, vs: vs, prog: prog };
     }
 
     // tarjeta "Horas Jugadas" — solo cuando la vista incluye Juegos
@@ -541,4 +604,77 @@
           '<span><b>' + valHoras + '</b> h</span></div>'
         : '';
       return nexusStatCard(t('st.horas'), svgIcon('i-clock', 'ico-lg') + ' ' + valHoras + ' h', 'st.horasdesc', profTitulo, lineasHoras + (extraInner || '') + footHoras, null, 'horas');
+    }
+
+    // ---- rediseño "Yo": helpers ----
+
+    // "¿Qué sigue?": items en curso o deseados por las personas seleccionadas.
+    // Devuelve '' si no hay nada — el bloque no se renderiza vacío.
+    function nexusStatsNextHtml(catsToProcess, selPers) {
+      var rows = [];
+      catsToProcess.forEach(function(cat) {
+        (NEXUS.state.itemsByCategory[cat] || []).forEach(function(it) {
+          var pick = null;
+          selPers.forEach(function(p) {
+            if (pick) return;
+            var s = p.suffix;
+            if (it['visible' + s] === false) return;
+            var est = it['estado' + s] || 'No jugado';
+            var des = !!it['deseado' + s];
+            if (est === 'En proceso' || des) {
+              pick = { p: p, est: est, des: des, prog: it['progreso' + s] || '' };
+            }
+          });
+          if (pick) rows.push({ cat: cat, it: it, pick: pick });
+        });
+      });
+      if (!rows.length) return '';
+      // en curso primero, deseados después; tope 6 para no inflar la vista
+      rows.sort(function(a, b) {
+        var ra = a.pick.est === 'En proceso' ? 0 : 1, rb = b.pick.est === 'En proceso' ? 0 : 1;
+        return ra - rb;
+      });
+      rows = rows.slice(0, 6);
+      var h = '<div class="yo-next">' +
+        '<div class="yo-res-head"><span class="yo-q">' + escaparHTML(t('st.next')) + '</span>' +
+          '<span class="yo-res-sub">' + rows.length + '</span></div>';
+      rows.forEach(function(r) {
+        var it = r.it, pk = r.pick, p = pk.p;
+        var doing = pk.est === 'En proceso';
+        var catIcon = 'i-gamepad';
+        (NEXUS.CATS || []).forEach(function(c) { if (c.id === r.cat && c.icon) catIcon = c.icon; });
+        var thumb = it.portada
+          ? '<img class="nx-thumb" src="' + escaparHTML(it.portada) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">'
+          : '<div class="nx-thumb nx-thumb-fb">' + svgIcon(catIcon, 'ico') + '</div>';
+        h += '<div class="nx-item" data-act="nexusStatsOpenNext" data-args=\'["' + nexusJQ(r.cat) + '",' + nexusJQ(it.id) + ']\'>' +
+          thumb +
+          '<div class="nx-meta">' +
+            '<div class="nx-title">' + escaparHTML(it.titulo || it.title || '') + '</div>' +
+            '<div class="nx-sub"><span class="nx-dot" style="background:' + (p.color || 'var(--accent)') + '"></span>' +
+              escaparHTML(catText(r.cat, 'label')) +
+              (pk.prog ? ' · ' + escaparHTML(pk.prog) : '') + '</div>' +
+          '</div>' +
+          '<span class="nx-tag ' + (doing ? 'doing' : 'wish') + '">' + escaparHTML(t(doing ? 'st.doing' : 'st.wishtag')) + '</span>' +
+        '</div>';
+      });
+      return h + '</div>';
+    }
+
+    function statsSegSet(f) {
+      if (['comp', 'proc', 'wish'].indexOf(f) === -1) return;
+      NEXUS.state.statsSeg = f;
+      renderizarEstadisticas();
+    }
+
+    function statsActDays(d) {
+      if (d !== 90) d = 30;
+      NEXUS.state.statsActDays = d;
+      renderizarEstadisticas();
+    }
+
+    // tap en "¿Qué sigue?": misma navegación que Match — categoría del item
+    // + modal (el modal resuelve por currentCategory)
+    function nexusStatsOpenNext(cat, id) {
+      if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
+      abrirModal(id);
     }
