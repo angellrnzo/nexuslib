@@ -1095,6 +1095,25 @@
            '<input id="vinc-label" type="text" placeholder="' + t('vinc.nameph') + '" class="vinc-field vinc-field-label">';
       h += '<div id="vinc-msg" class="vinc-msg"></div></div>';
 
+      // --- matriz por tipo de vinculo (plantilla personal) ---
+      h += '<div class="mb-14"><div class="sec-lbl">' + t('vis.typesec') + '</div>' +
+           '<div class="vinc-note" style="font-size:11px;margin-bottom:8px;">' + t('vis.typehint') + '</div>';
+      Object.keys(VINCULOS_LINK_TYPES).forEach(function(lt) {
+        var abierto = (lt === 'pareja');
+        h += '<div class="vis-type">' +
+             '<button type="button" class="vis-type-hdr" data-act="visTypeToggle" data-args="[&quot;' + lt + '&quot;]">' +
+               '<span class="vis-type-name">' + vinculosEsc(t(VINCULOS_LINK_TYPES[lt])) + '</span>' +
+               '<svg class="ico ico-sm vis-type-chev' + (abierto ? ' open' : '') + '"><use href="#i-chevron-down"/></svg>' +
+             '</button>' +
+             '<div class="vis-type-body" id="vis-type-' + lt + '"' + (abierto ? '' : ' style="display:none;"') + '>' +
+               nexusVisMatrixHTML(nexusVisTemplate(lt), 'vis-t-' + lt + '-') +
+               '<div class="sp-actions" style="margin-top:10px;">' +
+                 '<button class="sp-btn sp-btn-primary" data-act="visTypeGuardar" data-args="[&quot;' + lt + '&quot;]">' + t('btn.guardar') + '</button>' +
+               '</div>' +
+             '</div></div>';
+      });
+      h += '</div>';
+
       var links = d.links || [];
       var pendientesIn = links.filter(function(x) { return x.direction === 'incoming' && x.status === 'pending'; });
       var pendientesOut = links.filter(function(x) { return x.direction === 'outgoing' && x.status === 'pending'; });
@@ -1277,6 +1296,10 @@
           p_link_label: (lbl && sel.value === 'custom') ? (lbl.value || '').trim() : null
         });
         if (r.error) throw new Error(r.error.message);
+        // aplicar MI plantilla del tipo encima del default_visibility del RPC
+        if (r.data) {
+          sb.from('library_links').update({ visibility: nexusVisTemplate(sel.value) }).eq('id', r.data).then(function() {});
+        }
         msg.textContent = t('vinc.sentok'); msg.style.color = 'var(--positive)';
         inp.value = '';
         setTimeout(function() { abrirVinculosModal(); }, 800);
@@ -1298,10 +1321,30 @@
     }
 
     async function vinculosResponder(linkId, accept) {
+      // pid del vínculo que estoy aceptando (para aplicar mi plantilla a
+      // mi fila 'out' que crea respond_library_link con defaults del RPC)
+      var pid = null;
+      if (accept) {
+        Object.keys(window._vincPorPid || {}).forEach(function(k) {
+          var info = window._vincPorPid[k];
+          if (info.rows.in && info.rows.in.link_id === linkId) pid = k;
+        });
+      }
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('respond_library_link', { p_link_id: linkId, p_accept: accept });
         if (r.error) throw new Error(r.error.message);
+        if (accept && pid) {
+          var d2 = await nexusMisVinculos();
+          var myOut = (d2.links || []).filter(function(x) {
+            return x.direction === 'outgoing' && x.status === 'accepted' &&
+                   x.other && x.other.profile_id === pid;
+          })[0];
+          if (myOut) {
+            sb.from('library_links').update({ visibility: nexusVisTemplate(myOut.link_type) })
+              .eq('id', myOut.link_id).then(function() {});
+          }
+        }
         showToast && showToast(accept ? t('toast.vincacept') : t('toast.rechazada'), accept ? 'success' : 'warning');
         abrirVinculosModal();
       } catch (e) {
@@ -1321,9 +1364,121 @@
       ['mods', 'vf.mods']
     ];
 
+    // defaults por tipo de vinculo — espejo JS de default_visibility()
+    // (database/35_visibilidad_defaults.sql). La plantilla editable del
+    // usuario vive en profiles.preferences.visDefaults y gana sobre esto.
+    function nexusVisTypeFallback(lt) {
+      var campos = {
+        pareja:  ['status','rating','wishlist','progress','notes','edition','mods'],
+        amigo:   ['status','rating','wishlist'],
+        familia: ['status','rating'],
+        custom:  []
+      }[lt] || [];
+      var o = {};
+      vinculosCats().forEach(function(cc) {
+        o[cc[0]] = {};
+        VINCULOS_FIELDS.forEach(function(f) {
+          o[cc[0]][f[0]] = campos.indexOf(f[0]) !== -1;
+        });
+      });
+      return o;
+    }
+
+    // matriz efectiva de un tipo: preferences.visDefaults[lt] mergeada
+    // sobre el fallback (campo/categoria ausente -> default del tipo)
+    function nexusVisTemplate(lt) {
+      var fb = nexusVisTypeFallback(lt);
+      var prefs = (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {};
+      var stored = (prefs.visDefaults || {})[lt];
+      if (!stored) return fb;
+      var out = {};
+      vinculosCats().forEach(function(cc) {
+        var cat = cc[0];
+        out[cat] = {};
+        VINCULOS_FIELDS.forEach(function(f) {
+          var v = stored[cat] && stored[cat][f[0]];
+          out[cat][f[0]] = (typeof v === 'boolean') ? v : fb[cat][f[0]];
+        });
+      });
+      return out;
+    }
+
+    // HTML de la matriz completa: 5+ categorias x 7 campos con checks.
+    // idPfx = prefijo de ids de checkbox; parejaSemantics = clave ausente
+    // cuenta como activada (espejo del merge pareja de get_items_merged).
+    function nexusVisMatrixHTML(vis, idPfx, opts) {
+      opts = opts || {};
+      var h = '';
+      vinculosCats().forEach(function(cc) {
+        var catVis = (vis && vis[cc[0]]) || {};
+        h += '<div class="vis-cat"><div class="vis-cat-lbl">' + t(cc[1]) + '</div>' +
+             '<div class="vis-cat-fields">';
+        VINCULOS_FIELDS.forEach(function(f) {
+          var on = opts.parejaSemantics ? catVis[f[0]] !== false : catVis[f[0]] === true;
+          h += '<label class="vis-cell' + (opts.disabled ? ' vis-cell-ro' : '') + '">' +
+               '<input type="checkbox" class="sp-check" id="' + idPfx + cc[0] + '-' + f[0] + '"' +
+               (on ? ' checked' : '') + (opts.disabled ? ' disabled' : '') + '>' +
+               '<span>' + t(f[1]) + '</span></label>';
+        });
+        h += '</div></div>';
+      });
+      return h;
+    }
+
+    // lee los checks de una matriz renderizada -> {cat:{field:bool}}
+    function nexusVisReadMatrix(idPfx) {
+      var vis = {};
+      nexusVisReadMatrixInto(idPfx, vis);
+      return vis;
+    }
+
+    // igual pero escribiendo sobre un objeto existente (preserva
+    // categorias que ya no estan en el registro de categorias)
+    function nexusVisReadMatrixInto(idPfx, vis) {
+      vinculosCats().forEach(function(cc) {
+        if (!vis[cc[0]]) vis[cc[0]] = {};
+        VINCULOS_FIELDS.forEach(function(f) {
+          var el = document.getElementById(idPfx + cc[0] + '-' + f[0]);
+          if (el) vis[cc[0]][f[0]] = el.checked;
+        });
+      });
+    }
+
+    // persiste preferences.visDefaults[lt] en profiles.preferences
+    async function visTypeGuardar(lt) {
+      try {
+        var vis = nexusVisReadMatrix('vis-t-' + lt + '-');
+        var sb = await nexusSb();
+        var prof = NEXUS.state._nexusProfile;
+        var prefs = Object.assign({}, (prof && prof.preferences) || {});
+        var vd = Object.assign({}, prefs.visDefaults || {});
+        vd[lt] = vis;
+        prefs.visDefaults = vd;
+        var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
+        if (r.error) throw new Error(r.error.message);
+        if (prof) prof.preferences = prefs;
+        showToast && showToast(t('toast.visupd'), 'success');
+      } catch (e) {
+        showToast && showToast(t('err.prefix') + (e.message || ''), 'error');
+      }
+    }
+
+    function visTypeToggle(lt) {
+      var b = document.getElementById('vis-type-' + lt);
+      if (!b) return;
+      var abierto = !(b.style.display === 'none' || !b.innerHTML);
+      b.style.display = abierto ? 'none' : 'block';
+      // rotar el chevron del header correspondiente
+      var hdr = b.previousElementSibling;
+      if (hdr) {
+        var c = hdr.querySelector('.vis-type-chev');
+        if (c) c.classList.toggle('open', !abierto);
+      }
+    }
+
     function visSel(pid) {
       window._visSel = window._visSel || {};
-      if (!window._visSel[pid]) window._visSel[pid] = { dir: 'out', cat: 'Juegos' };
+      if (!window._visSel[pid]) window._visSel[pid] = { dir: 'out' };
       return window._visSel[pid];
     }
 
@@ -1339,7 +1494,6 @@
     }
 
     function visSetDir(pid, dir) { visSel(pid).dir = dir; renderVisPanel(pid); }
-    function visSetCat(pid, cat) { visSel(pid).cat = cat; renderVisPanel(pid); }
 
     function renderVisPanel(pid) {
       var p = document.getElementById('vis-panel-' + pid);
@@ -1352,7 +1506,6 @@
       if (!dirs.length) { p.innerHTML = '<div class="sp-empty">' + t('vis.none') + '</div>'; return; }
       if (!info.rows[sel.dir]) sel.dir = dirs[0].k;
       var row = info.rows[sel.dir];
-      var catVis = (row.visibility && row.visibility[sel.cat]) || {};
 
       var h = '<div class="sp-panel" style="padding:10px;">';
       h += '<div class="sp-label mb-6">' + t('vis.dir') + '</div>' +
@@ -1364,15 +1517,6 @@
              '" data-act="visSetDir" data-args="[&quot;' + pid + '&quot;,&quot;' + dd.k + '&quot;]">' + vinculosEsc(dd.label) + '</button>';
       });
       h += '</div>';
-      h += '<div class="sp-label mb-6">' + t('vis.cat') + '</div>' +
-           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">';
-      vinculosCats().forEach(function(cc) {
-        var on = cc[0] === sel.cat;
-        h += '<button class="sp-btn" style="padding:5px 9px;font-size:11px;' +
-             (on ? 'background:color-mix(in srgb, var(--accent) 18%, transparent);border-color:color-mix(in srgb, var(--accent) 40%, transparent);color:var(--accent);' : '') +
-             '" data-act="visSetCat" data-args="[&quot;' + pid + '&quot;,&quot;' + cc[0] + '&quot;]">' + t(cc[1]) + '</button>';
-      });
-      h += '</div>';
       // 'in' = la fila es del OTRO (el owner decide su exposicion) -> solo lectura.
       // El UPDATE de library_links ahora exige ser miembro del owner_library_id.
       var canEdit = sel.dir === 'out';
@@ -1382,12 +1526,8 @@
       var isPareja = row.link_type === 'pareja' || info.type === 'pareja';
       h += '<div class="sp-label mb-6">' + t('vis.fields') + ' — ' +
            vinculosEsc(sel.dir === 'out' ? t('vis.you') : t('vis.them')) + '</div>';
-      VINCULOS_FIELDS.forEach(function(f) {
-        var on = isPareja ? catVis[f[0]] !== false : catVis[f[0]] === true;
-        h += '<label class="sp-row" style="padding:6px 10px;' + (canEdit ? '' : 'opacity:.55;') + '">' +
-             '<input type="checkbox" class="sp-check" id="vis-f-' + pid + '-' + f[0] + '"' + (on ? ' checked' : '') + (canEdit ? '' : ' disabled') + '> ' +
-             '<span class="sp-name txt-12">' + t(f[1]) + '</span></label>';
-      });
+      h += nexusVisMatrixHTML(row.visibility, 'vis-f-' + pid + '-',
+                              { disabled: !canEdit, parejaSemantics: isPareja });
       h += '<div class="sp-hint">' + (canEdit ? t('vis.hint') : tf('vis.owneronly', { n: vinculosEsc(info.name) })) + '</div>';
       if (canEdit) {
         h += '<div class="sp-actions" style="margin-top:10px;">' +
@@ -1403,11 +1543,7 @@
       if (!info || !info.rows[sel.dir] || sel.dir !== 'out') return;
       var row = info.rows[sel.dir];
       var vis = JSON.parse(JSON.stringify(row.visibility || {}));
-      if (!vis[sel.cat]) vis[sel.cat] = {};
-      VINCULOS_FIELDS.forEach(function(f) {
-        var el = document.getElementById('vis-f-' + pid + '-' + f[0]);
-        if (el) vis[sel.cat][f[0]] = el.checked;
-      });
+      nexusVisReadMatrixInto('vis-f-' + pid + '-', vis);
       try {
         var sb = await nexusSb();
         var r = await sb.from('library_links').update({ visibility: vis }).eq('id', row.link_id);

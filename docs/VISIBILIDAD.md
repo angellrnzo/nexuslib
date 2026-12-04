@@ -97,6 +97,19 @@ La matriz se guarda por dirección en `library_links.visibility`:
 Propuesta: mismos defaults en ambas direcciones (simétrico por tipo de
 vínculo). Si quieres direcciones asimétricas, indicarlo.
 
+## Implementación UI (2026-12)
+
+- **"Compartir por tipo"** (modal Vínculos): sección apilada con los 4 tipos;
+  cada uno despliega la matriz completa (categorías × 7 campos) editable.
+  Se guarda en `profiles.preferences.visDefaults[link_type]` y se aplica como
+  plantilla al crear vínculos (`request_library_link` + accept vía
+  `respond_library_link`, override post-RPC en el front).
+- **Matriz por persona** (⚙ en Vinculados): mismo componente de matriz
+  completa; edita `library_links.visibility` de esa relación concreta.
+  Dirección "ellos → yo" se muestra en solo lectura.
+- Fallback JS en `nexusVisTypeFallback()` espeja `default_visibility()` —
+  mantener ambos sincronizados si cambia la matriz.
+
 ## Reglas duras que NO dependen de la matriz
 
 - `is_private` en el item = veto total (en pareja también oculta la tarjeta).
