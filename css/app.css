@@ -375,9 +375,25 @@
     .search-wrapper.has-text .kbd-hint { display: none; }
     @media (max-width: 768px) { .kbd-hint { display: none; } }
 
-    /* modo manual del add-sheet (Coleccionables): el formulario cm-*
-       se reubica aqui y el catalogo externo se oculta */
+    /* modo manual del add-sheet: solo por lapiz (Coleccionables); el sheet
+       abre siempre en modo busqueda — collectibles-search existe en core.js */
     #add-manual-slot { display: none; }
+    .add-manual-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      align-self: flex-start;
+      padding: 6px 12px; margin-bottom: 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid color-mix(in srgb, var(--bright) 14%, transparent);
+      background: color-mix(in srgb, var(--bright) 5%, transparent);
+      color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
+    .add-manual-back:hover {
+      background: color-mix(in srgb, var(--bright) 10%, transparent);
+      border-color: color-mix(in srgb, var(--bright) 24%, transparent);
+    }
+    .add-manual-back .ico { color: var(--muted); }
     .add-manual-hint {
       display: flex; align-items: center; gap: 8px;
       margin: 0 0 10px; padding: 8px 11px; border-radius: 10px;
@@ -396,6 +412,18 @@
 
     /* utilidades modal import + formulario manual */
     .cm-form-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+    /* grupos del formulario manual: "aire" — secciones con superficie
+       elevada en vez de una pared plana de inputs (spec v4b) */
+    .cm-group {
+      display: flex; flex-direction: column; gap: 10px;
+      background: color-mix(in srgb, var(--bright) 3.5%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 8%, transparent);
+      border-radius: 12px; padding: 14px;
+    }
+    .cm-group-title {
+      font-size: 10px; font-weight: 800; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted);
+    }
     .imp-body { margin-top: 14px; }
     .imp-schema {
       font-size: 11px; color: var(--muted); margin-bottom: 12px;

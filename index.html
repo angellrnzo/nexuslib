@@ -195,7 +195,11 @@
           <!-- modo manual (Coleccionables): recibe #cm-form-body reubicado
                por nexusSyncAddSheetMode — el catálogo externo se oculta -->
           <div id="add-manual-slot">
-            <p class="add-manual-hint"><svg class="ico ico-sm" style="color:var(--pcc,var(--accent));"><use href="#i-edit"/></svg> <span data-i18n="dock.manualhint">Sin catálogo externo — completa los datos de la pieza</span></p>
+            <button type="button" class="add-manual-back" data-act="nexusAddSheetVolver">
+              <svg class="ico ico-sm"><use href="#i-chevron-left"/></svg>
+              <span data-i18n="cm.backsearch">Volver a búsqueda</span>
+            </button>
+            <p class="add-manual-hint"><svg class="ico ico-sm" style="color:var(--pcc,var(--accent));"><use href="#i-edit"/></svg> <span data-i18n="dock.manualhint">Alta manual — completa los datos de la pieza</span></p>
           </div>
         </div>
       </div>
@@ -790,73 +794,82 @@
       <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
       <div id="cm-form-body" class="cm-form-body">
-        <div>
-          <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
-          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fsubtype">Subtipo</label>
-          <div id="cm-subtype-container"></div>
-        </div>
-        <div class="grid-2">
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.ident">Identificación</div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fyear">Año</label>
-            <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input">
+            <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
+            <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
           </div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fcollection">Colección / Set</label>
-            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input">
+            <label class="fld-lbl" data-i18n="cm.fsubtype">Subtipo</label>
+            <div id="cm-subtype-container"></div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fnum">Nº colección</label>
-            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input">
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fyear">Año</label>
+              <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fcollection">Colección / Set</label>
+              <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input">
+            </div>
           </div>
-          <div>
-            <label class="fld-lbl" data-i18n="cm.frarity">Rareza</label>
-            <div id="cm-rarity-container"></div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fnum">Nº colección</label>
+              <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.frarity">Rareza</label>
+              <div id="cm-rarity-container"></div>
+            </div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fpieces">Piezas</label>
-            <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input">
-          </div>
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
-            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input">
-          </div>
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
-          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fcover">URL de portada (opcional)</label>
-          <input type="url" id="cm-cover" placeholder="https://…" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fdesc">Descripción (opcional)</label>
-          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input"></textarea>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fownership">Estado</label>
-            <div id="cm-ownership-container"></div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fpieces">Piezas</label>
+              <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
+              <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input">
+            </div>
           </div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fcondition">Condición</label>
-            <div id="cm-condition-container"></div>
+            <label class="fld-lbl" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
+            <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input">
           </div>
         </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fvalue">Valor estimado (€)</label>
-          <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input">
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.state">Estado y valor</div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fownership">Estado</label>
+              <div id="cm-ownership-container"></div>
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fcondition">Condición</label>
+              <div id="cm-condition-container"></div>
+            </div>
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fvalue">Valor estimado (€)</label>
+            <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input">
+          </div>
         </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
-          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.details">Detalles</div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fcover">URL de portada (opcional)</label>
+            <input type="url" id="cm-cover" placeholder="https://…" class="modal-input">
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fdesc">Descripción (opcional)</label>
+            <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input"></textarea>
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
+            <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
+          </div>
         </div>
         <div class="pf-actions-row">
           <button type="button" class="pf-btn pf-btn-ghost" data-act="cerrarModalCollectibleManual" data-i18n="cm.cancel">Cancelar</button>

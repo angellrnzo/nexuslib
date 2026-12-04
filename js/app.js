@@ -1527,24 +1527,32 @@
       if (inp && document.activeElement === inp) inp.blur();
     }
 
-    // modo manual del add-sheet (spec v4): en Coleccionables no hay
-    // catalogo externo util — el formulario #cm-form-body se REUBICA
-    // desde #modal-collectible-manual al #add-manual-slot (mismos IDs,
-    // custom-selects y guardado intactos) y el catalogo se oculta.
-    // force='modal' lo devuelve al modal (edicion/uso standalone).
+    // modo manual del add-sheet: solo cuando se fuerza con 'sheet' (lapiz de
+    // Coleccionables). El resto del tiempo —incluida Coleccionables— el sheet
+    // muestra el buscador de catalogo: existe collectibles-search (core.js)
+    // con fallback "manual:<query>" de alta rapida por nombre. El formulario
+    // #cm-form-body se REUBICA entre #modal-collectible-manual y
+    // #add-manual-slot (mismos IDs, custom-selects y guardado intactos).
     function nexusSyncAddSheetMode(force) {
       var sheet = document.getElementById('add-sheet');
       var slot = document.getElementById('add-manual-slot');
       var form = document.getElementById('cm-form-body');
       var modalBox = document.querySelector('#modal-collectible-manual .modal-content');
       if (!sheet || !slot || !form || !modalBox) return;
-      var manual = force === 'modal' ? false
-        : (force === 'sheet' ? true
-        : NEXUS.state.currentCategory === 'Coleccionables');
+      var manual = force === 'sheet';
       sheet.classList.toggle('add-sheet--manual', manual);
       if (manual) slot.appendChild(form);
       else if (form.parentNode !== modalBox) modalBox.appendChild(form);
     }
+
+    // volver del modo manual al buscador dentro del add-sheet
+    window.nexusAddSheetVolver = function() {
+      nexusSyncAddSheetMode('search');
+      setTimeout(function() {
+        var i = document.getElementById('inputAgregar');
+        if (i) i.focus();
+      }, 60);
+    };
 
     // retraccion de .category-tabs al hacer scroll hacia abajo (solo movil,
     // nunca en vista Yo); al subir o volver arriba reaparecen al instante.

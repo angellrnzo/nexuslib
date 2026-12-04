@@ -127,13 +127,17 @@
     window.abrirModalCollectibleManual = function(item) {
       // data-act sin data-args pasa el MouseEvent como item — normalizar
       if (item instanceof Event) item = null;
-      // spec v4: en Coleccionables el alta ya vive dentro de #add-sheet
-      // (modo manual) — el lapiz solo abre el sheet; con item (edicion)
-      // o desde otra categoria el formulario vuelve al modal
+      // add-sheet de Coleccionables: buscador primero (collectibles-search);
+      // el lapiz conmuta a modo manual DENTRO del sheet (con "volver").
+      // Con item (edicion) o desde otra categoria el formulario va al modal.
+      // Orden: abrir el sheet primero (search mode) y luego conmutar —
+      // nexusOpenTopSheet llama a nexusSyncAddSheetMode() sin args.
       if (!item && NEXUS.state.currentCategory === 'Coleccionables' &&
           typeof nexusSyncAddSheetMode === 'function' && typeof nexusOpenTopSheet === 'function') {
-        nexusSyncAddSheetMode('sheet');
         nexusOpenTopSheet('add');
+        nexusSyncAddSheetMode('sheet');
+        if (typeof window.nexusInitCmForm === 'function') window.nexusInitCmForm(null);
+        setTimeout(function() { var inp = document.getElementById('cm-title'); if (inp) inp.focus(); }, 120);
         return;
       }
       if (typeof nexusSyncAddSheetMode === 'function') nexusSyncAddSheetMode('modal');
