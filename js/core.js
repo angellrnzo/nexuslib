@@ -449,15 +449,23 @@
     // Rellena los campos de identidad + abre el modal. Las notificaciones
     // viven en modal-ajustes (abrirAjustesModal) — guardarPerfil ya no
     // las toca para no pisar preferencias con defaults del HTML.
+    // rellena identidad desde el perfil cacheado (sincrono — el modal abre
+    // ya con datos, sin flash vacio) y refresca tras ensureProfile
+    function nexusPerfilFillFields(p) {
+      p = p || {};
+      var d = document.getElementById('pf-display');
+      var u = document.getElementById('pf-username');
+      if (d) d.value = p.display_name || '';
+      if (u) u.value = p.username || '';
+    }
     async function abrirPerfilModal() {
       var ov = document.getElementById('modal-perfil');
       if (!ov) return;
+      nexusPerfilFillFields(NEXUS.state._nexusProfile);
       nexusOverlayOpen('modal-perfil');
       try {
         await nexusEnsureProfile();
-        var p = NEXUS.state._nexusProfile || {};
-        document.getElementById('pf-display').value = p.display_name || '';
-        document.getElementById('pf-username').value = p.username || '';
+        nexusPerfilFillFields(NEXUS.state._nexusProfile);
         var sb = await nexusSb();
         var lib = await sb.from('libraries').select('invite_code').eq('created_by', NEXUS.state._nexusUser.id).eq('kind', 'personal').maybeSingle();
         document.getElementById('pf-invite').value = (lib.data && lib.data.invite_code) || '';
@@ -466,27 +474,31 @@
       }
     }
 
+    // idem ajustes: toggles desde preferences cacheadas, sync al abrir
+    function nexusAjustesFillFields(p) {
+      p = p || {};
+      var ntf = (p.preferences && p.preferences.notifications) || {};
+      ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.disabled = false;
+      });
+      var map = { 'nt-enabled': 'enabled', 'nt-releases': 'releases', 'nt-reminders': 'reminders', 'nt-partner': 'partner', 'nt-prices': 'prices' };
+      Object.keys(map).forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.checked = ntf[map[id]] !== false;
+      });
+      var wh = document.getElementById('nt-webhook');
+      if (wh) wh.value = ntf.discord_webhook || '';
+    }
     async function abrirAjustesModal() {
       var ov = document.getElementById('modal-ajustes');
       if (!ov) return;
-      nexusOverlayOpen('modal-ajustes');
       var lbl = document.getElementById('aj-lang-label');
       if (lbl) lbl.textContent = NEXUS_LANG === 'en' ? 'English' : 'Español';
+      nexusAjustesFillFields(NEXUS.state._nexusProfile);
+      nexusOverlayOpen('modal-ajustes');
       try {
         await nexusEnsureProfile();
-        var p = NEXUS.state._nexusProfile || {};
-        // notificaciones: preferencias persistidas en profiles.preferences.notifications
-        var ntf = (p.preferences && p.preferences.notifications) || {};
-        // re-habilitar por si una apertura anterior falló y los dejó disabled
-        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
-          var el = document.getElementById(id); if (el) el.disabled = false;
-        });
-        document.getElementById('nt-enabled').checked = ntf.enabled !== false;
-        document.getElementById('nt-releases').checked = ntf.releases !== false;
-        document.getElementById('nt-reminders').checked = ntf.reminders !== false;
-        document.getElementById('nt-partner').checked = ntf.partner !== false;
-        document.getElementById('nt-prices').checked = ntf.prices !== false;
-        document.getElementById('nt-webhook').value = ntf.discord_webhook || '';
+        nexusAjustesFillFields(NEXUS.state._nexusProfile);
         var ntp = document.getElementById('nt-push');
         if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
         var nte = document.getElementById('nt-enabled');

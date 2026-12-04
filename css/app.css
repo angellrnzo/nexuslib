@@ -854,117 +854,12 @@
     .tab-btn.active .ico { color: var(--pc, var(--accent)); }
     .match-tab.active .ico { color: var(--on-accent); }
 
-    .stat-card {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 95%, transparent) 100%);
-      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-      border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 50%, transparent);
-      cursor: pointer;
-      user-select: none;
-      transition: border-color var(--t-fast) var(--ease-out);
-      min-width: 0;
-    }
-    .stat-card:hover { border-color: var(--accent); }
-    .stat-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .stat-card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 800; }
-    .stat-card-value { font-size: 22px; font-weight: 900; color: var(--bright); display: flex; align-items: center; gap: 6px; }
-    .stat-card-sub { font-size: 11px; color: var(--text); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-    .stat-toggle-lbl { font-size: 11px; color: var(--accent); display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
-    .stat-toggle-lbl .ico { transition: transform var(--t-base) var(--ease-out); }
-    .stat-card.open .stat-toggle-lbl .ico { transform: rotate(180deg); }
-
-    /* ACORDEÓN DESPLEGABLE DE GRÁFICOS (grid-rows 0fr->1fr) */
-    .stat-accordion-content {
-      display: grid; grid-template-rows: minmax(0,0fr); opacity: 0;
-      border-top: 1px solid transparent;
-      transition: grid-template-rows var(--t-slow) var(--ease-out), opacity var(--t-slow) var(--ease-out), border-color var(--t-slow) var(--ease-out);
-    }
-    .stat-card.open .stat-accordion-content {
-      grid-template-rows: minmax(0,1fr); opacity: 1;
-      border-top-color: color-mix(in srgb, var(--bright) 8%, transparent);
-    }
-    .sac-inner {
-      overflow: hidden; min-height: 0;
-      display: flex; flex-direction: column; gap: 10px;
-      padding-top: 14px;
-    }
     .stat-detail-line { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
-    /* Balance y Retos: ocupa todo el ancho del grid con 2 columnas */
-    .stat-card-wide { grid-column: 1 / -1; }
 
-    /* ===== SPLIT desktop: lista vertical + panel detalle fijo ===== */
-    .stats-list-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .stats-detail-panel {
-      display: none;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 95%, transparent), color-mix(in srgb, var(--panel-deep) 95%, transparent));
-      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 60%, transparent);
-      min-height: 180px;
-    }
-    .stats-detail-empty {
-      color: var(--muted); font-size: 12px; text-align: center;
-      padding: 44px 10px; display: flex; flex-direction: column; gap: 8px; align-items: center;
-    }
-    .stats-detail-empty .ico { opacity: .5; }
-    .sdp-title {
-      font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
-      color: var(--muted); font-weight: 800; margin-bottom: 12px;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .sdp-title #sdp-title { color: var(--bright); }
-    .sdp-filter { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: none; letter-spacing: 0; }
-    .sdp-close {
-      margin-left: auto; background: none; border: none; color: var(--muted);
-      cursor: pointer; padding: 3px 7px; border-radius: 6px; display: inline-flex;
-    }
-    .sdp-close:hover { color: var(--bright); background: color-mix(in srgb, var(--bright) 8%, transparent); }
-    .sdp-body { animation: sdpIn var(--t-fast) var(--ease-out); }
-    @keyframes sdpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-
-    @media (min-width: 960px) {
-      .stats-split {
-        display: grid;
-        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-        gap: 14px;
-        align-items: start;
-      }
-      .stats-detail-panel { display: block; position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
-      /* desktop: el detalle NO expande inline — va al panel derecho */
-      .stat-card .stat-accordion-content { display: none !important; }
-      .stat-card.open { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 4px 16px color-mix(in srgb, var(--ink) 50%, transparent); }
-      .stat-card.open::before {
-        content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px;
-        border-radius: 2px; background: var(--accent);
-      }
-      .stat-card { position: relative; transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
-      .stat-card:hover:not(.open) { transform: translateX(4px); background: color-mix(in srgb, var(--panel) 100%, transparent); }
-    }
-
-    /* desglose por categoria (detalle de Total): barra segmentada + chips */
-    .tc-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ink) 45%, transparent); gap: 2px; }
-    .tc-bar i { display: block; height: 100%; transition: opacity var(--t-fast) var(--ease-out); }
-    .tc-bar i:hover { opacity: .8; }
-    .tc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-    .tc-chip {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: color-mix(in srgb, var(--ink) 40%, transparent);
-      border: 1px solid color-mix(in srgb, var(--cc, var(--accent)) 30%, transparent);
-      border-left: 3px solid var(--cc, var(--accent));
-      border-radius: 8px; padding: 7px 9px; font-size: 11.5px;
-    }
-    .tc-info { display: inline-flex; align-items: center; gap: 6px; color: var(--bright); font-weight: 600; min-width: 0; }
-    .tc-info .ico { color: var(--cc, var(--accent)); flex: none; }
-    .tc-info > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tc-data { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; flex: none; }
-    .tc-data b { color: var(--bright); font-size: 12px; }
-    .tc-data i { font-style: normal; font-size: 9.5px; color: var(--muted); }
-    /* graficas de actividad (Esta semana / Horas / Balance) */
+    /* heatmap "Yo": grid 15 columnas a todo lo ancho (mockup), niveles l1-l3 */
+    .yo-heat { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin-top: 0; }
+    .yo-heat i { width: auto; height: auto; aspect-ratio: 1; border-radius: 2px; }
+    /* graficas de actividad (sparklines Balance / semana) */
     .spark { width: 100%; height: 44px; display: block; }
     .spark-wrap { display: flex; flex-direction: column; }
     .spark-foot { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: var(--muted); padding: 0 2px; }
@@ -984,22 +879,6 @@
     .mini-heat i.l2 { background: color-mix(in srgb, var(--accent) 60%, transparent); }
     .mini-heat i.l3 { background: var(--accent); }
     .chart-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
-
-    .br-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .br-h { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; }
-    .br-col-lines { display: flex; flex-direction: column; gap: 8px; }
-    .br-line { font-size: 12px; color: var(--text); line-height: 1.45; }
-    .br-line strong { color: var(--bright); }
-    @media (max-width: 640px) { .br-cols { grid-template-columns: 1fr; } }
-
-    /* Nota media: fila por persona con barra de rating */
-    .nd-row { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
-    .nd-who { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-    .nd-name { font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 13ch; width: 13ch; }
-    .nd-track { flex: 1; height: 6px; min-width: 40px; background: var(--border); border-radius: 4px; overflow: hidden; }
-    .nd-fill { display: block; width: 100%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b45309, #f59e0b, #fbbf24); transform-origin: left center; transition: transform var(--t-slow) var(--ease-out); }
-    .nd-val { font-size: 12px; font-weight: 800; color: var(--bright); white-space: nowrap; }
-    .nd-meta { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
     /* Balance y retos: mini-bloque por persona */
     .br-person { background: color-mix(in srgb, var(--ink) 35%, transparent); border: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); border-left: 3px solid transparent; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
@@ -2200,19 +2079,9 @@
     .nt-name { display: block; font-size: 12px; font-weight: 700; color: var(--bright); }
     .nt-hint { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
     /* ---- Retos anuales ---- */
-    .ch-card { border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--mods) 10%, transparent)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-    .ch-head { list-style: none; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; }
-    .ch-head::-webkit-details-marker { display: none; }
-    .ch-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 16px; }
-    .ch-head-l { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-    .ch-head-l .ico { color: var(--mods); flex: none; }
-    .ch-head-l .pf-sub { margin: 0; }
-    .ch-head-r { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .ch-card { border-radius: 16px; }
     .ch-year { font-size: 10px; font-weight: 800; color: var(--muted); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 99px; padding: 1px 8px; }
-    .ch-chev { color: var(--muted); transition: transform var(--t-base) var(--ease-out); }
-    .ch-card[open] .ch-chev { transform: rotate(180deg); }
     .ch-total { font-size: 11.5px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
-    .ch-inner { padding: 10px 16px 14px; }
     .ch-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--bright); white-space: nowrap; }
     .ch-cat .ico { color: var(--mods); flex: none; }
     .ch-cat-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -2757,6 +2626,44 @@
       background: var(--panel); border: 1px solid var(--border);
       border-radius: var(--radius-lg); padding: 14px 16px;
     }
+    /* grid "Yo": tarjetas siempre visibles — 1 col movil / 2 col desktop.
+       Orden DOM: resumen(s2) · progreso · qué sigue · actividad(s2) · balance · retos */
+    .yo-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 960px) {
+      .yo-grid { grid-template-columns: 1fr 1fr; }
+      .yo-span2 { grid-column: 1 / -1; }
+    }
+    .yo-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px 16px;
+    }
+    .yo-sec { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .yo-sec-sub { font-size: 11px; color: var(--muted); }
+    .yo-sec-r { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+    .yo-period { display: inline-flex; gap: 4px; }
+    .yo-period .yo-chip { cursor: pointer; border: none; font-family: inherit; }
+    .yo-gear {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      padding: 4px; border-radius: 6px; display: inline-flex; align-items: center;
+    }
+    .yo-gear:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .yo-gear .ico { width: 14px; height: 14px; }
+
+    /* retos: filas de progreso + editor tras el ⚙ */
+    .yo-card.ch-card {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--mods) 10%, transparent));
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+    .ch-r { margin-bottom: 10px; }
+    .ch-r:last-child { margin-bottom: 0; }
+    .ch-rl { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; gap: 8px; }
+    .ch-rl-l { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; min-width: 0; }
+    .ch-rl-l .ico { width: 12px; height: 12px; color: var(--mods); flex: none; }
+    .ch-rl-v { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .ch-rl-v b { color: var(--bright); }
+    #ch-edit:not([hidden]) .ch-editbox { animation: fadeIn var(--t-fast) var(--ease-out); }
+    #ch-prog { min-height: 4px; }
+
     .yo-id-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .yo-chip {
       display: inline-flex; align-items: center; gap: 5px;
@@ -2768,14 +2675,8 @@
     .yo-chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
     .yo-chip .ico, .yo-chip svg { width: 11px; height: 11px; }
 
-    /* resumen "¿Cómo voy?" — siempre visible, 4 números */
-    .yo-resumen {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 14px 16px;
-    }
-    .yo-res-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    /* titulo de seccion dentro de .yo-card (mockup: "¿Cómo voy?" · subtitulo) */
     .yo-q { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
-    .yo-res-sub { font-size: 11px; color: var(--muted); }
     .yo-stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .yo-stat {
       background: var(--panel-deep); border: 1px solid var(--border);
@@ -2800,11 +2701,7 @@
     }
     .yo-seg-b.on { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
 
-    /* "¿Qué sigue?" — items reales con tap */
-    .yo-next {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 14px 16px;
-    }
+    /* "¿Qué sigue?" — items reales con tap (dentro de .yo-card) */
     .nx-item {
       display: flex; gap: 12px; align-items: center; padding: 9px;
       border-radius: var(--radius-base); border: 1px solid var(--border);
@@ -2823,6 +2720,8 @@
     .nx-title { font-size: 13px; font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nx-sub { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nx-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .nx-prog { width: 64px; flex: none; }
+    .nx-pv { font-size: 10px; color: var(--muted); text-align: right; margin-top: 3px; }
     .nx-tag {
       font-size: 9px; font-weight: 800; letter-spacing: .5px; padding: 3px 8px;
       border-radius: var(--radius-pill); flex: none;

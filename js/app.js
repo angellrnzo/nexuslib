@@ -1105,7 +1105,6 @@
         statsView._exitToken = (statsView._exitToken || 0) + 1;
         void statsView.offsetWidth;
         statsView.classList.add('stats-enter');
-        NEXUS.state._statsPanelClosed = false;
         nexusCatIds().forEach(c => precargarCategoriaSilenciosa(c));
         renderizarEstadisticas();
         setTimeout(nexusSyncHeaderSpace, 0);
@@ -3788,82 +3787,6 @@
       renderizarEstadisticas();
     }
 
-    // ===== stats split: desktop = panel fijo derecha, móvil = acordeón =====
-    function nexusStatsIsDesktop() {
-      return window.matchMedia && window.matchMedia('(min-width: 960px)').matches;
-    }
-
-    function nexusStatsSyncDetail(cardEl) {
-      var panel = document.getElementById('stats-detail-panel');
-      if (!panel || !cardEl) return;
-      var titleEl = cardEl.querySelector('.stat-card-title');
-      var innerEl = cardEl.querySelector('.sac-inner');
-      var tEl = document.getElementById('sdp-title');
-      var fEl = document.getElementById('sdp-filter');
-      var bodyEl = document.getElementById('sdp-body');
-      if (tEl) tEl.textContent = titleEl ? titleEl.textContent : '';
-      if (fEl) {
-        var cont = document.getElementById('stats-cards-container');
-        fEl.textContent = (cont && cont.dataset.filter) ? cont.dataset.filter : '';
-      }
-      // el panel es una copia visual: prefijar sus ids y referencias url(#)
-      // para que no colisionen con los del original — la tarjeta es la
-      // fuente de verdad y los updates siempre escriben en ella
-      var html = innerEl ? innerEl.innerHTML : '';
-      if (bodyEl) bodyEl.innerHTML = html
-        .replace(/\bid="([^"]+)"/g, 'id="sdp-$1"')
-        .replace(/url\(#([^)]+)\)/g, 'url(#sdp-$1)');
-      var empty = document.getElementById('sdp-empty');
-      var content = document.getElementById('sdp-content');
-      if (empty) empty.style.display = 'none';
-      if (content) content.style.display = 'block';
-      if (bodyEl) { bodyEl.style.animation = 'none'; void bodyEl.offsetWidth; bodyEl.style.animation = ''; }
-    }
-
-    function nexusStatsClearDetail() {
-      var empty = document.getElementById('sdp-empty');
-      var content = document.getElementById('sdp-content');
-      if (empty) empty.style.display = 'block';
-      if (content) content.style.display = 'none';
-    }
-
-    function cerrarStatDetail() {
-      var cont = document.getElementById('stats-cards-container');
-      if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
-      NEXUS.state._statsPanelClosed = true;
-      nexusStatsClearDetail();
-    }
-
-    // resize móvil<->desktop: resincronizar panel/acordeón con la tarjeta abierta
-    var _statsMq = window.matchMedia ? window.matchMedia('(min-width: 960px)') : null;
-    if (_statsMq && _statsMq.addEventListener) {
-      _statsMq.addEventListener('change', function() {
-        var cont = document.getElementById('stats-cards-container');
-        if (!cont) return;
-        var open = cont.querySelector('.stat-card.open');
-        if (nexusStatsIsDesktop()) {
-          if (open) nexusStatsSyncDetail(open);
-          else nexusStatsClearDetail();
-        } else {
-          nexusStatsClearDetail();
-        }
-      });
-    }
-
-    function toggleStatCard(cardEl) {
-      if (nexusStatsIsDesktop()) {
-        var wasOpen = cardEl.classList.contains('open');
-        var cont = document.getElementById('stats-cards-container');
-        if (cont) cont.querySelectorAll('.stat-card.open').forEach(function(c) { c.classList.remove('open'); });
-        if (wasOpen) { NEXUS.state._statsPanelClosed = true; nexusStatsClearDetail(); return; }
-        NEXUS.state._statsPanelClosed = false;
-        cardEl.classList.add('open');
-        nexusStatsSyncDetail(cardEl);
-      } else {
-        cardEl.classList.toggle('open');
-      }
-    }
-
     // botones de perfil de stats — uno por persona registrada + "Todos"
     function nexusRenderStatsProfButtons() {
       var wrap = document.getElementById('stats-prof-buttons');
@@ -3985,54 +3908,79 @@
       '</label>';
     }
 
-    // la tarjeta abre DIRECTO en el editor de metas (sin vista intermedia);
-    // el progreso global queda en la cabecera (X/Y · %)
+    // fila de progreso de una meta: icono+categoria | llevas X/Y | barra
+    function nexusChallengeProgRow(cat, goals, counts) {
+      var isHoras = cat === CH_HORAS;
+      var cObj = null;
+      (NEXUS.CATS || []).forEach(function(c) { if (c.id === cat) cObj = c; });
+      var cfg = isHoras ? { icon: 'i-clock', pc: 'var(--gold)' } : (cObj || { icon: 'i-tag', pc: 'var(--accent)' });
+      var goal = goals[cat] || 0;
+      var done = isHoras ? (counts[CH_HORAS] || 0) : (counts[cat] || 0);
+      var pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
+      var label = isHoras ? t('ch.horas') : catText(cat, 'label');
+      var color = isHoras ? 'var(--gold)' : (cfg.pc || 'var(--accent)');
+      var unit = isHoras ? ' h' : '';
+      return '<div class="ch-r">' +
+        '<div class="ch-rl"><span class="ch-rl-l">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + escaparHTML(label) + '</span>' +
+        '<span class="ch-rl-v"><b>' + Math.round(done * 10) / 10 + unit + '</b> / ' + goal + unit + '</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pct / 100) + ');background:' + color + ';"></div></div>' +
+      '</div>';
+    }
+
+    // la tarjeta muestra siempre las barras de progreso; el ⚙ de la cabecera
+    // despliega el editor de metas dentro de la misma tarjeta (#ch-edit)
     async function nexusRenderChallenges() {
       var card = document.getElementById('ch-card');
       if (!card) return;
-      var body = document.getElementById('ch-body');
-      if (!body) return;
+      var progEl = document.getElementById('ch-prog');
+      var editEl = document.getElementById('ch-edit');
+      if (!progEl || !editEl) return;
       try {
         await nexusEnsureProfile();
         var goals = nexusChallengesGoals();
         var counts = {};
         try { counts = await nexusChallengesCounts(); } catch (e) {}
-        var active = nexusChallengeCats().filter(function(c) { return (goals[c] || 0) > 0; });
-        var hasHoras = (goals[CH_HORAS] || 0) > 0;
         var yr = document.getElementById('ch-year');
         if (yr) yr.textContent = chYear();
+        // metas activas: categorias con goal>0 + la pseudo-meta de horas
+        var active = nexusChallengeCats().filter(function(c) { return (goals[c] || 0) > 0; });
+        var hasHoras = (goals[CH_HORAS] || 0) > 0;
+        var goalCats = active.concat(hasHoras ? [CH_HORAS] : []);
+        var td = 0, tg = 0;
+        goalCats.forEach(function(c) {
+          td += c === CH_HORAS ? (counts[CH_HORAS] || 0) : (counts[c] || 0);
+          tg += goals[c] || 0;
+        });
         var tot = document.getElementById('ch-total');
-        if (tot) {
-          var td = 0, tg = 0;
-          active.forEach(function(c) { td += counts[c] || 0; tg += goals[c] || 0; });
-          tot.textContent = tg > 0 ? td + '/' + tg + ' · ' + Math.round(td / tg * 100) + '%' : '';
-        }
-        if (!card._chBound) {
-          card._chBound = true;
-          try {
-            // cerrada por defecto — solo abierta si el usuario la abrio
-            if (localStorage.getItem('nexus_ch_open') === '1') card.setAttribute('open', '');
-            else card.removeAttribute('open');
-          } catch (e) {}
-          card.addEventListener('toggle', function() {
-            try { localStorage.setItem('nexus_ch_open', card.open ? '1' : '0'); } catch (e) {}
-          });
-        }
-        body.innerHTML =
+        if (tot) tot.textContent = tg > 0 ? Math.round(td) + '/' + tg + ' · ' + Math.round(td / tg * 100) + '%' : '';
+        progEl.innerHTML = goalCats.length
+          ? goalCats.map(function(c) { return nexusChallengeProgRow(c, goals, counts); }).join('')
+          : '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>';
+        editEl.innerHTML =
           '<div class="ch-editbox">' +
           '<div class="ch-edit-head">' + svgIcon('i-target', 'ico-sm') + escaparHTML(t('ch.editing').replace('{year}', chYear())) + '</div>' +
-          ((!active.length && !hasHoras) ? '<div class="ch-empty">' + escaparHTML(t('ch.nogoal').replace('{year}', chYear())) + '</div>' : '') +
           nexusChallengeCats().map(function(c) { return nexusChallengeEditRow(c, goals, counts, false); }).join('') +
           nexusChallengeEditRow(CH_HORAS, goals, counts, true) +
           '<div class="bk-btns ch-edit-btns">' +
             '<button type="button" class="pf-btn pf-btn-save bk-btn" data-act="nexusChallengesSave">' + escaparHTML(t('ch.save')) + '</button>' +
           '</div>' +
           '</div>';
+        if (!card._chBound) {
+          card._chBound = true;
+          try { editEl.hidden = localStorage.getItem('nexus_ch_edit') !== '1'; } catch (e) { editEl.hidden = true; }
+        }
       } catch (e) { /* silencioso: los retos no bloquean stats */ }
     }
 
+    function nexusChToggleEdit() {
+      var editEl = document.getElementById('ch-edit');
+      if (!editEl) return;
+      editEl.hidden = !editEl.hidden;
+      try { localStorage.setItem('nexus_ch_edit', editEl.hidden ? '0' : '1'); } catch (e) {}
+    }
+
     async function nexusChallengesSave() {
-      var body = document.getElementById('ch-body');
+      var body = document.getElementById('ch-edit');
       if (!body || !NEXUS.state._nexusUser) return;
       var goals = {};
       body.querySelectorAll('.ch-input').forEach(function(inp) {

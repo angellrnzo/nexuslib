@@ -287,37 +287,19 @@
       <div class="stats-profile-card" id="stats-profile-card"></div>
       <div class="stats-selectors-row" id="stats-prof-buttons"></div>
       <div class="stats-selectors-row" id="stats-cat-tabs"></div>
-      <div class="stats-split">
-        <div class="stats-list-col" id="stats-cards-container"></div>
-        <aside class="stats-detail-panel" id="stats-detail-panel" aria-live="polite">
-          <div class="stats-detail-empty" id="sdp-empty">
-            <svg class="ico" style="width:28px;height:28px;"><use href="#i-target"/></svg>
-            <div data-i18n="st.select">Selecciona una estadística</div>
-          </div>
-          <div id="sdp-content" style="display:none;">
-            <div class="sdp-title"><span id="sdp-title"></span><span class="sdp-filter" id="sdp-filter"></span>
-              <button class="sdp-close" id="sdp-close" data-act="cerrarStatDetail" title="Cerrar" data-i18n-title="btn.cerrar"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
-            </div>
-            <div class="sdp-body" id="sdp-body"></div>
-          </div>
-        </aside>
+      <div class="yo-grid" id="stats-cards-container"></div>
+      <div class="yo-card ch-card" id="ch-card">
+        <div class="yo-sec">
+          <span class="yo-q" data-i18n="ch.title">Retos anuales</span>
+          <span class="yo-sec-sub" id="ch-year"></span>
+          <span class="yo-sec-r">
+            <span class="ch-total" id="ch-total"></span>
+            <button class="yo-gear" id="ch-gear" data-act="nexusChToggleEdit" data-i18n-title="ch.configure" title="Configurar metas"><svg class="ico ico-sm"><use href="#i-settings"/></svg></button>
+          </span>
+        </div>
+        <div id="ch-prog"></div>
+        <div id="ch-edit" hidden></div>
       </div>
-    <details class="ch-card" id="ch-card">
-      <summary class="ch-head">
-        <span class="ch-head-l">
-          <svg class="ico ico-sm"><use href="#i-trophy"/></svg>
-          <span class="pf-sub" data-i18n="ch.title">Retos anuales</span>
-          <span class="ch-year" id="ch-year"></span>
-        </span>
-        <span class="ch-head-r">
-          <span class="ch-total" id="ch-total"></span>
-          <svg class="ico ico-sm ch-chev"><use href="#i-chevron-down"/></svg>
-        </span>
-      </summary>
-      <div class="ch-inner">
-        <div id="ch-body"></div>
-      </div>
-      </details>
     </div>
   </div>
 
