@@ -86,7 +86,11 @@
       var remote = (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences && NEXUS.state._nexusProfile.preferences.categories) || null;
       var local = null;
       try { local = JSON.parse(localStorage.getItem('nexus_cat_prefs') || 'null'); } catch (e) {}
-      var p = remote || local || {};
+      // dirty='1' = el último write remoto falló -> el local es la
+      // intención más reciente y debe ganar al remoto (que está viejo)
+      var dirty = false;
+      try { dirty = localStorage.getItem('nexus_cat_prefs_dirty') === '1'; } catch (e) {}
+      var p = (dirty ? (local || remote) : (remote || local)) || {};
       var valid = {};
       NEXUS.CATS.forEach(function(c) { valid[c.id] = true; });
       var order = Array.isArray(p.order) ? p.order.filter(function(id) { return valid[id]; }) : [];
@@ -123,7 +127,10 @@
         hidden: patch.hidden !== undefined ? patch.hidden : cur.hidden,
         presets: patch.presets || cur.presets
       };
-      try { localStorage.setItem('nexus_cat_prefs', JSON.stringify(next)); } catch (e) {}
+      try {
+        localStorage.setItem('nexus_cat_prefs', JSON.stringify(next));
+        localStorage.setItem('nexus_cat_prefs_dirty', '1');
+      } catch (e) {}
       var prof = NEXUS.state._nexusProfile;
       var user = NEXUS.state._nexusUser;
       if (prof && user && prof.id === user.id) {
@@ -134,7 +141,9 @@
         prof.preferences = prefs;
         nexusSb().then(function(sb) {
           sb.from('profiles').update({ preferences: prefs }).eq('id', user.id)
-            .then(function() {});
+            .then(function(r) {
+              try { if (!r || !r.error) localStorage.removeItem('nexus_cat_prefs_dirty'); } catch (e) {}
+            });
         });
       }
       if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
@@ -163,10 +172,15 @@
         try {
           var _rc = p.data && p.data.preferences && p.data.preferences.categories;
           var _lc = JSON.parse(localStorage.getItem('nexus_cat_prefs') || 'null');
-          if (!_rc && _lc && NEXUS.state._nexusUser) {
+          var _dirty = false;
+          try { _dirty = localStorage.getItem('nexus_cat_prefs_dirty') === '1'; } catch (e) {}
+          if ((!_rc || _dirty) && _lc && NEXUS.state._nexusUser) {
             var _prefs = Object.assign({}, p.data.preferences || {}, { categories: _lc });
             p.data.preferences = _prefs;
-            sb.from('profiles').update({ preferences: _prefs }).eq('id', NEXUS.state._nexusUser.id).then(function() {});
+            sb.from('profiles').update({ preferences: _prefs }).eq('id', NEXUS.state._nexusUser.id)
+              .then(function(r) {
+                try { if (!r || !r.error) localStorage.removeItem('nexus_cat_prefs_dirty'); } catch (e) {}
+              });
           }
         } catch (e) {}
         // tour "siempre": sync flag localStorage ↔ profiles.preferences.tourAlways.
@@ -226,7 +240,12 @@
     }
 
     function nexusPersonaOk(persona) {
-      return nexusPersona().toLowerCase() === String(persona || '').toLowerCase();
+      var yo = nexusPersona().toLowerCase();
+      var p = String(persona || '').toLowerCase();
+      // persona llega como sufijo: resolver al username real vía el mapa
+      // (inmune al dedup _xxxx); sin mapa, fallback al match directo
+      var un = (NEXUS.state._sufUser || {})[p];
+      return un ? un === yo : yo === p;
     }
 
     async function nexusMediaId(category, externalId) {

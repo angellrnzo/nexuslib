@@ -15,6 +15,7 @@
     // personas sin vínculo aceptado -> verde neutro (el color codifica la relación)
     var PERSONA_DEFAULT_COLOR = '#7ee0a3';
     NEXUS.state._personas = []; // registro global [{suffix,key,color}] ordenado alfabético
+    NEXUS.state._sufUser = {};  // sufijo(lower) -> username(lower): self-detection inmune al dedup _xxxx
     // PRE-INIT DE ESTADO — todo NEXUS.state._x se crea aquí arriba. Si la
     // evaluación del script aborta a mitad (entorno raro), las funciones
     // hoisteadas siguen vivas y ningún consumidor rompe por un _x undefined.
@@ -81,8 +82,22 @@
     function nexusScanItemPersonas(it, set) {
       Object.keys(it || {}).forEach(function(k) {
         var m = k.match(/^(?:estado|visible|username)([A-Z][A-Za-zÀ-ÿ0-9_]*)$/);
-        if (m && m[1] !== 'Emision') set[m[1]] = true;
+        if (!m || m[1] === 'Emision') return;
+        set[m[1]] = true;
+        // mapa sufijo->username real: con dedup _xxxx el sufijo ya no es
+        // el username, pero username{suf} sigue trayendo el handle exacto
+        if (k.indexOf('username') === 0 && it[k]) {
+          NEXUS.state._sufUser[m[1].toLowerCase()] = String(it[k]).toLowerCase();
+        }
       });
+    }
+
+    // ¿este sufijo soy yo? sufijo==username (caso normal) O el username
+    // emitido en username{suf} coincide (caso dedup Base_xxxx)
+    function nexusSufIsMine(it, suf, yo) {
+      if (suf.toLowerCase() === yo) return true;
+      var un = it && it['username' + suf];
+      return !!un && String(un).toLowerCase() === yo;
     }
 
     function nexusRebuildPersonas() {
@@ -129,7 +144,7 @@
       nexusScanItemPersonas(it, set);
       var yo = String(nexusPersona() || '').toLowerCase();
       var sufs = Object.keys(set).sort(function(a, b) {
-        var am = a.toLowerCase() === yo, bm = b.toLowerCase() === yo;
+        var am = nexusSufIsMine(it, a, yo), bm = nexusSufIsMine(it, b, yo);
         if (am !== bm) return am ? -1 : 1;
         return a.localeCompare(b);
       });
@@ -137,7 +152,7 @@
       (NEXUS.state._personas || []).forEach(function(p) { cmap[p.suffix] = p; });
       return sufs.map(function(suf) {
         var g = cmap[suf];
-        return { suffix: suf, key: suf.toLowerCase(), mine: suf.toLowerCase() === yo,
+        return { suffix: suf, key: suf.toLowerCase(), mine: nexusSufIsMine(it, suf, yo),
                  color: (g && g.color) || PERSONA_DEFAULT_COLOR,
                  label: nexusPersonaLabel(it, suf) };
       });
