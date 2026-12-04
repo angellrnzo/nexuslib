@@ -148,7 +148,7 @@
 
       // 2. Progreso por estado — segmented + barras por persona
       var progCard =
-        '<section class="yo-card">' +
+        '<section class="yo-card' + (nextInner ? '' : ' yo-span2') + '">' +
           yoSec('st.prog', profTitulo) +
           '<div class="yo-seg">' + segBtns + '</div>' + barras(seg) +
         '</section>';

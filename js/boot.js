@@ -93,6 +93,37 @@
       initCustomSelect('cm-rarity-dropdown');
     }
 
+    // Inicializa/resetea (o rellena si hay item) el formulario de coleccionable manual.
+    // Reutilizado tanto en #modal-collectible-manual como dentro de #add-sheet en Coleccionables.
+    window.nexusInitCmForm = function(item) {
+      var m = document.getElementById('modal-collectible-manual');
+      NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
+
+      ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.value = '';
+      });
+      var saveBtn = document.getElementById('cm-save-btn');
+      if (saveBtn) saveBtn.disabled = false;
+
+      var editing = !!NEXUS.state._cmEditId;
+      var titleEl = m && m.querySelector('.modal-title span');
+      if (titleEl) titleEl.textContent = t(editing ? 'cm.edittitle' : 'cm.title');
+      if (saveBtn) saveBtn.textContent = t(editing ? 'cm.saveedit' : 'cm.save');
+
+      if (editing) {
+        _cmPrefill(item);
+      } else {
+        document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
+        document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
+        document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
+        document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), '');
+        initCustomSelect('cm-subtype-dropdown');
+        initCustomSelect('cm-ownership-dropdown');
+        initCustomSelect('cm-condition-dropdown');
+        initCustomSelect('cm-rarity-dropdown');
+      }
+    };
+
     window.abrirModalCollectibleManual = function(item) {
       // data-act sin data-args pasa el MouseEvent como item — normalizar
       if (item instanceof Event) item = null;
@@ -106,36 +137,9 @@
         return;
       }
       if (typeof nexusSyncAddSheetMode === 'function') nexusSyncAddSheetMode('modal');
-      var m = document.getElementById('modal-collectible-manual');
       nexusOverlayOpen('modal-collectible-manual');
-      NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
-
-      // Reset form
-      ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
-        var el = document.getElementById(id); if (el) el.value = '';
-      });
-      document.getElementById('cm-save-btn').disabled = false;
-
-      var editing = !!NEXUS.state._cmEditId;
-      var titleEl = m.querySelector('.modal-title span');
-      if (titleEl) titleEl.textContent = t(editing ? 'cm.edittitle' : 'cm.title');
-      document.getElementById('cm-save-btn').textContent = t(editing ? 'cm.saveedit' : 'cm.save');
-
-      if (editing) {
-        _cmPrefill(item);
-      } else {
-        // Inicializar custom-selects
-        document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
-        document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
-        document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
-        document.getElementById('cm-rarity-container').innerHTML = nexusCustomSelectWrap('cm-rarity', _cmRarityOpts(), '');
-        initCustomSelect('cm-subtype-dropdown');
-        initCustomSelect('cm-ownership-dropdown');
-        initCustomSelect('cm-condition-dropdown');
-        initCustomSelect('cm-rarity-dropdown');
-      }
-
-      setTimeout(function() { document.getElementById('cm-title').focus(); }, 100);
+      window.nexusInitCmForm(item);
+      setTimeout(function() { var inp = document.getElementById('cm-title'); if (inp) inp.focus(); }, 100);
     };
 
     window.cerrarModalCollectibleManual = function() {

@@ -409,7 +409,7 @@
       if (mt) {
         mt.innerHTML = nexusCategories().map(function(c) {
           var label = t('cat.' + c.id);
-          return '<button class="match-tab' + (c.id === curMatch ? ' active' : '') + '" data-matchcat="' + c.id + '" data-act="cambiarMatchCat" data-args=\'["' + c.id + '"]\'>' +
+          return '<button class="match-tab' + (c.id === curMatch ? ' active' : '') + '" style="--pc:' + c.pc + '" data-matchcat="' + c.id + '" data-act="cambiarMatchCat" data-args=\'["' + c.id + '"]\'>' +
             '<svg class="ico ico-sm"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
         }).join('');
       }
@@ -419,7 +419,7 @@
         it.innerHTML = nexusCategories().map(function(c) {
           var label = catText(c.id, 'label');
           var sel = c.id === curImport;
-          return '<button type="button" class="import-tab' + (sel ? ' active' : '') + '" data-cat="' + c.id + '" role="tab" aria-selected="' + sel + '" data-act="importSetCat" data-args=\'["' + c.id + '"]\'>' +
+          return '<button type="button" class="import-tab' + (sel ? ' active' : '') + '" style="--pc:' + c.pc + '" data-cat="' + c.id + '" role="tab" aria-selected="' + sel + '" data-act="importSetCat" data-args=\'["' + c.id + '"]\'>' +
             '<svg class="ico"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
         }).join('');
       }
@@ -1396,11 +1396,6 @@
       var bottom = isStats
         ? topPx + h.offsetTop + h.offsetHeight
         : topPx + header.offsetHeight;
-      if (header.classList.contains('is-retracted')) {
-        // tabs ocultas: solo el offset superior del header (safe-area)
-        document.body.style.paddingTop = (topPx + 4) + 'px';
-        return;
-      }
       document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 10 : 6)) + 'px';
     }
 
@@ -1464,6 +1459,7 @@
         controls.appendChild(addTrigger);
         topHeader.appendChild(menuWrap);
       }
+      nexusSyncHeaderSpace();
     }
 
     // --pcc = color --pc de la categoria activa, expuesto en #app-screen
@@ -1501,7 +1497,15 @@
       nexusOverlayOpen(id);
       if (which === 'add') {
         var title = document.getElementById('add-sheet-title');
-        if (title) title.textContent = tf('dock.addto', { cat: t('cat.' + (NEXUS.state.currentCategory || '')) });
+        if (title) {
+          var catName = t('cat.' + (NEXUS.state.currentCategory || ''));
+          title.innerHTML = escaparHTML(tf('dock.addto', { cat: '__CAT__' }))
+            .replace('__CAT__', '<span class="add-cat-chip">' + escaparHTML(catName) + '</span>');
+        }
+        if (document.getElementById('add-sheet').classList.contains('add-sheet--manual') &&
+            typeof window.nexusInitCmForm === 'function') {
+          window.nexusInitCmForm(null);
+        }
       }
       setTimeout(function() {
         var inp = el.querySelector('input');
@@ -1560,10 +1564,8 @@
       var retracted = header.classList.contains('is-retracted');
       if (!retracted && y > 28 && y > _dockScrollY + 4) {
         header.classList.add('is-retracted');
-        nexusSyncHeaderSpace();
       } else if (retracted && (y < _dockScrollY - 4 || y <= 12)) {
         header.classList.remove('is-retracted');
-        nexusSyncHeaderSpace();
       }
       _dockScrollY = y;
     }, { passive: true });
@@ -4137,10 +4139,13 @@
 
     // fila del editor de metas: icono+categoria | input | hint "llevas N"
     function nexusChallengeEditRow(cat, goals, counts, isHoras) {
-      var cfg = isHoras ? { icon: 'i-clock' } : (CAT_CONFIG[cat] || {});
+      var cObj = null;
+      (NEXUS.CATS || []).forEach(function(c) { if (c.id === cat) cObj = c; });
+      var cfg = isHoras ? { icon: 'i-clock', pc: 'var(--gold)' } : (cObj || CAT_CONFIG[cat] || {});
       var label = isHoras ? t('ch.horas') : catText(cat, 'label');
+      var color = isHoras ? 'var(--gold)' : (cfg.pc || 'var(--mods)');
       var hint = t('ch.have').replace('{n}', (isHoras ? counts[CH_HORAS] : counts[cat]) || 0) + (isHoras ? ' h' : '');
-      return '<label class="ch-editrow">' +
+      return '<label class="ch-editrow" style="--pc:' + color + ';">' +
         '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
         '<span class="ch-edit-r">' +
           '<input type="number" min="0" max="' + (isHoras ? '99999' : '999') + '" step="1" class="na-in ch-input" data-chcat="' + cat + '" value="' + ((isHoras ? goals[CH_HORAS] : goals[cat]) || '') + '" placeholder="0">' +
@@ -4161,7 +4166,7 @@
       var label = isHoras ? t('ch.horas') : catText(cat, 'label');
       var color = isHoras ? 'var(--gold)' : (cfg.pc || 'var(--accent)');
       var unit = isHoras ? ' h' : '';
-      return '<div class="ch-r">' +
+      return '<div class="ch-r" style="--pc:' + color + ';">' +
         '<div class="ch-rl"><span class="ch-rl-l">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + escaparHTML(label) + '</span>' +
         '<span class="ch-rl-v"><b>' + Math.round(done * 10) / 10 + unit + '</b> / ' + goal + unit + '</span></div>' +
         '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pct / 100) + ');background:' + color + ';"></div></div>' +

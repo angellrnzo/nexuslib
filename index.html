@@ -195,7 +195,7 @@
           <!-- modo manual (Coleccionables): recibe #cm-form-body reubicado
                por nexusSyncAddSheetMode — el catálogo externo se oculta -->
           <div id="add-manual-slot">
-            <p class="add-manual-hint" data-i18n="dock.manualhint">Sin catálogo externo — completa los datos de la pieza</p>
+            <p class="add-manual-hint"><svg class="ico ico-sm" style="color:var(--pcc,var(--accent));"><use href="#i-edit"/></svg> <span data-i18n="dock.manualhint">Sin catálogo externo — completa los datos de la pieza</span></p>
           </div>
         </div>
       </div>
@@ -380,32 +380,34 @@
         </div>
       </div>
 
-      <div id="m-trailer-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-trailer" class="btn-trailer" data-act="toggleTrailer">
-          <svg class="ico ico-sm"><use href="#i-play"/></svg> <span data-i18n="trail.show">Ver Tráiler</span>
-        </button>
-        <div id="m-trailer-box" class="trailer-box"></div>
-      </div>
+      <div class="modal-bars-wrap">
+        <div id="m-trailer-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-trailer" class="btn-trailer" data-act="toggleTrailer">
+            <svg class="ico ico-sm"><use href="#i-play"/></svg> <span data-i18n="trail.show">Ver Tráiler</span>
+          </button>
+          <div id="m-trailer-box" class="trailer-box"></div>
+        </div>
 
-      <div id="m-updates-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-updates" class="btn-trailer" data-act="toggleUpdates">
-          <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="upd.hist">Historial de Updates</span>
-        </button>
-        <div id="m-updates-box" class="updates-box"></div>
-      </div>
+        <div id="m-updates-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-updates" class="btn-trailer" data-act="toggleUpdates">
+            <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="upd.hist">Historial de Updates</span>
+          </button>
+          <div id="m-updates-box" class="updates-box"></div>
+        </div>
 
-      <div id="m-editions-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-editions" class="btn btn-trailer" data-act="toggleEditions">
-          <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
-        </button>
-        <div id="m-editions-box" class="updates-box"></div>
-      </div>
+        <div id="m-editions-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-editions" class="btn btn-trailer" data-act="toggleEditions">
+            <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
+          </button>
+          <div id="m-editions-box" class="updates-box"></div>
+        </div>
 
-      <div id="m-reviews-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-resenas" class="btn-trailer" data-act="toggleResenas">
-          <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="rv.btn">Reseñas Steam</span>
-        </button>
-        <div id="m-resenas-box" class="updates-box"></div>
+        <div id="m-reviews-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-resenas" class="btn-trailer" data-act="toggleResenas">
+            <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="rv.btn">Reseñas Steam</span>
+          </button>
+          <div id="m-resenas-box" class="updates-box"></div>
+        </div>
       </div>
 
       <p id="m-desc" class="modal-desc"></p>
@@ -747,36 +749,36 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
       <button class="modal-close" data-act="cerrarModalImport"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> <span data-i18n="imp.title">Importar items</span></h2>
-      <div id="import-body" style="margin-top:14px;">
+      <div id="import-body" class="imp-body">
         <!-- TABS DE CATEGORÍA -->
         <div class="import-tabs" id="import-tabs" role="tablist"></div>
         
         <!-- INFO DE CAMPOS POR CATEGORÍA -->
-        <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:color-mix(in srgb, var(--bright) 3%, transparent);padding:10px;border-radius:8px;">
+        <div id="import-schema-info" class="imp-schema">
           <strong class="txt-text" data-i18n="imp.fields">Campos CSV (en orden):</strong><br>
           <span id="import-fields-list">title, category, provider, external_id, status, rating, progress, notes</span><br><br>
           <strong class="txt-text" data-i18n="imp.example">Ejemplo CSV:</strong><br>
-          <code id="import-example" style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
+          <code id="import-example" class="imp-example">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
           <strong class="txt-text" data-i18n="imp.states">Estados:</strong> backlog, in_progress, completed
         </div>
         
-        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+        <div class="imp-formats">
           <strong class="txt-text" data-i18n="imp.formats">Formatos soportados:</strong><br>
           • <strong>CSV:</strong> <span data-i18n="imp.fmtcsv">columnas separadas por coma</span><br>
           • <strong>JSON:</strong> <span data-i18n="imp.fmtjson">array de objetos</span>
         </div>
-        <div id="import-dropzone" style="border:2px dashed color-mix(in srgb, var(--links) 30%, transparent);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:color-mix(in srgb, var(--links) 5%, transparent);">
-          <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
-          <div style="font-size:13px;font-weight:700;color:var(--text);" data-i18n="imp.drop">Arrastra un archivo CSV/JSON aquí</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;" data-i18n="imp.click">o haz click para seleccionar</div>
+        <div id="import-dropzone" class="imp-dropzone">
+          <svg class="ico ico-lg imp-drop-ico"><use href="#i-upload"/></svg>
+          <div class="imp-drop-title" data-i18n="imp.drop">Arrastra un archivo CSV/JSON aquí</div>
+          <div class="imp-drop-sub" data-i18n="imp.click">o haz click para seleccionar</div>
           <input type="file" id="import-file" accept=".csv,.json" style="display:none;">
         </div>
-        <div id="import-preview" style="margin-top:12px;display:none;">
-          <div id="import-preview-info" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
-          <div id="import-progress" style="width:100%;height:6px;background:color-mix(in srgb, var(--bright) 8%, transparent);border-radius:3px;overflow:hidden;margin-bottom:8px;">
-            <div id="import-progress-bar" style="width:100%;height:100%;background:var(--links);transform:scaleX(0);transform-origin:left center;transition:transform var(--t-fast) var(--ease-out);"></div>
+        <div id="import-preview" class="imp-preview">
+          <div id="import-preview-info" class="imp-preview-info"></div>
+          <div id="import-progress" class="imp-progress">
+            <div id="import-progress-bar" class="imp-progress-bar"></div>
           </div>
-          <div id="import-result" style="font-size:12px;font-weight:700;margin-top:8px;"></div>
+          <div id="import-result" class="imp-result"></div>
         </div>
       </div>
     </div>
@@ -787,7 +789,7 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
       <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
-      <div id="cm-form-body" style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
+      <div id="cm-form-body" class="cm-form-body">
         <div>
           <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
           <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
@@ -856,9 +858,9 @@
           <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
           <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
         </div>
-        <div style="display:flex;gap:10px;margin-top:8px;">
-          <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.cancel">Cancelar</button>
-          <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:var(--on-accent, #0b0e14);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.save">Guardar</button>
+        <div class="pf-actions-row">
+          <button type="button" class="pf-btn pf-btn-ghost" data-act="cerrarModalCollectibleManual" data-i18n="cm.cancel">Cancelar</button>
+          <button type="button" class="pf-btn pf-btn-save" data-act="guardarCollectibleManual" id="cm-save-btn" data-i18n="cm.save">Guardar</button>
         </div>
       </div>
     </div>
