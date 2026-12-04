@@ -2313,9 +2313,12 @@
         transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s linear var(--t-slow);
       }
       .menu-panel::before {
+        /* mismo handle que .modal-content::before — una sola forma en toda
+           la app (36x4, radius 2px, bright 28%) */
         content: ''; display: block; flex-shrink: 0;
-        width: 36px; height: 4px; border-radius: 99px;
-        background: var(--border); margin: 0 auto 4px;
+        width: 36px; height: 4px; border-radius: 2px;
+        background: color-mix(in srgb, var(--bright) 28%, transparent);
+        margin: 0 auto 8px; position: sticky; top: 0; z-index: 2;
       }
       .menu-panel.open {
         transform: translateY(0);
@@ -2479,9 +2482,12 @@
     .touch-tab-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; display: none; align-items: center; justify-content: center; line-height: 18px; }
     .touch-tab-n.on { display: inline-flex; }
     .touch-sec { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; padding: 12px 14px 4px; }
-    .touch-vinc-foot { position: sticky; bottom: 0; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+    .touch-vinc-foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border); }
     .touch-vinc-foot .touch-chip { width: 100%; justify-content: center; padding: 9px 12px; }
-    .touch-inbox-list { overflow-y: auto; flex: 1; }
+    .touch-inbox-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; }
+    /* flex-shrink:0 — los items no se comprimen; el pie de vinculos usa
+       margin-top:auto para quedar pegado al fondo aunque haya poco contenido */
+    .touch-inbox-list > * { flex-shrink: 0; }
     .touch-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent); cursor: pointer; }
     .touch-row:hover { background: color-mix(in srgb, var(--bright) 4%, transparent); }
     .touch-row.unread { background: color-mix(in srgb, var(--accent) 6%, transparent); }
@@ -2514,8 +2520,9 @@
         transition: transform var(--t-slow) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
       }
       .touch-inbox-card::before {
+        /* mismo handle que .modal-content::before */
         content: ''; display: block; flex-shrink: 0;
-        width: 36px; height: 4px; border-radius: 99px;
+        width: 36px; height: 4px; border-radius: 2px;
         background: color-mix(in srgb, var(--bright) 28%, transparent); margin: 0 auto 8px;
       }
       .touch-inbox[style*="opacity: 1"] .touch-inbox-card { transform: translateY(0) scale(1); opacity: 1; }

@@ -1348,6 +1348,7 @@
           panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
         }
         panel.classList.add('open');
+        nexusBindMenuDrag();
         if (!isSheet) {
           // en viewports bajos el panel no cabe bajo el boton: subirlo hasta
           // que su borde inferior quede dentro del viewport
@@ -1363,6 +1364,30 @@
       var btn = document.getElementById('btn-menu');
       if (panel) panel.classList.remove('open');
       if (btn) btn.classList.remove('active');
+    }
+    // pull-down para cerrar en modo bottom-sheet (mismo patron que
+    // .modal-content): solo si el panel esta scrolleado arriba; >90px cierra
+    function nexusBindMenuDrag() {
+      var panel = document.getElementById('menu-panel');
+      if (!panel || panel._dragBound) return;
+      panel._dragBound = true;
+      var sy = 0, dragging = false;
+      panel.addEventListener('touchstart', function(e) {
+        if (!window.matchMedia('(max-width: 768px)').matches) return;
+        if (e.touches.length === 1 && panel.scrollTop <= 0) { sy = e.touches[0].clientY; dragging = true; }
+      }, { passive: true });
+      panel.addEventListener('touchmove', function(e) {
+        if (!dragging || e.touches.length !== 1) return;
+        var dy = e.touches[0].clientY - sy;
+        if (dy > 0) panel.style.transform = 'translateY(' + Math.min(dy, 260) + 'px)';
+      }, { passive: true });
+      panel.addEventListener('touchend', function() {
+        if (!dragging) return;
+        dragging = false;
+        var m = (panel.style.transform || '').match(/translateY\((\d+)px\)/);
+        panel.style.transform = '';
+        if (m && Number(m[1]) > 90) cerrarMenuPanel();
+      }, { passive: true });
     }
     function menuRun(fn) {
       cerrarMenuPanel();
