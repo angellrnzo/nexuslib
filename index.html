@@ -143,14 +143,6 @@
             </button>
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
-          <div class="action-bar">
-            <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Añadir al catálogo" data-i18n-title="tip.add">
-              <svg class="ico"><use href="#i-add"/></svg>
-            </button>
-            <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" data-i18n-title="tip.manual" style="display:none;">
-              <svg class="ico"><use href="#i-edit"/></svg>
-            </button>
-          </div>
         </div>
 
 
@@ -192,13 +184,22 @@
           <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["add"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
         <div class="top-sheet-body" id="add-sheet-body">
+          <!-- selector de modo (solo Coleccionables): buscar en catalogo
+               vs alta manual — el form #cm-form-body se reubica a
+               #add-manual-slot via nexusSyncAddSheetMode -->
+          <div id="add-mode-switch" class="add-mode-switch" role="tablist" style="display:none;">
+            <button type="button" class="add-mode-btn is-active" role="tab" aria-selected="true" data-act="nexusAddSheetModo" data-args='["search"]'>
+              <svg class="ico ico-sm"><use href="#i-search"/></svg>
+              <span data-i18n="addmode.search">Buscar en catálogo</span>
+            </button>
+            <button type="button" class="add-mode-btn" role="tab" aria-selected="false" data-act="nexusAddSheetModo" data-args='["manual"]'>
+              <svg class="ico ico-sm"><use href="#i-edit"/></svg>
+              <span data-i18n="addmode.manual">Alta manual</span>
+            </button>
+          </div>
           <!-- modo manual (Coleccionables): recibe #cm-form-body reubicado
                por nexusSyncAddSheetMode — el catálogo externo se oculta -->
           <div id="add-manual-slot">
-            <button type="button" class="add-manual-back" data-act="nexusAddSheetVolver">
-              <svg class="ico ico-sm"><use href="#i-chevron-left"/></svg>
-              <span data-i18n="cm.backsearch">Volver a búsqueda</span>
-            </button>
             <p class="add-manual-hint"><svg class="ico ico-sm" style="color:var(--pcc,var(--accent));"><use href="#i-edit"/></svg> <span data-i18n="dock.manualhint">Alta manual — completa los datos de la pieza</span></p>
           </div>
         </div>

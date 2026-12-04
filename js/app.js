@@ -1177,9 +1177,6 @@
       document.getElementById('inputAgregar').placeholder = catText(cat, 'addPlaceholder');
       cerrarBusquedaAgregar();
       
-      // Mostrar/ocultar botón manual para Coleccionables
-      var btnManual = document.getElementById('btn-add-manual');
-      if (btnManual) btnManual.style.display = (cat === 'Coleccionables') ? 'inline-flex' : 'none';
       nexusSyncAddSheetMode();
 
       grid.classList.toggle('poster-mode', cfg.poster);
@@ -1405,12 +1402,12 @@
     //   <=768px : search-wrapper->#search-sheet, filtros->dock,
     //             menu->dock, add-wrapper+action-bar->#add-sheet,
     //             #btn-add-trigger se queda en #bottom-dock.
-    //   >=769px : search-wrapper+filtros+#btn-add-manual+#btn-add-trigger
-    //             -> .controls (fila de controles del header),
-    //             menu-wrap -> .top-header (extremo derecho),
-    //             add-wrapper+action-bar -> #add-sheet (Add Command
+    //   >=769px : search-wrapper+filtros+#btn-add-trigger -> .controls
+    //             (fila de controles del header), menu-wrap -> .top-header
+    //             (extremo derecho), add-wrapper -> #add-sheet (Add Command
     //             Modal — el input de anadir vive en sheet en ambos
-    //             breakpoints).
+    //             breakpoints; el modo manual de Coleccionables se elige
+    //             con #add-mode-switch dentro del sheet).
     // Selectores SIN scope a #main-controls-box: tras el primer move
     // los nodos ya no son descendientes y un query scoped devolveria
     // null en el siguiente resize.
@@ -1424,7 +1421,6 @@
       var actionBar = document.querySelector('.action-bar');
       var btnFiltros = document.getElementById('btn-toggle-filtros');
       var menuWrap = document.querySelector('.menu-wrap');
-      var btnManual = document.getElementById('btn-add-manual');
       var addTrigger = document.getElementById('btn-add-trigger');
       var searchBody = document.getElementById('search-sheet-body');
       var addBody = document.getElementById('add-sheet-body');
@@ -1447,7 +1443,6 @@
         if (searchBody) searchBody.appendChild(searchWrap);
         if (filterSlot && btnFiltros) filterSlot.appendChild(btnFiltros);
         if (menuSlot && menuWrap) menuSlot.appendChild(menuWrap);
-        if (btnManual && actionBar) actionBar.appendChild(btnManual);
         if (menuSlot) dock.insertBefore(addTrigger, menuSlot);
         else dock.appendChild(addTrigger);
       } else {
@@ -1455,7 +1450,6 @@
         // [search][filtros][manual][CTA]; menu-wrap cierra .top-header
         controls.appendChild(searchWrap);
         if (btnFiltros) controls.appendChild(btnFiltros);
-        if (btnManual) controls.appendChild(btnManual);
         controls.appendChild(addTrigger);
         topHeader.appendChild(menuWrap);
       }
@@ -1543,13 +1537,27 @@
       sheet.classList.toggle('add-sheet--manual', manual);
       if (manual) slot.appendChild(form);
       else if (form.parentNode !== modalBox) modalBox.appendChild(form);
+      // selector de modo: solo Coleccionables tiene alta manual; el estado
+      // activo refleja el modo real del sheet
+      var sw = document.getElementById('add-mode-switch');
+      if (sw) {
+        sw.style.display = (NEXUS.state.currentCategory === 'Coleccionables') ? 'flex' : 'none';
+        sw.querySelectorAll('.add-mode-btn').forEach(function(b) {
+          var on = (b.dataset.args || '').indexOf('"manual"') !== -1 ? manual : !manual;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
     }
 
-    // volver del modo manual al buscador dentro del add-sheet
-    window.nexusAddSheetVolver = function() {
-      nexusSyncAddSheetMode('search');
+    // selector de modo del add-sheet (solo Coleccionables): 'search' =
+    // catalogo externo (collectibles-search), 'manual' = formulario cm-form
+    window.nexusAddSheetModo = function(mode) {
+      var manual = mode === 'manual';
+      nexusSyncAddSheetMode(manual ? 'sheet' : 'search');
+      if (manual && typeof window.nexusInitCmForm === 'function') window.nexusInitCmForm(null);
       setTimeout(function() {
-        var i = document.getElementById('inputAgregar');
+        var i = manual ? document.getElementById('cm-title') : document.getElementById('inputAgregar');
         if (i) i.focus();
       }, 60);
     };
@@ -2134,9 +2142,9 @@
 
       activarModoBusquedaAgregar(true);
 
-      var btn = document.getElementById('btn-add');
+      var btn = document.getElementById('btn-add'); // null: boton eliminado (live-search basta)
       var dd = document.getElementById('search-dropdown');
-      btn.innerHTML = '...'; btn.disabled = true;
+      if (btn) { btn.innerHTML = '...'; btn.disabled = true; }
       dd.innerHTML = '<div class="dd-msg">' + t('toast.busy') + '</div>';
       dd.classList.add('open');
 
@@ -2146,14 +2154,14 @@
       var timer = setTimeout(function() {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
         finalizado = true;
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         dd.innerHTML = '<div class="dd-msg dd-msg-err">' + t('toast.timeout') + '</div>';
       }, 12000);
 
       nexusApi.buscarCatalogoExterno(NEXUS.state.currentCategory, val).then(function(resultados) {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+          if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
           if (!resultados || resultados.length === 0) {
             dd.innerHTML = '<div class="dd-msg dd-msg-muted">' + t('toast.noresults') + '</div>';
             return;
@@ -2171,7 +2179,7 @@
       }).catch(function(err) {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
         finalizado = true; clearTimeout(timer);
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         dd.classList.remove('open');
         showToast(err.message, 'error');
       });
@@ -2202,12 +2210,12 @@
     }
 
     function ejecutarAgregarDirecto(idOUrl) {
-      var btn = document.getElementById('btn-add');
+      var btn = document.getElementById('btn-add'); // null: boton eliminado
       document.getElementById('search-dropdown').classList.remove('open');
-      btn.innerHTML = '...'; btn.disabled = true;
+      if (btn) { btn.innerHTML = '...'; btn.disabled = true; }
 
       nexusApi.agregarItem(NEXUS.state.currentCategory, idOUrl).then(function(res) {
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         if (res.success) {
           document.getElementById('inputAgregar').value = '';
           cerrarBusquedaAgregar();
@@ -2224,7 +2232,7 @@
           showToast(res.msg || t('toast.noadd'), 'warning');
         }
       }).catch(function(err) {
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         showToast(t('err.prefix') + err.message, 'error');
       });
     }

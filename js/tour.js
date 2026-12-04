@@ -9,7 +9,7 @@ var NEXUS_TOUR = { activo: false, idx: 0, pasos: [], wrap: null };
 var NEXUS_TOUR_PASOS = [
   { sel: '#cat-tabs-nav',      t: 'tour.s1.t', x: 'tour.s1.x' },
   { sel: '#inputBuscar',       t: 'tour.s2.t', x: 'tour.s2.x' },
-  { sel: '#btn-add',           t: 'tour.s3.t', x: 'tour.s3.x' },
+  { sel: '#btn-add-trigger',   t: 'tour.s3.t', x: 'tour.s3.x' },
   { sel: '#btn-toggle-filtros',t: 'tour.s4.t', x: 'tour.s4.x' },
   { sel: '#btn-menu',          t: 'tour.s5.t', x: 'tour.s5.x' }
 ];
