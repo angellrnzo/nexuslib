@@ -2493,18 +2493,34 @@
     .touch-note { display: block; font-size: 11px; color: var(--text); opacity: .75; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .touch-time { font-size: 10px; color: var(--muted); flex-shrink: 0; margin-top: 3px; }
     .touch-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 7px; }
-    .touch-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .touch-empty { min-height: 40dvh; display: flex; align-items: center; justify-content: center; padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
     .touch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .touch-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: color-mix(in srgb, var(--bright) 4%, transparent); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out); }
     .touch-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
     .touch-note-input { width: 100%; margin-top: 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 45%, transparent); border: 1px solid var(--border); color: var(--bright); font-size: 12px; outline: none; box-sizing: border-box; }
     .touch-note-input:focus { border-color: var(--accent); }
     .touch-chip:active { transform: scale(.95); }
-    @media (max-width: 640px) {
-      /* movil: hoja anclada abajo (como el resto de paneles), mismas
-         animaciones translateY+fade del overlay */
+    @media (max-width: 768px) {
+      /* movil: bottom-sheet como los modales — anclado abajo, altura fija
+         82dvh (la misma del menu hamburguesa), handle de arrastre y
+         entrada translateY(48px) con curva drawer; el cierre es gesto
+         pull-down (core.js) + tap en backdrop */
       .touch-inbox { align-items: flex-end; padding: 0; }
-      .touch-inbox-card { width: 100%; max-height: 80dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-left: none; border-right: none; border-bottom: none; }
+      .touch-inbox-card {
+        width: 100%; height: 82dvh; max-height: none;
+        border-radius: 16px 16px 0 0; border-left: none; border-right: none; border-bottom: none;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        transform: translateY(48px) scale(0.98); opacity: 0;
+        transition: transform var(--t-slow) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
+      }
+      .touch-inbox-card::before {
+        content: ''; display: block; flex-shrink: 0;
+        width: 36px; height: 4px; border-radius: 99px;
+        background: color-mix(in srgb, var(--bright) 28%, transparent); margin: 0 auto 8px;
+      }
+      .touch-inbox[style*="opacity: 1"] .touch-inbox-card { transform: translateY(0) scale(1); opacity: 1; }
+      /* cierre por gesto + backdrop: ocultar la X como en .modal-content */
+      .touch-inbox-head .btn-circle { display: none; }
     }
     /* BOOT SPLASH — cubre el arranque hasta que auth resuelve (evita flash de contenido) */
     #nexus-boot { position: fixed; inset: 0; z-index: var(--layer-boot); background: var(--bg); display: flex; align-items: center; justify-content: center; transition: opacity var(--t-base) var(--ease-out); }

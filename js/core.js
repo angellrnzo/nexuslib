@@ -2050,7 +2050,33 @@
       if (fp) { fp.classList.remove('open'); var fb = document.getElementById('btn-toggle-filtros'); if (fb) fb.classList.remove('active'); }
       cerrarBusquedaAgregar();
       nexusRefreshInbox();
+      nexusBindInboxDrag();
       history.pushState(null, '', window.location.href);
+    }
+
+    // gesto pull-down para cerrar (mismo patron que .modal-content en app.js):
+    // solo arranca cuando la lista esta arriba del todo; >90px suelta = cierra
+    function nexusBindInboxDrag() {
+      var card = document.querySelector('.touch-inbox-card');
+      if (!card || card._dragBound) return;
+      card._dragBound = true;
+      var list = card.querySelector('.touch-inbox-list');
+      var sy = 0, dragging = false;
+      card.addEventListener('touchstart', function(e) {
+        if (e.touches.length === 1 && (!list || list.scrollTop <= 0)) { sy = e.touches[0].clientY; dragging = true; }
+      }, { passive: true });
+      card.addEventListener('touchmove', function(e) {
+        if (!dragging || e.touches.length !== 1) return;
+        var dy = e.touches[0].clientY - sy;
+        if (dy > 0) card.style.transform = 'translateY(' + Math.min(dy, 220) + 'px)';
+      }, { passive: true });
+      card.addEventListener('touchend', function() {
+        if (!dragging) return;
+        dragging = false;
+        var m = (card.style.transform || '').match(/translateY\((\d+)px\)/);
+        card.style.transform = '';
+        if (m && Number(m[1]) > 90) cerrarTouchInbox();
+      }, { passive: true });
     }
 
     async function nexusRefreshInbox() {
