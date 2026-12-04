@@ -2815,9 +2815,9 @@
     .nx-item:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
     .nx-thumb {
       width: 40px; height: 54px; border-radius: 6px; flex: none; object-fit: cover;
-      display: grid; place-items: center; color: var(--bright);
       background: linear-gradient(135deg, var(--panel-deep), var(--mods-deep, var(--mods)));
     }
+    .nx-thumb-fb { display: grid; place-items: center; color: var(--bright); }
     .nx-thumb-fb .ico { width: 18px; height: 18px; }
     .nx-meta { flex: 1; min-width: 0; }
     .nx-title { font-size: 13px; font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

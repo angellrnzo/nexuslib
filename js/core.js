@@ -477,6 +477,10 @@
         var p = NEXUS.state._nexusProfile || {};
         // notificaciones: preferencias persistidas en profiles.preferences.notifications
         var ntf = (p.preferences && p.preferences.notifications) || {};
+        // re-habilitar por si una apertura anterior falló y los dejó disabled
+        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
+          var el = document.getElementById(id); if (el) el.disabled = false;
+        });
         document.getElementById('nt-enabled').checked = ntf.enabled !== false;
         document.getElementById('nt-releases').checked = ntf.releases !== false;
         document.getElementById('nt-reminders').checked = ntf.reminders !== false;

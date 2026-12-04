@@ -3895,7 +3895,8 @@
           '<div class="stats-profile-avatar">' + escaparHTML(nombre[0] || 'U') + '</div>' +
           '<div class="stats-profile-info">' +
             '<div class="stats-profile-name">' + escaparHTML(nombre) + '</div>' +
-            '<div class="stats-profile-user">' + (p.username ? '@' + escaparHTML(p.username) : '') + (user.email ? ' · ' + escaparHTML(user.email) : '') + '</div>' +
+            '<div class="stats-profile-user">' + (p.username ? '@' + escaparHTML(p.username) : '') + '</div>' +
+            (user.email ? '<div class="stats-profile-email">' + escaparHTML(user.email) + '</div>' : '') +
             '<div class="yo-id-chips">' +
               '<span class="yo-chip">' + svgIcon('i-book', 'ico-sm') + ' ' + totItems + '</span>' +
               (nVinc > 0 ? '<span class="yo-chip">' + svgIcon('i-users', 'ico-sm') + ' ' + nVinc + '</span>' : '') +

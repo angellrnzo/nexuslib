@@ -646,7 +646,7 @@
         var thumb = it.portada
           ? '<img class="nx-thumb" src="' + escaparHTML(it.portada) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">'
           : '<div class="nx-thumb nx-thumb-fb">' + svgIcon(catIcon, 'ico') + '</div>';
-        h += '<div class="nx-item" data-act="nexusStatsOpenNext" data-args=\'["' + nexusJQ(r.cat) + '",' + nexusJQ(it.id) + ']\'>' +
+        h += '<div class="nx-item" data-act="nexusStatsOpenNext" data-args=\'[' + nexusJQ(r.cat) + ',' + nexusJQ(it.id) + ']\'>' +
           thumb +
           '<div class="nx-meta">' +
             '<div class="nx-title">' + escaparHTML(it.titulo || it.title || '') + '</div>' +
