@@ -330,6 +330,8 @@
     .top-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .top-sheet-title { font-size: 12px; font-weight: 800; color: var(--bright); display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     #add-sheet .top-sheet-panel { border-color: color-mix(in srgb, var(--pcc, var(--accent)) 38%, transparent); }
+    /* search-sheet con resultados dentro: mas alto que el default 62dvh */
+    #search-sheet .top-sheet-panel { max-height: 78dvh; }
     .add-cat-chip {
       font-size: 10px; font-weight: 800; letter-spacing: .02em;
       color: var(--pcc, var(--accent));
@@ -363,6 +365,34 @@
       position: static; width: 100%;
       max-height: 280px; margin-top: 6px;
     }
+
+    /* resultados del buscador dentro del search-sheet (movil): el grid
+       queda detras del overlay — estas filas permiten abrir la ficha sin
+       cerrar el sheet. Mismo lenguaje que .search-result-item */
+    .search-sheet-results {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-top: 10px; max-height: 46dvh; overflow-y: auto;
+    }
+    .ssr-row {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+      border-radius: 10px; background: color-mix(in srgb, var(--ink) 35%, transparent);
+      color: var(--text); font: inherit; text-align: left; cursor: pointer;
+      transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
+    .ssr-row:hover, .ssr-row:active {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .ssr-row img {
+      width: 34px; height: 48px; object-fit: cover; border-radius: 5px;
+      background: var(--bg); flex-shrink: 0;
+    }
+    .ssr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ssr-title { font-size: 12.5px; font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ssr-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ssr-go { color: var(--muted); flex-shrink: 0; }
+    .ssr-empty { padding: 14px 6px; text-align: center; color: var(--muted); font-size: 12px; }
 
     /* atajo "/" dentro del input de busqueda (desktop); se oculta al
        enfocar/escribir y en movil (sin teclado fisico) */

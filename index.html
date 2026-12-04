@@ -174,7 +174,12 @@
           <span class="top-sheet-title" data-i18n="dock.search">Buscar</span>
           <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["search"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
-        <div class="top-sheet-body" id="search-sheet-body"></div>
+        <div class="top-sheet-body" id="search-sheet-body">
+          <!-- resultados del filtro en movil: nexusRenderSearchSheetResults
+               los pinta aqui para no tener que cerrar el sheet y tocar
+               el grid borroso de atras -->
+          <div id="search-sheet-results" class="search-sheet-results"></div>
+        </div>
       </div>
     </div>
     <div id="add-sheet" class="top-sheet-overlay" data-act="nexusCloseTopSheet" data-args='["add"]'>
