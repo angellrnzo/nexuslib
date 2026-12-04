@@ -6,7 +6,7 @@ Logs de sesiones anteriores: `HANDOFF_LOG.md`.
 ## Estado del código
 
 **Rama:** `beta` = `main` (SW v240 — fix cierre sheets perfil/ajustes).
-**Producción:** GitHub Pages `main` en vivo (SW v239).
+**Producción:** GitHub Pages `main` en vivo (SW v240).
 **DB:** prod + standby en espejo total (schema 00-38 aplicado en ambos; `get_items_merged` v38 — privado en pareja oculta la tarjeta solo a quien no tiene tracking propio; `bulk_import_library_items` v37 — items importados nacen compartidos, `is_private` default false).
 **Frontend:** `index.html` + `css/app.css` + `js/{core,app,boot,i18n,stats,calendar,backup,import,tour,umami}.js`. SW `nexuslib-cache-v239` network-first same-origin. Mapa actualizado en `MAPA.md`.
 **Diseño:** `docs/DISENO.md` es la fuente de verdad visual — leer antes de tocar UI.
