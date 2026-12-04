@@ -1349,12 +1349,6 @@
           vb.style.display = pending > 0 ? 'block' : 'none';
           vb.textContent = pending > 9 ? '9+' : String(pending);
         }
-        // mismo contador en el badge del boton menu del bottom-dock
-        var dmb = document.getElementById('dock-menu-badge');
-        if (dmb) {
-          dmb.style.display = pending > 0 ? 'block' : 'none';
-          dmb.textContent = pending > 9 ? '9+' : String(pending);
-        }
       } catch (e) {}
       try {
         var sb = await nexusSb();
@@ -1374,6 +1368,14 @@
       if (tmb) {
         tmb.style.display = n > 0 ? 'block' : 'none';
         tmb.textContent = n > 9 ? '9+' : String(n);
+      }
+      // badge del propio boton hamburguesa del dock: mismo total n
+      // (antes solo contaba vinculos pendientes — las notificaciones
+      // de actividad eran invisibles hasta abrir el menu)
+      var dmb = document.getElementById('dock-menu-badge');
+      if (dmb) {
+        dmb.style.display = n > 0 ? 'block' : 'none';
+        dmb.textContent = n > 9 ? '9+' : String(n);
       }
       // badge del icono de la PWA instalada (Badging API, como Gmail/Drive)
       try {
