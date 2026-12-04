@@ -251,8 +251,18 @@
     NEXUS.state.currentStatsCategory = 'todas';
 
     // ---- i18n (Phase 2.5): ES por defecto, EN opcional — diccionario manual ----
+    // Prioridad: elección guardada > idioma del dispositivo > 'es'.
+    // Tras login, profiles.locale (fuente de verdad cross-device) puede
+    // sobreescribir — ver nexusSyncIdioma más abajo.
     var NEXUS_LANG = (function () {
-      try { return localStorage.getItem('nexus_lang') === 'en' ? 'en' : 'es'; } catch (e) { return 'es'; }
+      try {
+        var saved = localStorage.getItem('nexus_lang');
+        if (saved === 'en' || saved === 'es') return saved;
+      } catch (e) {}
+      try {
+        var nav = (navigator.language || navigator.userLanguage || 'es').toLowerCase();
+        return nav.indexOf('en') === 0 ? 'en' : 'es';
+      } catch (e) { return 'es'; }
     })();
     function t(k) {
       var d = STR[NEXUS_LANG] || STR.es;
@@ -1860,16 +1870,16 @@
       });
     }
 
-    // Tras añadir un item: preguntar si nace privado. is_private=true lo
-    // oculta del tracking de los vínculos (el item sigue en el catálogo
-    // compartido de pareja). Cualquier respuesta distinta de "Sí" escribe
+    // Tras añadir un item: preguntar si nace privado. is_private=true oculta
+    // el tracking del vínculo a la pareja y la tarjeta a quien no lo haya
+    // registrado (migs 34/36). Cualquier respuesta distinta de "Sí" escribe
     // false explícito — el alta por defecto es compartida. catalog-add
     // devuelve media_id en res.media_id.
     function nexusAskItemPrivado(mediaId, titulo) {
       if (!mediaId || !NEXUS.state._nexusUser) return Promise.resolve(false);
       return nexusConfirm({
         title: t('priv.title'),
-        message: t('priv.msg').replace('{title}', titulo || ''),
+        message: t('priv.msg').replace('{title}', function() { return titulo || ''; }),
         confirmText: t('priv.yes'),
         cancelText: t('priv.no')
       }).then(function(priv) {
@@ -1898,7 +1908,9 @@
           // el sync espera a la respuesta del modal para recoger is_private
           nexusAskItemPrivado(res.media_id, res.title).then(function(priv) {
             if (priv) showToast(t('priv.done'), 'success');
-          }).catch(function() {}).finally(function() {
+          }).catch(function(e) {
+            showToast(t('err.prefix') + (e && e.message || ''), 'error');
+          }).finally(function() {
             forzarSincronizacion();
           });
         } else {
@@ -3042,6 +3054,12 @@
       acc.classList.remove('open');
       acc.setAttribute('aria-expanded', 'false');
       NEXUS.state._fuenteCtx = null;
+      // limpiar restos del item anterior (candidatos/errores stale podrian
+      // escribir source_url en el mediaId del item nuevo)
+      var fc = document.getElementById('fuente-cands');
+      if (fc) fc.innerHTML = '';
+      var fe = document.getElementById('fuente-empty');
+      if (fe) fe.textContent = t('fuente.empty');
       // la fuente privada de pareja es solo para Juegos
       if (NEXUS.state.currentCategory !== 'Juegos') return;
       var par = nexusFuentePareja();

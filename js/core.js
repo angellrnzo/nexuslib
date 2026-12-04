@@ -1297,7 +1297,8 @@
         if (r.error) throw new Error(r.error.message);
         // aplicar MI plantilla del tipo encima del default_visibility del RPC
         if (r.data) {
-          sb.from('library_links').update({ visibility: nexusVisTemplate(sel.value) }).eq('id', r.data).then(function() {});
+          var up = await sb.from('library_links').update({ visibility: nexusVisTemplate(sel.value) }).eq('id', r.data);
+          if (up.error) showToast && showToast(t('err.prefix') + (up.error.message || ''), 'error');
         }
         msg.textContent = t('vinc.sentok'); msg.style.color = 'var(--positive)';
         inp.value = '';
@@ -1340,8 +1341,9 @@
                    x.other && x.other.profile_id === pid;
           })[0];
           if (myOut) {
-            sb.from('library_links').update({ visibility: nexusVisTemplate(myOut.link_type) })
-              .eq('id', myOut.link_id).then(function() {});
+            var up2 = await sb.from('library_links').update({ visibility: nexusVisTemplate(myOut.link_type) })
+              .eq('id', myOut.link_id);
+            if (up2.error) showToast && showToast(t('err.prefix') + (up2.error.message || ''), 'error');
           }
         }
         showToast && showToast(accept ? t('toast.vincacept') : t('toast.rechazada'), accept ? 'success' : 'warning');
@@ -1424,15 +1426,8 @@
       return h;
     }
 
-    // lee los checks de una matriz renderizada -> {cat:{field:bool}}
-    function nexusVisReadMatrix(idPfx) {
-      var vis = {};
-      nexusVisReadMatrixInto(idPfx, vis);
-      return vis;
-    }
-
-    // igual pero escribiendo sobre un objeto existente (preserva
-    // categorias que ya no estan en el registro de categorias)
+    // lee los checks de una matriz renderizada sobre un objeto existente
+    // (preserva categorias que ya no estan en el registro de categorias)
     function nexusVisReadMatrixInto(idPfx, vis) {
       vinculosCats().forEach(function(cc) {
         if (!vis[cc[0]]) vis[cc[0]] = {};
@@ -1445,14 +1440,27 @@
 
     // persiste preferences.visDefaults[lt] en profiles.preferences
     async function visTypeGuardar(lt) {
+      var prof = NEXUS.state._nexusProfile;
+      if (!prof || !NEXUS.state._nexusUser) {
+        showToast && showToast(t('err.generic'), 'error');
+        return;
+      }
       try {
-        var vis = nexusVisReadMatrix('vis-t-' + lt + '-');
-        var sb = await nexusSb();
-        var prof = NEXUS.state._nexusProfile;
-        var prefs = Object.assign({}, (prof && prof.preferences) || {});
+        // base = lo guardado (preserva categorias/campos fuera del registro)
+        // + lo editado en pantalla via ReadMatrixInto
+        var prefs = Object.assign({}, prof.preferences || {});
         var vd = Object.assign({}, prefs.visDefaults || {});
+        var ltStored = vd[lt];
+        var vis = {};
+        if (ltStored && typeof ltStored === 'object') {
+          Object.keys(ltStored).forEach(function(c) {
+            vis[c] = Object.assign({}, ltStored[c]);
+          });
+        }
+        nexusVisReadMatrixInto('vis-t-' + lt + '-', vis);
         vd[lt] = vis;
         prefs.visDefaults = vd;
+        var sb = await nexusSb();
         var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) throw new Error(r.error.message);
         if (prof) prof.preferences = prefs;
