@@ -1099,13 +1099,12 @@
       h += '<div class="mb-14"><div class="sec-lbl">' + t('vis.typesec') + '</div>' +
            '<div class="vinc-note" style="font-size:11px;margin-bottom:8px;">' + t('vis.typehint') + '</div>';
       Object.keys(VINCULOS_LINK_TYPES).forEach(function(lt) {
-        var abierto = (lt === 'pareja');
         h += '<div class="vis-type">' +
              '<button type="button" class="vis-type-hdr" data-act="visTypeToggle" data-args="[&quot;' + lt + '&quot;]">' +
                '<span class="vis-type-name">' + vinculosEsc(t(VINCULOS_LINK_TYPES[lt])) + '</span>' +
-               '<svg class="ico ico-sm vis-type-chev' + (abierto ? ' open' : '') + '"><use href="#i-chevron-down"/></svg>' +
+               '<svg class="ico ico-sm vis-type-chev"><use href="#i-chevron-down"/></svg>' +
              '</button>' +
-             '<div class="vis-type-body" id="vis-type-' + lt + '"' + (abierto ? '' : ' style="display:none;"') + '>' +
+             '<div class="vis-type-body" id="vis-type-' + lt + '" style="display:none;">' +
                nexusVisMatrixHTML(nexusVisTemplate(lt), 'vis-t-' + lt + '-') +
                '<div class="sp-actions" style="margin-top:10px;">' +
                  '<button class="sp-btn sp-btn-primary" data-act="visTypeGuardar" data-args="[&quot;' + lt + '&quot;]">' + t('btn.guardar') + '</button>' +

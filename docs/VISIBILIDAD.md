@@ -100,8 +100,9 @@ vínculo). Si quieres direcciones asimétricas, indicarlo.
 ## Implementación UI (2026-12)
 
 - **"Compartir por tipo"** (modal Vínculos): sección apilada con los 4 tipos;
-  cada uno es un dropdown — **estado base: todos cerrados menos Pareja, que
-  aparece abierto** al abrir el modal. Cada bloque despliega la matriz completa
+  cada uno es un dropdown — **estado base: los 4 cerrados** al abrir el
+  modal; el contenido de cada uno es independiente. Cada bloque despliega
+  la matriz completa
   (categorías × 7 campos) editable.
   Se guarda en `profiles.preferences.visDefaults[link_type]` y se aplica como
   plantilla al crear vínculos (`request_library_link` + accept vía
