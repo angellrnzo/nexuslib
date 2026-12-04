@@ -2483,7 +2483,7 @@
     .touch-sec { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; padding: 12px 14px 4px; }
     .touch-vinc-foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border); }
     .touch-vinc-foot .touch-chip { width: 100%; justify-content: center; padding: 9px 12px; }
-    .touch-inbox-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; }
+    .touch-inbox-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; overscroll-behavior: contain; }
     /* flex-shrink:0 — los items no se comprimen; el pie de vinculos usa
        margin-top:auto para quedar pegado al fondo aunque haya poco contenido */
     .touch-inbox-list > * { flex-shrink: 0; }

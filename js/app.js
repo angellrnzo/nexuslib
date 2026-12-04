@@ -770,7 +770,9 @@
           document.getElementById('modal-cats').style.display === 'flex' ||
           document.getElementById('modal-ayuda').style.display === 'flex' ||
           document.body.classList.contains('nexus-tour-lock') ||
-          document.getElementById('panel-filtros').classList.contains('open');
+          document.getElementById('panel-filtros').classList.contains('open') ||
+          document.getElementById('touch-inbox').style.display === 'flex' ||
+          (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open'));
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
           swipeIgnorado = true;
@@ -1372,9 +1374,18 @@
       if (!panel || panel._dragBound) return;
       panel._dragBound = true;
       var sy = 0, dragging = false;
+      function resetDrag() {
+        dragging = false;
+        panel.style.transition = '';
+        panel.style.transform = '';
+      }
       panel.addEventListener('touchstart', function(e) {
+        dragging = false;
         if (!window.matchMedia('(max-width: 768px)').matches) return;
-        if (e.touches.length === 1 && panel.scrollTop <= 0) { sy = e.touches[0].clientY; dragging = true; }
+        if (e.touches.length === 1 && panel.scrollTop <= 0) {
+          sy = e.touches[0].clientY; dragging = true;
+          panel.style.transition = 'none';
+        }
       }, { passive: true });
       panel.addEventListener('touchmove', function(e) {
         if (!dragging || e.touches.length !== 1) return;
@@ -1383,11 +1394,11 @@
       }, { passive: true });
       panel.addEventListener('touchend', function() {
         if (!dragging) return;
-        dragging = false;
         var m = (panel.style.transform || '').match(/translateY\((\d+)px\)/);
-        panel.style.transform = '';
+        resetDrag();
         if (m && Number(m[1]) > 90) cerrarMenuPanel();
       }, { passive: true });
+      panel.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
     }
     function menuRun(fn) {
       cerrarMenuPanel();
@@ -4192,7 +4203,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal', 'touch-inbox'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -4203,7 +4214,7 @@
           }, 60);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal', 'touch-inbox']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -4229,10 +4240,19 @@
         // no interferir con drags internos (p.ej. grip de categorias):
         // el touch que empieza en .cat-grip es para reordenar, no para cerrar
         function esDragInterno(t) { return !!(t && t.closest && t.closest('.cat-grip')); }
+        function resetDrag() {
+          dragging = false;
+          mc.style.transition = '';
+          mc.style.transform = '';
+        }
         mc.addEventListener('touchstart', function(e) {
-          if (esDragInterno(e.target)) { dragging = false; return; }
-          if (document.body.classList.contains('cat-dragging-body')) { dragging = false; return; }
-          if (mc.scrollTop <= 0 && e.touches.length === 1) { sy = e.touches[0].clientY; dragging = true; }
+          dragging = false;
+          if (esDragInterno(e.target)) return;
+          if (document.body.classList.contains('cat-dragging-body')) return;
+          if (mc.scrollTop <= 0 && e.touches.length === 1) {
+            sy = e.touches[0].clientY; dragging = true;
+            mc.style.transition = 'none'; // drag 1:1 con el dedo
+          }
         }, { passive: true });
         mc.addEventListener('touchmove', function(e) {
           if (!dragging || e.touches.length !== 1 || document.body.classList.contains('cat-dragging-body')) return;
@@ -4241,15 +4261,15 @@
         }, { passive: true });
         mc.addEventListener('touchend', function(e) {
           if (!dragging) return;
-          dragging = false;
-          var m = mc.style.transform.match(/translateY\((\d+)px\)/);
-          mc.style.transform = '';
+          var m = (mc.style.transform || '').match(/translateY\((\d+)px\)/);
+          resetDrag();
           if (m && Number(m[1]) > 90) {
             var ov = mc.parentElement;
             var fn = ov && CLOSERS[ov.id];
             if (fn) fn();
           }
         }, { passive: true });
+        mc.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
       });
     })();
 
@@ -4672,13 +4692,13 @@
         lb.style.opacity = '0';
         setTimeout(function() {
           if (lb.style.opacity === '0') lb.style.display = 'none';
-          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
+          var anyModal = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal', 'touch-inbox']
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
         }, 220);
       } else {
-        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal']
+        var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal', 'touch-inbox']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         document.documentElement.classList.toggle('modal-open', anyModal2);
         document.body.classList.toggle('modal-open', anyModal2);
