@@ -218,6 +218,22 @@ persona usan el mismo `.sd-chart` para su desglose.
 | `pointer: coarse` | Touch targets ≥44px, hover desactivado donde aplica. |
 | `prefers-reduced-motion` | Kill-switch global: animaciones off. |
 
+**Bottom-sheet (≤768px) — norma global:**
+
+- Toda hoja inferior comparte: overlay `align-items:flex-end` sin padding,
+  `border-radius:16px 16px 0 0`, entrada `translateY(48px)→0` con
+  `--ease-drawer`, `padding-bottom` con `safe-area`, X/`.modal-close`
+  ocultos.
+- **Handle de arrastre único** — la regla `.modal-content::before,
+  .menu-panel::before, .touch-inbox-card::before` en `app.css`
+  (36×4px, `border-radius:2px`, `bright 28%`, `margin:0 auto 8px`,
+  sticky top). Un sheet nuevo se suma a esa lista; prohibido duplicar
+  el estilo por componente.
+- **Cierre por gesto** — pull-down >90px (touchstart/move/end, solo si el
+  contenido está scrolleado arriba) + tap en backdrop + Escape/popstate.
+  Patrón en `app.js` (`.modal-content`, `menu-panel`) y `core.js`
+  (`touch-inbox-card`).
+
 **Regla crítica de scroll:** `html/body` usan `overflow-x: clip` — NUNCA
 `hidden` (crea scroll container y mata `position: sticky`).
 
