@@ -112,7 +112,9 @@ vínculo). Si quieres direcciones asimétricas, indicarlo.
 
 ## Reglas duras que NO dependen de la matriz
 
-- `is_private` en el item = veto total (en pareja también oculta la tarjeta).
+- `is_private` en el item = veto de datos siempre; en pareja además oculta
+  la **tarjeta solo a quien no tiene tracking propio** (mig 36): si la
+  pareja lo registró ella misma, la ve aunque el otro lo haya privado.
 - `shared_with` por item = para vínculos no-pareja, selección explícita de
   personas (vacío = no ven nada de ese item).
 - `horas` (playtime) hoy no se comparte con nadie — campo solo-propio.
