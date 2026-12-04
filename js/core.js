@@ -59,6 +59,15 @@
     // PRE-INIT DE ESTADO — todo NEXUS.state._x se crea arriba (junto a los
     // demás): si el eval aborta a mitad, las funciones hoisteadas no rompen.
     NEXUS.state._vinculosLinks = [];
+    // cache local de vinculos: con items en cache el primer paint ya sabe
+    // quien es la pareja -> su icono sale con su color real (genero) en
+    // vez del fallback verde "sin vinculo". Mismo tratamiento que
+    // nexus_persona_key para "yo" (commit 28b8b77). Se re-escribe en cada
+    // nexusMisVinculos y se borra al cerrar sesion.
+    try {
+      var _vl = JSON.parse(localStorage.getItem('nexus_vinculos_links') || '[]');
+      if (Array.isArray(_vl)) NEXUS.state._vinculosLinks = _vl;
+    } catch (e) {}
     NEXUS.state._socialBadgeSeq = 0;
     NEXUS.state._shareCtx = null; // {cat, id, k} k = 'angel'|'talmai' (mi sección)
     NEXUS.state._shareUiSeq = 0;
@@ -724,7 +733,7 @@
           .filter(function(k) { return k.indexOf('media_lib_') === 0; })
           .forEach(function(k) { localStorage.removeItem(k); });
       } catch (e) {}
-      try { localStorage.removeItem('nexus_persona_key'); } catch (e) {}
+      try { localStorage.removeItem('nexus_persona_key'); localStorage.removeItem('nexus_vinculos_links'); } catch (e) {}
       nexusFadeReload();
     }
 
@@ -1080,6 +1089,7 @@
       var rs = await sb.rpc('get_my_item_shares');
       if (!rs.error) out.shares = rs.data || [];
       NEXUS.state._vinculosLinks = out.links || [];
+      try { localStorage.setItem('nexus_vinculos_links', JSON.stringify(out.links || [])); } catch (e) {}
       nexusRecolorPersonasByLink();
       return out;
     }
