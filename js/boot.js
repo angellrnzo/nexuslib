@@ -149,8 +149,10 @@
     window.cerrarModalCollectibleManual = function() {
       NEXUS.state._cmEditId = null;
       var m = document.getElementById('modal-collectible-manual');
-      m.style.opacity = '0';
-      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      if (m) {
+        m.style.opacity = '0';
+        setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      }
       // si el formulario esta reubicado en #add-sheet (modo manual),
       // Cancelar/Guardar dentro del sheet tambien lo cierran
       var fb = document.getElementById('cm-form-body');
@@ -231,7 +233,7 @@
             forzarSincronizacion();
           });
         } else {
-          showToast(r.data.msg || t('cm.erradd'), 'error');
+          showToast((r.data && r.data.msg) || t('cm.erradd'), 'error');
         }
       } catch (err) {
         showToast(t('err.prefix') + err.message, 'error');

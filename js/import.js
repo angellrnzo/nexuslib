@@ -64,8 +64,10 @@
 
     window.cerrarModalImport = function() {
       var m = document.getElementById('modal-import');
-      m.style.opacity = '0';
-      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      if (m) {
+        m.style.opacity = '0';
+        setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      }
     };
 
     // Parser CSV con soporte de comillas: "Título, con coma" y "comilla "" escapada""
@@ -149,6 +151,10 @@
 
     async function processImportChunks(items) {
       var sb = await nexusSb();
+      // sin ensureProfile, _nexusLibId puede ser null si el modal se abre
+      // antes de que el perfil termine de resolverse
+      await nexusEnsureProfile();
+      if (!NEXUS.state._nexusLibId) throw new Error(t('err.elemnf'));
       var CHUNK = 50;
       var total = items.length;
       var success = 0, errors = [];
@@ -164,9 +170,9 @@
         });
         if (error) {
           errors.push({ index: i, error: error.message });
-        } else {
+        } else if (data) {
           success += data.success_count || 0;
-          if (data.errors && data.errors.length) errors.push(...data.errors);
+          if (Array.isArray(data.errors) && data.errors.length) errors.push(...data.errors);
         }
         document.getElementById('import-progress-bar').style.transform = 'scaleX(' + ((i + chunk.length) / total) + ')';
       }

@@ -446,6 +446,8 @@
         cambiarCategoria(vis[0]);
       }
       if (typeof nexusRenderCatsModal === 'function') nexusRenderCatsModal();
+      // reorder/visibilidad tambien afectan nav, stats, match e import tabs
+      if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
     }
     function nexusRenderCatsModal() {
       var body = document.getElementById('cats-body');
@@ -470,7 +472,7 @@
         var names = Object.keys(p.presets || {});
         row.innerHTML = names.length ? names.map(function(nm) {
           return '<span class="cat-preset-wrap"><button type="button" class="cat-preset-chip" data-act="catsApplyPreset" data-args=\'' + nexusJQ([nm]) + '\'>' + escaparHTML(nm) + '</button>' +
-            '<button type="button" class="cat-preset-del" data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\'" title="' + escaparHTML(t('cats.preset.del')) + '" aria-label="' + escaparHTML(t('cats.preset.del')) + '">×</button></span>';
+            '<button type="button" class="cat-preset-del" data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\' title="' + escaparHTML(t('cats.preset.del')) + '" aria-label="' + escaparHTML(t('cats.preset.del')) + '">×</button></span>';
         }).join('') : '<span class="cats-presets-empty">' + escaparHTML(t('cats.presets.empty')) + '</span>';
       }
       catsBindDrag();
@@ -787,6 +789,8 @@
       document.addEventListener('touchstart', function(e) {
         if (e.touches.length !== 1) { swipeIgnorado = true; return; }
         const t = e.target;
+        // nexus-lightbox se crea on-demand: puede no existir aun en el DOM
+        var _lbEl = document.getElementById('nexus-lightbox');
         const hayModal =
           document.getElementById('modal').style.display === 'flex' ||
           document.getElementById('modal-papelera').style.display === 'flex' ||
@@ -804,6 +808,9 @@
           document.body.classList.contains('nexus-tour-lock') ||
           document.getElementById('panel-filtros').classList.contains('open') ||
           document.getElementById('touch-inbox').style.display === 'flex' ||
+          document.getElementById('search-sheet').style.display === 'flex' ||
+          document.getElementById('add-sheet').style.display === 'flex' ||
+          (_lbEl && _lbEl.style.display === 'flex') ||
           (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open'));
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -1255,7 +1262,9 @@
       }
 
       var grid = document.getElementById('grid');
-      if (NEXUS.state.currentCategory === cat) {
+      // con cache stale ya se pintaron los items — no taparlos con skeletons
+      // (si la red falla, el catch los dejaria congelados para siempre)
+      if (NEXUS.state.currentCategory === cat && !_stale) {
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
@@ -1285,6 +1294,9 @@
             grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
           }
         } else if (NEXUS.state.currentCategory === cat) {
+          // habia datos (cache fresh o stale en memoria): repintar por si el
+          // skeleton los tapo, y avisar
+          if (_stale) filtrarItems();
           showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
         }
       });
@@ -1749,6 +1761,9 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var t = e.target;
+      // si el foco esta en un control interactivo real (p.ej. el boton de
+      // filtros dentro de .dock-search-pill), su activacion nativa manda
+      if (t && t.closest && t.closest('button, input, select, textarea, a[href], [contenteditable]')) return;
       var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act], .dock-search-pill[role="button"]') : null;
       if (!el) return;
       e.preventDefault();
@@ -3601,9 +3616,12 @@
       return (d.textContent || '').trim();
     }
 
-    function nexusFuenteCandsHtml(items, srcName) {
+    function nexusFuenteCandsHtml(items, srcName, opts) {
       var box = document.getElementById('fuente-cands');
       if (!box) return;
+      // opts.noSave: el click no hace upsert en item_couple_fields — lo usa
+      // AnkerGames, donde "elegir" solo abre la ficha para verificacion manual
+      var _noSave = !!(opts && opts.noSave);
       if (!items.length) {
         box.innerHTML = '<div class="fuente-cand-empty">' + escaparHTML(t('fuente.nores')) + '</div>';
         return;
@@ -3621,7 +3639,7 @@
           if (input) input.value = url;
           box.innerHTML = '';
           // elegir = guardar directo (un clic menos)
-          if (input) {
+          if (input && !_noSave) {
             var v = input.value.trim();
             var ctx = nexusFuenteCtxValido();
             if (v && ctx) {
@@ -3673,7 +3691,7 @@
             title: title + ' — AnkerGames',
             url: 'https://ankergames.net/game/' + slug,
             date: t('fuente.verify')
-          }], 'AnkerGames');
+          }], 'AnkerGames', { noSave: true });
           // para este candidato "elegir" abre la web en vez de guardar slug
           box.querySelectorAll('.fuente-cand').forEach(function(el) {
             el.addEventListener('click', function() {
@@ -4486,11 +4504,17 @@
     // focus trap: Tab cicla solo dentro del .modal-content visible
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
-      var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-perfil','modal-ajustes','modal'].forEach(function(mid) {
-        var el = document.getElementById(mid);
-        if (el && el.style.display === 'flex') open = el;
-      });
+      // el modal activo es la cima del overlay stack — iterar la lista de
+      // IDs dejaba 'modal' (el detalle, siempre al fondo) ganar el foco
+      var _topOv = NEXUS.state._ovStack[NEXUS.state._ovStack.length - 1];
+      var open = _topOv ? document.getElementById(_topOv) : null;
+      if (!open || open.style.display !== 'flex') {
+        open = null;
+        ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-perfil','modal-ajustes','modal'].forEach(function(mid) {
+          var el = document.getElementById(mid);
+          if (el && el.style.display === 'flex') open = el;
+        });
+      }
       if (!open) return;
       var items = open.querySelectorAll('.modal-content button, .modal-content input, .modal-content select, .modal-content textarea, .modal-content a[href], .modal-content summary, .modal-content [tabindex]');
       var vis = Array.prototype.filter.call(items, function(el) { return el.offsetParent !== null && !el.disabled; });
@@ -5013,6 +5037,10 @@
       }, 280);
     }
     function nexusCloseLightbox() {
+      // se abre via nexusOverlayOpen (pushState + _ovStack): al cerrar por
+      // UI hay que sacarlo del stack o el siguiente "atras" cierra dos capas
+      var _si = NEXUS.state._ovStack.indexOf('nexus-lightbox');
+      if (_si !== -1) NEXUS.state._ovStack.splice(_si, 1);
       var lb = document.getElementById('nexus-lightbox');
       if (lb) {
         lb.style.opacity = '0';

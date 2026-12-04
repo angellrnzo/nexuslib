@@ -351,7 +351,7 @@ Deno.serve(async (req: Request) => {
 
   for (const prof of recipients) {
     try {
-      const ntf = ((prof.preferences as Record<string, unknown>).notifications || {}) as NtfPrefs;
+      const ntf = (((prof.preferences as Record<string, unknown> | null) || {}).notifications || {}) as NtfPrefs;
       if (ntf.enabled === false) continue; // interruptor maestro apagado
       const uid = prof.id as string;
       const webhook = validWebhook(ntf.discord_webhook) ? ntf.discord_webhook : null;
