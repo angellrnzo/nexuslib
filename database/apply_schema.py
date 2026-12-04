@@ -65,7 +65,6 @@ FILES = [
     "38_presente_solo_pareja.sql",
     "39_import_casts.sql",
     "40_shared_note_destinatario.sql",
-    "41_privado_flag.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,

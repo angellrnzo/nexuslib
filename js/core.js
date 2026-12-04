@@ -1900,11 +1900,7 @@
         // activo en su biblioteca sin veto de privacidad): asi el tab de
         // la persona sale siempre en items del catalogo compartido, aunque
         // aun no tenga tracking -> datos vacios, no seccion invisible.
-        // EXCEPCION mig 41: privado{suf}=true (pareja, item activo en su
-        // biblioteca pero tracking is_private) -> tab bloqueado visible.
-        var oculto = it['visible' + p.suffix] === false
-                  && it['presente' + p.suffix] !== true
-                  && it['privado' + p.suffix] !== true;
+        var oculto = it['visible' + p.suffix] === false && it['presente' + p.suffix] !== true;
         if (acc) acc.style.display = oculto ? 'none' : '';
         if (tab) tab.style.display = oculto ? 'none' : '';
         if (!oculto) { visibles++; if (!primeraVisible) primeraVisible = p; }
@@ -1932,7 +1928,7 @@
         var fresh = r.data;
         var changed = false;
         Object.keys(fresh).forEach(function(k) {
-          if (/^(visible|presente|privado|estado|estrellas|deseado|progreso|nota)/.test(k) && fresh[k] !== it[k]) {
+          if (/^(visible|presente|estado|estrellas|deseado|progreso|nota)/.test(k) && fresh[k] !== it[k]) {
             it[k] = fresh[k]; changed = true;
           }
         });

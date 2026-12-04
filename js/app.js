@@ -2043,15 +2043,8 @@
           // chip visible si hay datos visibles O la persona esta 'presente'
           // (item activo en su biblioteca sin veto) — igual que las tabs
           // del modal: ambos miembros de la pareja salen siempre.
-          // privado{suf} (mig 41): pareja con tracking privado -> chip
-          // bloqueado "Privado" en vez de ocultarse sin explicacion.
-          var esPrivado = it['privado' + p.suffix] === true && !p.mine;
-          var vis = it['visible' + p.suffix] !== false || it['presente' + p.suffix] === true || esPrivado;
+          var vis = it['visible' + p.suffix] !== false || it['presente' + p.suffix] === true;
           if (!vis) return;
-          if (esPrivado) {
-            chipsHTML += `<div class="status-chip status-none" style="${nexusPersonaChipStyle(p)};opacity:.75">${nexusPersonaDot(p, 13)} ${svgIcon('i-lock', 'ico-sm')} ${escaparHTML(t('pa.privado'))}</div>`;
-            return;
-          }
           var est = it['estado' + p.suffix] || 'No jugado';
           var cls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
           var lbl = (!est || est === 'No jugado') ? t('grid.pend') : metaTr(est);
@@ -2267,19 +2260,8 @@
 
     // HTML de una sección de persona en el modal (dinámico multi-vínculo)
     // sinSummary=true en modo tabs: el resumen (sum-*) vive en el tab, no aqui
-    function nexusPersonaAccordionHTML(p, esLectura, showProg, sinSummary, privado) {
+    function nexusPersonaAccordionHTML(p, esLectura, showProg, sinSummary) {
       var k = p.key, n = p.suffix, lbl = p.label || k;
-      // persona con tracking privado (mig 41, solo pareja): panel con aviso,
-      // sin controles — los IDs sum-*/prog-*/etc no se renderizan y el init
-      // del modal los salta para esta persona
-      if (privado) {
-        return '<div class="player-accordion is-remote is-privado" id="acc-' + k + '" style="--pa:' + p.color + ';--pa-soft:' + p.color + '22;">' +
-          '<div class="player-details" inert><div class="pd-inner">' +
-            '<div class="pa-privado-aviso">' + svgIcon('i-lock', 'ico-sm') +
-              ' <strong>' + escaparHTML(lbl) + '</strong> ' + escaparHTML(t('pa.privadodetail')) + '</div>' +
-          '</div></div>' +
-        '</div>';
-      }
       var progDisp = showProg ? 'block' : 'none';
       var chapDisp = esLectura ? 'block' : 'none';
       // horas jugadas: solo Juegos y solo la persona propia (las horas no
@@ -2362,22 +2344,16 @@
       var est = it['estado' + p.suffix] || 'No jugado';
       var chipCls = est === 'Completado' ? 'status-done' : (est === 'En proceso' ? 'status-playing' : 'status-none');
       var pcStyle = p.color ? ' style="--pc:' + p.color + '"' : '';
-      // privado{suf} (mig 41): vinculo pareja, item activo en su biblioteca
-      // pero tracking is_private -> tab bloqueado con candado, sin datos.
-      // OJO: !p.mine — privado{my_suf} es MI propio is_private (no bloquearme)
-      var priv = !p.mine && it['privado' + p.suffix] === true;
-      var miniHTML = priv
-        ? '<span class="status-chip status-none pa-privado-chip" style="' + nexusPersonaChipStyle(p) + '">' +
-          svgIcon('i-lock', 'ico-sm') + ' ' + escaparHTML(t('pa.privado')) + '</span>'
-        : '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '" style="' + nexusPersonaChipStyle(p) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
-          '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
-          '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
-          '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>';
-      return '<button type="button" class="persona-tab' + (priv ? ' is-privado' : '') + '"' + pcStyle + ' role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" aria-controls="acc-' + escaparHTML(k) + '" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
+      return '<button type="button" class="persona-tab"' + pcStyle + ' role="tab" data-ptab="' + escaparHTML(k) + '" aria-selected="false" aria-controls="acc-' + escaparHTML(k) + '" data-act="nexusPersonaSwitch" data-args="[&quot;' + k + '&quot;]">' +
         '<span class="pa-avatar" style="background:' + p.color + ';"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#' + nexusProfGenderId(p) + '"/></svg></span>' +
         '<span class="ptab-info">' +
           '<span class="ptab-name">' + escaparHTML(lbl) + '</span>' +
-          '<span class="ptab-mini">' + miniHTML + '</span>' +
+          '<span class="ptab-mini">' +
+            '<span class="status-chip ' + chipCls + '" id="sum-status-' + escaparHTML(k) + '" style="' + nexusPersonaChipStyle(p) + '">' + escaparHTML(metaTr(est) || t('pa.pendiente')) + '</span>' +
+            '<span class="preview-stars no-stars" id="sum-stars-' + escaparHTML(k) + '">' + t('pa.sinnota') + '</span>' +
+            '<span id="sum-wish-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm ico-wish"><use href="#i-heart-fill"/></svg></span>' +
+            '<span id="sum-note-' + escaparHTML(k) + '" style="display:none;"><svg class="ico ico-sm txt-accent"><use href="#i-note"/></svg></span>' +
+          '</span>' +
         '</span></button>';
     }
 
@@ -2509,19 +2485,16 @@
           pers.map(function(p) { return nexusPersonaTabHTML(it, p); }).join('') + '</div>' +
         '<div class="tracking-panels">' +
           pers.map(function(p) {
-            return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode, !p.mine && it['privado' + p.suffix] === true);
+            return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
           }).join('') +
         '</div>' :
         pers.map(function(p) {
-          return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode, !p.mine && it['privado' + p.suffix] === true);
+          return nexusPersonaAccordionHTML(p, esLectura, showProg, tabsMode);
         }).join('')
       );
       nexusPersonasApplyLayout(wrap);
       pers.forEach(function(p) {
         var k = p.key;
-        // persona privada (mig 41): su acordeon es solo el aviso — no hay
-        // controles que inicializar (prog-, note-, stars-, etc no existen)
-        if (!p.mine && it['privado' + p.suffix] === true) return;
         var est = it['estado' + p.suffix] || 'No jugado';
         var pts = it['estrellas' + p.suffix] || 0;
         var wish = Boolean(it['deseado' + p.suffix]);
