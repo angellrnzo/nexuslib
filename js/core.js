@@ -1317,7 +1317,8 @@
     }
     var VINCULOS_FIELDS = [
       ['status', 'vf.status'], ['rating', 'vf.rating'], ['wishlist', 'vf.wishlist'],
-      ['progress', 'vf.progress'], ['notes', 'vf.notes'], ['edition', 'vf.edition']
+      ['progress', 'vf.progress'], ['notes', 'vf.notes'], ['edition', 'vf.edition'],
+      ['mods', 'vf.mods']
     ];
 
     function visSel(pid) {

@@ -59,6 +59,7 @@ FILES = [
     "32_audit_fixes.sql",
     "33_debt_indexes.sql",
     "34_pareja_visibility.sql",
+    "35_visibilidad_defaults.sql",
 ]
 
 # Deltas idempotentes (02+): seguros de re-correr — create or replace,
