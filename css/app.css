@@ -2193,7 +2193,8 @@
          anade un sheet nuevo, solo hay que sumarlo a esta lista. */
       .modal-content::before,
       .menu-panel::before,
-      .touch-inbox-card::before {
+      .touch-inbox-card::before,
+      .filter-panel::before {
         content: ''; display: block; flex-shrink: 0;
         width: 36px; height: 4px; border-radius: 2px;
         background: color-mix(in srgb, var(--bright) 28%, transparent);
@@ -2238,6 +2239,125 @@
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
       /* evita auto-zoom de iOS en inputs <16px */
       .modal-input, .progress-input, .status-select, .horas-input, .ns-wrap input { font-size: 16px; }
+
+      /* ===== BOTTOM DOCK + TOP SHEETS (spec v2 — solo <=768px) =====
+         .controls se oculta del todo: sus nodos viven reubicados en el
+         dock/sheets por nexusSyncChromeLayout (mismos IDs, mismos handlers).
+         !important necesario: cambiarCategoria escribe display inline en
+         #main-controls-box y sin el el 'flex' inline ganaria al display:none. */
+      .controls { display: none !important; }
+      .top-header { transition: transform var(--t-base) var(--ease-out); }
+      /* retraccion al scroll: ocultar el header entero (top = 10px+safe,
+         la tabs miden ~54px -> -100% - offset las saca del viewport) */
+      .top-header.is-retracted { transform: translateY(calc(-100% - 10px - env(safe-area-inset-top, 0px))); }
+      body.offline .top-header.is-retracted { transform: translateY(calc(-100% - 48px - env(safe-area-inset-top, 0px))); }
+      body.view-stats .top-header { transform: none !important; }
+      /* hueco inferior del grid para que la ultima fila no quede tras el dock */
+      body:not(.view-stats) { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+      .bottom-dock {
+        display: flex; align-items: center; gap: 8px;
+        position: fixed; left: 10px; right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        height: 60px; padding: 0 8px;
+        background: color-mix(in srgb, var(--panel-deep) 90%, transparent);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+        border-radius: 20px;
+        box-shadow: var(--shadow-base);
+        z-index: var(--layer-dropdown);
+      }
+      body.view-stats .bottom-dock,
+      html.modal-open .bottom-dock,
+      body.modal-open .bottom-dock { display: none; }
+
+      .dock-search-pill {
+        flex: 1; min-width: 0; height: 44px;
+        display: flex; align-items: center; gap: 8px;
+        padding: 0 6px 0 12px;
+        background: color-mix(in srgb, var(--panel) 80%, transparent);
+        border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+        border-radius: 22px;
+        color: var(--muted); font-size: 13px; font-weight: 700;
+        cursor: pointer; -webkit-tap-highlight-color: transparent;
+      }
+      .dock-search-pill .ico { color: var(--muted); flex-shrink: 0; }
+      .dock-pill-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+      .dock-pill-slot { display: flex; align-items: center; flex-shrink: 0; }
+      .dock-pill-slot .btn-circle { width: 32px; height: 32px; }
+      .dock-add-cta {
+        flex-shrink: 0; height: 44px; padding: 0 15px;
+        display: inline-flex; align-items: center; gap: 6px;
+        border: none; border-radius: 22px;
+        background: var(--accent); color: var(--bg);
+        font-family: inherit; font-size: 13px; font-weight: 800;
+        cursor: pointer; -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
+        transition: transform var(--t-fast) var(--ease-out);
+      }
+      .dock-add-cta:active { transform: scale(.96); }
+      .dock-menu-slot { display: flex; align-items: center; flex-shrink: 0; }
+      .dock-menu-slot .menu-wrap { position: relative; display: flex; align-items: center; }
+      .dock-badge {
+        position: absolute; top: -5px; right: -5px; z-index: 2;
+        min-width: 18px; height: 18px; padding: 0 5px;
+        border-radius: 99px; background: var(--wish); color: var(--bright);
+        font-size: 10px; font-weight: 800; line-height: 18px; text-align: center;
+        border: 2px solid var(--bg);
+      }
+
+      /* top-sheets: backdrop propio + panel anclado arriba (teclado virtual
+         no comprime el viewport en iOS — el input arriba sigue visible y
+         el dropdown abre hacia abajo de forma natural) */
+      .top-sheet-overlay {
+        position: fixed; inset: 0; z-index: var(--layer-modal);
+        display: none; opacity: 0; flex-direction: column;
+        background: color-mix(in srgb, var(--bg) 70%, transparent);
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+        transition: opacity var(--t-base) var(--ease-out);
+      }
+      .top-sheet-panel {
+        margin: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
+        border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+        border-radius: 16px; padding: 12px;
+        display: flex; flex-direction: column; gap: 8px;
+        max-height: 62dvh; overflow-y: auto;
+        box-shadow: var(--shadow-popover);
+      }
+      .top-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .top-sheet-title { font-size: 12px; font-weight: 800; color: var(--bright); }
+      .top-sheet-close {
+        width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+        border: 1px solid color-mix(in srgb, var(--bright) 12%, transparent);
+        background: transparent; color: var(--muted); cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .top-sheet-body > * { width: 100%; }
+      .top-sheet-body .search-wrapper, .top-sheet-body .add-wrapper { height: 44px; }
+      .top-sheet-body .action-bar { justify-content: flex-end; }
+      .top-sheet-body .action-bar .btn-circle { width: 40px; height: 40px; }
+
+      /* filter-panel -> bottom-sheet (mismo patron que .menu-panel;
+         top/max-height inline de posicionarPanelFiltros se anulan con
+         !important y el guard JS los limpia) */
+      .filter-panel {
+        top: auto !important; bottom: 0; left: 0; right: 0; max-width: none; width: 100%;
+        border-radius: 16px 16px 0 0;
+        max-height: 78dvh !important;
+        transform: translateY(105%); transform-origin: bottom center;
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s linear var(--t-slow);
+        z-index: calc(var(--layer-dropdown) + 2);
+      }
+      .filter-panel.open {
+        transform: translateY(0);
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s;
+      }
+
+      /* el FAB de actividad ya no existe en movil: su funcion pasa al
+         item "Actividad" del menu-panel (con su propio badge) */
+      .touch-fab { display: none; }
     }
     @media (max-width: 600px) {
       .stats-prof-btn, .stats-cat-btn { font-size: 0; gap: 0; padding: 9px 10px; }

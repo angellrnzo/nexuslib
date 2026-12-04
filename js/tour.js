@@ -49,6 +49,10 @@ function nexusTourStart() {
   document.body.classList.add('nexus-tour-lock');
   // marcar al INICIAR: un reload por cambio de idioma no debe repetir el tour
   if (typeof nexusMarkOnboarded === 'function') nexusMarkOnboarded();
+  // las tabs pueden estar retráctiles por scroll: el spotlight las necesita
+  var _th = document.querySelector('.top-header');
+  if (_th) _th.classList.remove('is-retracted');
+  if (typeof nexusSyncHeaderSpace === 'function') nexusSyncHeaderSpace();
   nexusTourRenderChrome();
   nexusTourGo(0);
   window.addEventListener('resize', nexusTourReposition);
@@ -83,7 +87,14 @@ function nexusTourGo(i) {
 function nexusTourAnchor() {
   var paso = NEXUS_TOUR.pasos[NEXUS_TOUR.idx];
   if (!paso) return null;
-  var el = document.querySelector(paso.sel);
+  // <=768px los inputs viven dentro de los top-sheets (cerrados durante
+  // el tour): el spotlight apunta al trigger del dock que los abre
+  var sel = paso.sel;
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    if (sel === '#inputBuscar') sel = '#btn-search-trigger';
+    else if (sel === '#btn-add') sel = '#btn-add-trigger';
+  }
+  var el = document.querySelector(sel);
   if (!el || !el.getBoundingClientRect) return null;
   var r = el.getBoundingClientRect();
   if (!r.width && !r.height) return null;

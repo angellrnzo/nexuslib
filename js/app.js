@@ -37,8 +37,12 @@
       'modal-ayuda': function() { cerrarAyudaModal(); },
       'modal-perfil': function() { cerrarPerfilModal(); },
       'modal-ajustes': function() { cerrarAjustesModal(); },
+      'search-sheet': function() { nexusCloseTopSheet('search'); },
+      'add-sheet': function() { nexusCloseTopSheet('add'); },
     };
     NEXUS.state._modalCloseMap = [
+      ['search-sheet', function() { nexusCloseTopSheet('search'); }],
+      ['add-sheet', function() { nexusCloseTopSheet('add'); }],
       ['modal-perfil', cerrarPerfilModal],
       ['modal-ajustes', cerrarAjustesModal],
       ['modal-vinculos', cerrarVinculosModal],
@@ -841,6 +845,7 @@
       configurarFiltrosCategoria(_homeCat);
       applyStaticI18n();
       nexusRenderCatTabs();
+      nexusSyncChromeLayout();
       cargarCategoria(_homeCat, false);
       // ancla de historial: la categoria inicial es la entrada base del
       // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
@@ -881,6 +886,12 @@
     function nexusOverlayOpen(id) {
       var el = document.getElementById(id);
       if (!el) return;
+      // un modal real abierto encima cierra cualquier top-sheet vivo
+      // (los sheets abren via nexusOverlayOpen pero nunca coexisten con modales)
+      if (id !== 'search-sheet' && id !== 'add-sheet') {
+        nexusCloseTopSheet('search');
+        nexusCloseTopSheet('add');
+      }
       var i = NEXUS.state._ovStack.indexOf(id);
       if (i !== -1) NEXUS.state._ovStack.splice(i, 1); // re-apertura: una sola entrada
       NEXUS.state._ovStack.push(id);
@@ -1332,6 +1343,13 @@
       var panel = document.getElementById('panel-filtros');
       var box = document.getElementById('main-controls-box');
       if (!panel || !box) return;
+      // <=768px el panel es bottom-sheet (CSS): top/max-height inline
+      // lo romperian — limpiarlos por si quedaron de una apertura desktop
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        panel.style.top = '';
+        panel.style.maxHeight = '';
+        return;
+      }
       var bottom = box.getBoundingClientRect().bottom;
       panel.style.top = Math.max(8, bottom + 8) + 'px';
       panel.style.maxHeight = Math.max(200, window.innerHeight - bottom - 16) + 'px';
@@ -1343,16 +1361,143 @@
     });
 
     // el header fijo puede cambiar de alto — el padding-top del body
-    // debe seguir su borde real o el grid queda tapado por el header
+    // debe seguir su borde real o el grid queda tapado por el header.
+    // Medida transform-independiente (offsetTop/offsetHeight, no
+    // getBoundingClientRect): con .is-retracted el rect del header se
+    // mueve con la animacion y daria un padding-top intermedio erróneo.
     function nexusSyncHeaderSpace() {
       // en vista Perfil el unico elemento común es la barra de categorias —
       // el espacio se mide desde ella, no desde todo el header
       var isStats = document.body.classList.contains('view-stats');
-      var h = isStats ? document.querySelector('.category-tabs') : document.querySelector('.top-header');
-      if (!h) return;
-      var bottom = h.getBoundingClientRect().bottom;
+      var header = document.querySelector('.top-header');
+      var h = isStats ? document.querySelector('.category-tabs') : header;
+      if (!h || !header) return;
+      // en vista Yo las tabs quedan fijas (nunca retráctiles): limpiar el
+      // estado para que el padding-top no quede calculado como si estuvieran
+      // ocultas
+      if (isStats && header.classList.contains('is-retracted')) {
+        header.classList.remove('is-retracted');
+      }
+      var topPx = parseFloat(getComputedStyle(header).top) || 0;
+      var bottom = isStats
+        ? topPx + h.offsetTop + h.offsetHeight
+        : topPx + header.offsetHeight;
+      if (header.classList.contains('is-retracted')) {
+        // tabs ocultas: solo el offset superior del header (safe-area)
+        document.body.style.paddingTop = (topPx + 4) + 'px';
+        return;
+      }
       document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 10 : 6)) + 'px';
     }
+
+    // ---- bottom dock + top sheets (spec v2, <=768px) ----
+    // Los controles del header NO se duplican: en movil sus nodos se
+    // REUBICAN (mismos IDs -> handlers intactos) — search-wrapper y
+    // btn-toggle-filtros al dock/sheets, add-wrapper+action-bar al
+    // add-sheet, menu-wrap al dock. >=769px vuelven a .controls-row.
+    function nexusSyncChromeLayout() {
+      var mobile = window.matchMedia('(max-width: 768px)').matches;
+      var rows = document.querySelectorAll('#main-controls-box .controls-row');
+      var row1 = rows[0], row2 = rows[1];
+      var searchWrap = document.getElementById('search-wrapper-box');
+      var addWrap = document.getElementById('add-wrapper-box');
+      var actionBar = document.querySelector('#main-controls-box .action-bar');
+      var btnFiltros = document.getElementById('btn-toggle-filtros');
+      var menuWrap = document.querySelector('#main-controls-box .menu-wrap');
+      var searchBody = document.getElementById('search-sheet-body');
+      var addBody = document.getElementById('add-sheet-body');
+      var filterSlot = document.getElementById('dock-filter-slot');
+      var menuSlot = document.getElementById('dock-menu-slot');
+      if (!searchWrap || !addWrap || !row1 || !row2) return;
+      if (mobile) {
+        // cerrar overlays que contienen nodos a punto de moverse
+        nexusCloseTopSheet('search');
+        nexusCloseTopSheet('add');
+        if (searchBody) searchBody.appendChild(searchWrap);
+        if (addBody) {
+          addBody.appendChild(addWrap);
+          if (actionBar) addBody.appendChild(actionBar);
+        }
+        if (filterSlot && btnFiltros) filterSlot.appendChild(btnFiltros);
+        if (menuSlot && menuWrap) menuSlot.appendChild(menuWrap);
+      } else {
+        // restaurar orden original dentro de cada controls-row
+        // (cada fila contiene solo sus nodos: append preserva el orden)
+        var r1 = [searchWrap, btnFiltros, menuWrap].filter(Boolean);
+        var r2 = [addWrap, actionBar].filter(Boolean);
+        r1.forEach(function(n) { row1.appendChild(n); });
+        r2.forEach(function(n) { row2.appendChild(n); });
+      }
+    }
+
+    function nexusOpenTopSheet(which) {
+      var id = which + '-sheet';
+      var el = document.getElementById(id);
+      if (!el || el.style.display === 'flex') return;
+      // reciprocidad: los paneles transitorios se cierran (mismo patron
+      // que toggleTouchInbox/toggleFiltros)
+      cerrarMenuPanel();
+      var fp = document.getElementById('panel-filtros');
+      if (fp && fp.classList.contains('open')) {
+        fp.classList.remove('open');
+        var fb = document.getElementById('btn-toggle-filtros');
+        if (fb) fb.classList.remove('active');
+      }
+      cerrarBusquedaAgregar();
+      cerrarTouchInbox();
+      nexusOverlayOpen(id);
+      if (which === 'add') {
+        var title = document.getElementById('add-sheet-title');
+        if (title) title.textContent = tf('dock.addto', { cat: t('cat.' + (NEXUS.state.currentCategory || '')) });
+      }
+      setTimeout(function() {
+        var inp = el.querySelector('input');
+        if (inp) inp.focus();
+      }, 80);
+    }
+
+    function nexusCloseTopSheet(which) {
+      var id = which + '-sheet';
+      var el = document.getElementById(id);
+      if (!el || el.style.display !== 'flex') return;
+      el.style.opacity = '0';
+      setTimeout(function() {
+        if (el.style.opacity === '0') el.style.display = 'none';
+      }, 200);
+      var si = NEXUS.state._ovStack.indexOf(id);
+      if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
+      var inp = el.querySelector('input');
+      if (inp && document.activeElement === inp) inp.blur();
+    }
+
+    // retraccion de .category-tabs al hacer scroll hacia abajo (solo movil,
+    // nunca en vista Yo); al subir o volver arriba reaparecen al instante.
+    var _dockScrollY = 0;
+    window.addEventListener('scroll', function() {
+      if (!window.matchMedia('(max-width: 768px)').matches) return;
+      var header = document.querySelector('.top-header');
+      if (!header) return;
+      if (document.body.classList.contains('view-stats')) {
+        if (header.classList.contains('is-retracted')) {
+          header.classList.remove('is-retracted');
+          nexusSyncHeaderSpace();
+        }
+        return;
+      }
+      var y = window.scrollY || 0;
+      var retracted = header.classList.contains('is-retracted');
+      if (!retracted && y > 28 && y > _dockScrollY + 4) {
+        header.classList.add('is-retracted');
+        nexusSyncHeaderSpace();
+      } else if (retracted && (y < _dockScrollY - 4 || y <= 12)) {
+        header.classList.remove('is-retracted');
+        nexusSyncHeaderSpace();
+      }
+      _dockScrollY = y;
+    }, { passive: true });
+
+    // resize/orientacion: reubicar nodos del chrome entre header y dock
+    window.matchMedia('(max-width: 768px)').addEventListener('change', nexusSyncChromeLayout);
 
     // ---- menu hamburguesa ----
     function toggleMenu(e) {
@@ -1456,7 +1601,7 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var t = e.target;
-      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act]') : null;
+      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act], .dock-search-pill[role="button"]') : null;
       if (!el) return;
       e.preventDefault();
       var fn = window[el.dataset.act];
@@ -4188,7 +4333,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox', 'search-sheet', 'add-sheet'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -4205,7 +4350,7 @@
           if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox', 'search-sheet', 'add-sheet']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;

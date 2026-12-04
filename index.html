@@ -129,6 +129,7 @@
             <button class="btn btn-circle" id="btn-menu" data-act="toggleMenu" title="Menú" data-i18n-title="tip.menu">
               <svg class="ico"><use href="#i-menu"/></svg>
             </button>
+            <span id="dock-menu-badge" class="menu-badge dock-badge">0</span>
           </div>
         </div>
 
@@ -155,6 +156,44 @@
       </div>
     </div>
 
+    <!-- BOTTOM DOCK (spec v2: solo <=768px por CSS; oculto en >=769px y vista Yo).
+         Los slots reciben los nodos reales reubicados por nexusSyncChromeLayout
+         (search-wrapper / add-wrapper+action-bar / btn-toggle-filtros / menu-wrap)
+         — mismos IDs, mismos handlers, sin duplicar DOM. -->
+    <div id="bottom-dock" class="bottom-dock">
+      <div class="dock-search-pill" id="btn-search-trigger" role="button" tabindex="0" data-act="nexusOpenTopSheet" data-args='["search"]'>
+        <svg class="ico"><use href="#i-search"/></svg>
+        <span class="dock-pill-label" data-i18n="dock.search">Buscar…</span>
+        <span class="dock-pill-slot" id="dock-filter-slot"></span>
+      </div>
+      <button type="button" class="dock-add-cta" id="btn-add-trigger" data-act="nexusOpenTopSheet" data-args='["add"]'>
+        <svg class="ico"><use href="#i-plus"/></svg>
+        <span data-i18n="dock.add">Añadir</span>
+      </button>
+      <span class="dock-menu-slot" id="dock-menu-slot"></span>
+    </div>
+
+    <!-- TOP SHEETS: reciben .search-wrapper y .add-wrapper+.action-bar en movil.
+         Se abren via nexusOverlayOpen ( pila _ovStack + pushState + modal-open ). -->
+    <div id="search-sheet" class="top-sheet-overlay" data-act="nexusCloseTopSheet" data-args='["search"]'>
+      <div class="top-sheet-panel" data-stop="1">
+        <div class="top-sheet-head">
+          <span class="top-sheet-title" data-i18n="dock.search">Buscar</span>
+          <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["search"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="top-sheet-body" id="search-sheet-body"></div>
+      </div>
+    </div>
+    <div id="add-sheet" class="top-sheet-overlay" data-act="nexusCloseTopSheet" data-args='["add"]'>
+      <div class="top-sheet-panel" data-stop="1">
+        <div class="top-sheet-head">
+          <span class="top-sheet-title" id="add-sheet-title"></span>
+          <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["add"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="top-sheet-body" id="add-sheet-body"></div>
+      </div>
+    </div>
+
     <div id="menu-panel" class="menu-panel">
       <div class="menu-label" data-i18n="menu.sec.actions">Acciones</div>
       <button class="menu-item" data-act="menuRun" data-args='["abrirMatchModal"]'>
@@ -168,6 +207,10 @@
       </button>
       <button class="menu-item" data-act="menuRun" data-args='["abrirCalendarioLanzamientos"]'>
         <svg class="ico ico-sm txt-links"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["toggleTouchInbox"]'>
+        <svg class="ico ico-sm"><use href="#i-bell"/></svg> <span data-i18n="menu.activity">Actividad</span>
+        <span id="touch-menu-badge" class="menu-badge">0</span>
       </button>
       <div class="menu-label" data-i18n="menu.sec.manage">Gestión</div>
       <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
