@@ -1,0 +1,100 @@
+  }
+  ```
+  `catalog-ttl-refresh/index.ts`:
+  ```ts
+  function toApiId(category: Category, storedId: string): string {
+    const id = String(storedId || '').trim();
+    if (PROVIDER_PREFIX.test(id)) return id;
+    ...
+  }
+  ```
+- **Fix**: Centralizar `toApiId` en `_shared/providers.ts` y exportarla a ambas funciones.
+
+---
+
+### [baja] css/app.css:478,1221 — Colores hexadecimales literales violando DISENO.md (§1, §8.3)
+- **Descripción**: DISENO.md prohíbe colores fijos en componentes sin tokens o sin `color-mix`. Se detectan `#1b1405` hardcodeado en `#offline-banner` y `#fff` literal en `.touch-fab-badge`.
+- **Evidencia**:
+  - `css/app.css:478`: `color: #1b1405;`
+  - `css/app.css:1221`: `color: #fff;`
+- **Fix**:
+  - En línea 478: `color: var(--on-accent);` o `color-mix(in srgb, var(--ink) 90%, transparent);`
+  - En línea 1221: `color: var(--bright);`
+
+---
+
+### [baja] css/app.css:365,1315 — Selector `.stats-profile-card` duplicado con propiedades en colisión
+- **Descripción**: La clase `.stats-profile-card` se define dos veces en distintos puntos de `css/app.css`, con valores de `padding` incompatibles (12px 16px vs 14px 16px).
+- **Evidencia**:
+  - Línea 365: `.stats-profile-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }`
+  - Línea 1315: `.stats-profile-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; }`
+- **Fix**: Unificar en una sola declaración bajo el bloque de perfil/stats:
+  ```css
+  .stats-profile-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 14px 16px;
+  }
+  ```
+
+---
+
+### [baja] supabase/functions/steam-reviews/index.ts:47 — Petición externa a Steam sin `AbortSignal.timeout`
+- **Descripción**: El `fetch` a `store.steampowered.com` no cuenta con timeout explícito a diferencia del resto de funciones (`Signal.timeout(8000)`). Si la conexión queda retenida por Cloudflare o rate-limiting de Valve, la Edge Function agota el tiempo máximo de ejecución de la instancia.
+- **Evidencia**:
+  ```ts
+  const res = await fetch('https://store.steampowered.com/app/' + appid + '/?l=spanish&cc=US', {
+    headers: { ... },
+    redirect: 'follow',
+  });
+  ```
+- **Fix**: Agregar `signal: AbortSignal.timeout(8000)`.
+
+---
+
+### [baja] index.html:565 — Clase inconsistente en botón de ediciones del modal
+- **Descripción**: En el grupo `.modal-bars-wrap`, `#btn-toggle-editions` tiene declaradas las clases `class="btn btn-trailer"`, mientras que los otros tres botones (`btn-toggle-trailer`, `btn-toggle-updates`, `btn-toggle-resenas`) tienen únicamente `class="btn-trailer"`. Esto genera discrepancias en el modelo de caja y padding al heredar las propiedades base de `.btn`.
+- **Evidencia**:
+  ```html
+  <button type="button" id="btn-toggle-editions" class="btn btn-trailer" data-act="toggleEditions">
+  ```
+- **Fix**: Homogeneizar a `class="btn-trailer"`.
+
+---
+
+## Cobertura
+
+- **Archivos CSS y HTML analizados**:
+  - `css/app.css` (tokens de color, capas z-index, selectores de tarjetas, top-sheets, media queries responsive, bottom-dock, scrollbar rules y animaciones).
+  - `index.html` (árbol DOM completo, modales `#modal`, `#modal-perfil`, `#modal-ajustes`, `#modal-collectible-manual`, `#modal-import`, atributos `data-i18n`, `data-act`, y símbolos SVG en sprite).
+  - `docs/DISENO.md` (cotejo de cumplimiento: dark-first, superficies tintadas `--pc`, uso de `color-mix`, normas de bottom-sheets y tokens de capas).
+
+- **Edge Functions auditadas (`supabase/functions/`)**:
+  - `catalog-add`: sanitización de inputs JSON (`manual-full:` / `manual-edit:`), flujos de inserción y deduplicación.
+  - `catalog-search`: rate-limiting y mapeo de categorías.
+  - `collectibles-search`: concurrencia con `Promise.allSettled` / `safe()`, aislamiento de fallos de proveedores upstream (BGG, Rebrickable, Scryfall, Discogs, VendorTools).
+  - `item-refresh`: traducción de claves de API y consistencia de idiomas.
+  - `notify-users`: consultas batch (resolución N+1), agregaciones por lotes de 200 items, lógica push VAPID y webhooks de Discord.
+  - `releases-calendar`: paginación, filtros de fecha de corte y refresco lazy.
+  - `book-editions`: resolución de obras de OpenLibrary y ordenamiento por idioma.
+  - `steam-reviews`: scrape de tooltips HTML, parseo y timeouts de red.
+  - `steam-updates`: parsing XML RSS y saneamiento de etiquetas.
+  - `push-subscribe`: validación de suscripciones y filtro anti-SSRF de endpoints.
+  - `catalog-ttl-refresh`: ciclo de actualización programada por lotes y sincronización de `metadata_updated_at`.
+  - `health`: comprobación no destructiva de claves de API de terceros.
+  - `client-errors`: persistencia e inserción controlada de errores de telemetría.
+  - `discord-announce`: particionado de payloads Discord (límite de 2000 caracteres) y marcado atómico de anuncios.
+        type:  text
+    type:     model_output
+updated:       2026-12-04T23:35:58Z
+usage:
+  initial_input_tokens:      142823
+  input_tokens_by_modality:
+    - modality:  text
+      tokens:    142823
+  total_cached_tokens:       0
+  total_input_tokens:        142823
+  total_output_tokens:       3044
+  total_thought_tokens:      13229
+  total_tokens:              159096
+  total_tool_use_tokens:     0

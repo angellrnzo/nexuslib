@@ -759,9 +759,46 @@
     // wrapper de localStorage.setItem: avisa UNA vez si la cuota (~5MB)
     // está llena en vez de fallar en silencio (try/catch vacíos)
     var _nexusLsWarned = false;
-    function nexusLsSet(k, v) {
+    var _nexusLsBatch = {};
+    var _nexusLsTimer = null;
+    function nexusLsSet(k, v, immediate) {
+      // Batching: acumula escrituras y flushea en el próximo tick
+      // a menos que immediate=true (para datos críticos como time keys)
+      if (!immediate) {
+        _nexusLsBatch[k] = v;
+        if (!_nexusLsTimer) {
+          _nexusLsTimer = setTimeout(function() {
+            _nexusLsTimer = null;
+            var batch = _nexusLsBatch;
+            _nexusLsBatch = {};
+            for (var key in batch) {
+              if (batch.hasOwnProperty(key)) _nexusLsSetRaw(key, batch[key]);
+            }
+          }, 0);
+        }
+        return;
+      }
+      _nexusLsSetRaw(k, v);
+    }
+    function _nexusLsSetRaw(k, v) {
       try { localStorage.setItem(k, v); }
       catch (e) {
+        if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
+          // Intentar liberar espacio borrando cachés viejas (excepto la actual)
+          try {
+            var prefix = 'media_lib_';
+            var keys = Object.keys(localStorage);
+            for (var i = 0; i < keys.length; i++) {
+              if (keys[i].startsWith(prefix) && keys[i] !== k) {
+                localStorage.removeItem(keys[i]);
+                var timeKey = keys[i].replace('media_lib_', 'media_lib_time_');
+                localStorage.removeItem(timeKey);
+              }
+            }
+            localStorage.setItem(k, v); // reintentar
+            return;
+          } catch (e2) {}
+        }
         if (!_nexusLsWarned && e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
           _nexusLsWarned = true;
           showToast(t('toast.lsquota'), 'warning');
@@ -864,9 +901,9 @@
       nexusSyncCatColor();
       nexusSyncAddSheetMode();
       cargarCategoria(_homeCat, false);
-      // ancla de historial: la categoria inicial es la entrada base del
-      // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
-      history.pushState({ nexusCat: _homeCat }, '', window.location.href);
+      // sin ancla de historial: home no necesita entrada propia — el back
+      // desde home debe salir de la app. Fuera de home hay UN marcador
+      // {nexusAway} (ver nexusHistAwayMark / popstate)
       setTimeout(nexusSyncHeaderSpace, 50);
       // guía inicial: tour spotlight primera vez (tour.js); flag
       // profiles.preferences.onboarded + localStorage nexus_onboarded.
@@ -961,22 +998,30 @@
         else if (dropdown.classList.contains('open') || document.activeElement === document.getElementById('inputAgregar') || document.getElementById('add-wrapper-box').classList.contains('expanded')) {
           cerrarBusquedaAgregar();
         }
+        else if (event.state && event.state.nexusAway) {
+          // aterrizamos SOBRE el marcador {nexusAway} (quedan entradas
+          // stale/transitorias encima de el): consumirlo con un back extra
+          // — el siguiente popstate cae en nexusCat/else y resuelve la vista.
+          // El flag se limpia aqui porque la entrada marcada ya no estara.
+          NEXUS.state._catMark = false;
+          history.back();
+        }
         else if (event.state && (event.state.nexusCat || event.state.nexusStats)) {
-          // entrada de categoria/stats: retroceder a la vista anterior real
-          // (sin pushState — la entrada ya existe; el back avanza de verdad)
+          // entradas de categoria/stats legacy (ya no se apilan nuevas):
+          // retroceder a la vista que la entrada describe
+          NEXUS.state._catMark = false;
           var _st = event.state.nexusStats ? 'Estadisticas' : event.state.nexusCat;
           if (_st !== NEXUS.state.currentCategory) cambiarCategoria(_st, true);
         }
         else {
-          // back = volver a la primera categoría visible (pantalla por
-          // defecto) desde cualquier vista; en ella el back se consume
-          // aqui para no salir de la app
-          var _homeCat = nexusCatVisibleIds()[0] || 'Juegos';
+          // back sin transitorios ni marcador: desde cualquier vista que no
+          // sea home -> home; ya en home NO se re-empuja nada, el back sigue
+          // su curso y sale de la app (comportamiento nativo)
+          NEXUS.state._catMark = false;
+          var _homeCat = nexusHistHomeCat();
           if (NEXUS.state.currentCategory !== _homeCat) cambiarCategoria(_homeCat, true);
-          history.pushState(null, '', window.location.href);
         }
       });
-      history.pushState(null, '', window.location.href);
 
       // bottom-sheets (menu hamburguesa / panel de filtros) en movil: el
       // primer tap fuera solo debe DESCARTARLOS — sin esto el mismo tap
@@ -1048,7 +1093,7 @@
         NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
           nexusLsSet(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
-          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()));
+          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()), true);
         } catch (e) {}
         if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
       }).catch(function(e) { console.error(e); });
@@ -1130,6 +1175,44 @@
       autocompletarAgregarDebounced();
     }
 
+    // ---- marcador de historial "fuera de home" ----
+    // En vez de apilar una entrada por categoria (el back caminaba por todo
+    // el historial), solo existe UN marcador {nexusAway} mientras la vista
+    // activa no sea la categoria home. Back desde cualquier categoria lo
+    // consume y cae al else -> home; en home no hay entradas extra -> el
+    // back sale de la app. Los transitorios (modales/sheets/paneles) siguen
+    // apilando su propia entrada y se consumen antes que el marcador.
+    function nexusHistHomeCat() { return nexusCatVisibleIds()[0] || 'Juegos'; }
+    function nexusHistClean() {
+      var mp = document.getElementById('menu-panel');
+      var fp = document.getElementById('panel-filtros');
+      var dd = document.getElementById('search-dropdown');
+      var aw = document.getElementById('add-wrapper-box');
+      var ti = document.getElementById('touch-inbox');
+      return !(NEXUS.state._ovStack && NEXUS.state._ovStack.length) &&
+        !(mp && mp.classList.contains('open')) &&
+        !(fp && fp.classList.contains('open')) &&
+        !NEXUS.state.busquedaFiltroActiva &&
+        !(dd && dd.classList.contains('open')) &&
+        !(aw && aw.classList.contains('expanded')) &&
+        !(ti && ti.style.display === 'flex');
+    }
+    function nexusHistAwayMark() {
+      if (!NEXUS.state._catMark) {
+        NEXUS.state._catMark = true;
+        history.pushState({ nexusAway: 1 }, '', window.location.href);
+      }
+    }
+    // al volver a home por UI: consumir el marcador si la pila esta limpia
+    // (si hay transitorios/stale entries encima, el popstate de nexusAway
+    // los drena solo — ver rama en el listener)
+    function nexusHistAwayConsume() {
+      if (NEXUS.state._catMark && nexusHistClean()) {
+        NEXUS.state._catMark = false;
+        history.back();
+      }
+    }
+
     function cambiarCategoria(cat, fromPop) {
       // data-act pasa el MouseEvent como ultimo arg — sin este guard
       // fromPop queda truthy y el pushState de historial nunca corre
@@ -1166,7 +1249,7 @@
         controlsBox.style.display = 'none';
         statsView.style.display = 'flex';
         document.body.classList.add('view-stats');
-        if (!fromPop) history.pushState({ nexusStats: 1 }, '', window.location.href);
+        if (!fromPop) nexusHistAwayMark();
         statsView.classList.remove('stats-exit');
         statsView.classList.remove('stats-enter');
         statsView._exitToken = (statsView._exitToken || 0) + 1;
@@ -1229,10 +1312,13 @@
       configurarFiltrosCategoria(cat);
       resetFiltros(true);
       cargarCategoria(cat, false);
-      // entrada de historial por categoria: el back retrocede de verdad
-      // por las vistas visitadas (ver popstate). fromPop = navegacion
-      // disparada por el propio back — no re-empujar
-      if (!fromPop) history.pushState({ nexusCat: cat }, '', window.location.href);
+      // marcador unico de historial: solo existe una entrada {nexusAway}
+      // mientras la vista no sea la categoria home — el back desde
+      // cualquier categoria lleva a home en un solo gesto (ver popstate)
+      if (!fromPop) {
+        if (cat === nexusHistHomeCat()) nexusHistAwayConsume();
+        else nexusHistAwayMark();
+      }
     }
 
     function cargarCategoria(cat, forzarRed) {
@@ -1272,7 +1358,7 @@
         NEXUS.state.itemsByCategory[cat] = Array.isArray(lista) ? lista : [];
         try {
           nexusLsSet(nexusMediaKey(cat), JSON.stringify(NEXUS.state.itemsByCategory[cat]));
-          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()));
+          nexusLsSet(nexusMediaTimeKey(cat), String(Date.now()), true);
         } catch (e) {}
         nexusRebuildPersonas();
         nexusRenderFilterPersonas();
@@ -1739,6 +1825,38 @@
     function menuIrEstadisticas() { cambiarCategoria('Estadisticas'); }
     function nexusSharePanelHide(k) { var p = nexusSharePanel(k); if (p) p.style.display = 'none'; }
 
+    /* Normalización central de argumentos del dispatcher data-act.
+       Los handlers invocados vía data-act reciben el MouseEvent como último
+       arg implícito. Esta utilidad permite declararlos con tipado explícito
+       y evita regresiones silenciosas (MouseEvent truthy colándose como
+       override/flag). Uso: nexusNormalizeArgs(args, ['param1', 'param2']);
+       Devuelve objeto {param1: val1, param2: val2} con conversión de tipo. */
+    function nexusNormalizeArgs(args, schema) {
+      var out = {};
+      var idx = 0;
+      for (var i = 0; i < schema.length; i++) {
+        var spec = schema[i];
+        var name = typeof spec === 'string' ? spec : spec.name;
+        var type = typeof spec === 'string' ? 'any' : (spec.type || 'any');
+        var def = typeof spec === 'string' ? undefined : spec.default;
+        var val = (idx < args.length) ? args[idx] : def;
+        idx++;
+        // El MouseEvent del dispatcher es el último elemento si sobran args
+        if (val && typeof val === 'object' && val.constructor && val.constructor.name === 'MouseEvent') {
+          val = def;
+        }
+        switch (type) {
+          case 'boolean': val = val === true || val === 'true'; break;
+          case 'number':  val = Number(val); if (isNaN(val)) val = def; break;
+          case 'string':  val = String(val); break;
+          case 'any':
+          default: break;
+        }
+        out[name] = val;
+      }
+      return out;
+    }
+
     /* Delegación global de clicks (sustituye a onclick inline):
        data-act="fn"        -> window[fn](...args, event)
        data-args='["a",1]'  -> argumentos JSON (el evento va siempre el último)
@@ -1802,9 +1920,7 @@
     function onNotaChange(el, persona) { guardarNotaJugador(persona, el.value); }
 
     function resetFiltros(noRender) {
-      // data-act siempre añade el MouseEvent como último arg: sin este guard
-      // noRender recibía el evento (truthy) y se saltaba filtrarItems()
-      if (typeof noRender !== 'boolean') noRender = false;
+      var a = nexusNormalizeArgs(arguments, [{name: 'noRender', type: 'boolean', default: false}]);
       (NEXUS.state._personas || []).forEach(function(p) {
         var e = document.getElementById('filter-est-' + p.key);
         var n = document.getElementById('filter-nota-' + p.key);
@@ -1819,7 +1935,7 @@
         if (el) el.value = 'todos';
       });
       nexusSyncPanelCustomSelects();
-      if (!noRender) filtrarItems();
+      if (!a.noRender) filtrarItems();
     }
 
     NEXUS.state.fSubcat = 'todos'; // sub-filtro Cine y Series: todos|pelicula|serie|anime
@@ -2223,8 +2339,8 @@
     }
 
     function manejarAgregar(silencioso) {
-      // data-act pasa el MouseEvent como último arg — normalizar a boolean
-      if (typeof silencioso !== 'boolean') silencioso = false;
+      var a = nexusNormalizeArgs(arguments, [{name: 'silencioso', type: 'boolean', default: false}]);
+      silencioso = a.silencioso;
       var val = document.getElementById('inputAgregar').value.trim();
       if (!val) { if (!silencioso) showToast(t('toast.addreq'), 'warning'); return; }
 
@@ -3677,7 +3793,7 @@
 
       // SteamRip: anti-bot total — solo deep-link a su búsqueda (copia manual)
       if (src === 'steamrip') {
-        window.open('https://steamrip.com/?s=' + q, '_blank', 'noopener');
+        window.open('https://steamrip.com/?s=' + q, '_blank', 'noopener,noreferrer');
         return;
       }
       // AnkerGames: sin CORS ni REST — slug predecible /game/{slug}; un solo
@@ -3695,7 +3811,7 @@
           // para este candidato "elegir" abre la web en vez de guardar slug
           box.querySelectorAll('.fuente-cand').forEach(function(el) {
             el.addEventListener('click', function() {
-              window.open(el.getAttribute('data-url'), '_blank', 'noopener');
+              window.open(el.getAttribute('data-url'), '_blank', 'noopener,noreferrer');
             });
           });
         }
@@ -3963,25 +4079,32 @@
     }
 
     function guardarTracking(persona, estrellasOverride) {
+      var a = nexusNormalizeArgs(arguments, [
+        {name: 'persona', type: 'string'},
+        {name: 'estrellasOverride', type: 'number', default: undefined}
+      ]);
       var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
-      var k = persona.toLowerCase();
+      var k = a.persona.toLowerCase();
       var est = document.getElementById('select-estado-' + k).value || 'No jugado';
       var prog = document.getElementById('prog-' + k).value;
-      // el dispatcher data-change pasa el MouseEvent como último arg —
-      // solo un number real es un override de estrellas
-      if (typeof estrellasOverride !== 'number') estrellasOverride = undefined;
-      var pts = estrellasOverride !== undefined ? estrellasOverride : (it['estrellas' + persona] || 0);
+      var pts = a.estrellasOverride !== undefined ? a.estrellasOverride : (it['estrellas' + k] || 0);
 
-      it['estado' + persona] = est;
-      it['estrellas' + persona] = pts;
-      it['progreso' + persona] = prog;
+      it['estado' + k] = est;
+      it['estrellas' + k] = pts;
+      it['progreso' + k] = prog;
 
-      actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + persona]), it['nota' + persona]);
+      actualizarResumenJugador(k, est, pts, Boolean(it['deseado' + k]), it['nota' + k]);
       try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, est, pts, prog).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      if (navigator.onLine) {
+        nexusApi.guardarProgresoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, a.persona, est, pts, prog)
+          .catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      } else {
+        nexusQueueOfflineWrite('guardarProgresoItem', NEXUS.state.currentCategory, NEXUS.state.currentItemId, a.persona, {estado: est, estrellas: pts, progreso: prog});
+        showToast(t('toast.queued'), 'info');
+      }
     }
 
     // hint de tiempo estimado (IGDB) bajo el input de horas — estimacion
@@ -4015,36 +4138,55 @@
       if (v !== null && (isNaN(v) || v < 0)) { showToast && showToast(t('err.prefix') + t('pa.horas'), 'error'); return; }
       if (v !== null && v > 9999) v = 9999;
       inp.value = v === null ? '' : v;
-      it['horas' + persona] = v;
+      it['horas' + k] = v;
       nexusUpdateTtbHint(k, it);
       try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       if (NEXUS.state.currentCategory === 'Estadisticas') renderizarEstadisticas();
-      nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
-        .catch(function(){ showToast(t('toast.savefail'), 'error'); });
+
+      if (navigator.onLine) {
+        nexusApi.guardarHorasItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, v)
+          .catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      } else {
+        nexusQueueOfflineWrite('guardarHorasItem', NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, {horas: v});
+        showToast(t('toast.queued'), 'info');
+      }
     }
 
     function toggleDeseado(persona) {
       var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
-      var nuevo = !Boolean(it['deseado' + persona]);
-      it['deseado' + persona] = nuevo;
+      var nuevo = !Boolean(it['deseado' + k]);
+      it['deseado' + k] = nuevo;
 
-      actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, nuevo, it['nota' + persona]);
+      actualizarResumenJugador(k, it['estado' + k] || 'No jugado', it['estrellas' + k] || 0, nuevo, it['nota' + k]);
       try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
       filtrarItems();
 
-      nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, nuevo).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      if (navigator.onLine) {
+        nexusApi.guardarDeseadoItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, nuevo)
+          .catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      } else {
+        nexusQueueOfflineWrite('guardarDeseadoItem', NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, {deseado: nuevo});
+        showToast(t('toast.queued'), 'info');
+      }
     }
 
     function guardarNotaJugador(persona, valor) {
       var it = (NEXUS.state.itemsByCategory[NEXUS.state.currentCategory] || []).find(x => String(x.id) === String(NEXUS.state.currentItemId));
       if (!it) return;
       var k = persona.toLowerCase();
-      it['nota' + persona] = valor;
-      actualizarResumenJugador(k, it['estado' + persona] || 'No jugado', it['estrellas' + persona] || 0, Boolean(it['deseado' + persona]), valor);
+      it['nota' + k] = valor;
+      actualizarResumenJugador(k, it['estado' + k] || 'No jugado', it['estrellas' + k] || 0, Boolean(it['deseado' + k]), valor);
       try { nexusLsSet(nexusMediaKey(NEXUS.state.currentCategory), JSON.stringify(NEXUS.state.itemsByCategory[NEXUS.state.currentCategory])); } catch (e) {}
-      nexusApi.guardarNotaItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, valor).catch(function(){ showToast(t('toast.savefail'), 'error'); });
+
+      if (navigator.onLine) {
+        nexusApi.guardarNotaItem(NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, valor)
+          .catch(function(){ showToast(t('toast.savefail'), 'error'); });
+      } else {
+        nexusQueueOfflineWrite('guardarNotaItem', NEXUS.state.currentCategory, NEXUS.state.currentItemId, persona, {nota: valor});
+        showToast(t('toast.queued'), 'info');
+      }
     }
 
     function repararItemActual() {
@@ -5316,6 +5458,8 @@
     if ('MutationObserver' in window) {
       // debounce por frame: los re-renders del grid generan muchas
       // mutaciones — procesar una vez por tick en vez de por mutación
+      // Alcance limitado a #app-screen (contenedor principal) para evitar
+      // dispararse en cambios globales de body (modales, overlays, etc.)
       var _nsPending = false;
       var _nsObs = new MutationObserver(function(muts) {
         if (_nsPending) return;
@@ -5331,5 +5475,6 @@
           });
         });
       });
-      _nsObs.observe(document.body, { childList: true, subtree: true });
+      var appScreen = document.getElementById('app-screen');
+      if (appScreen) _nsObs.observe(appScreen, { childList: true, subtree: true });
     }

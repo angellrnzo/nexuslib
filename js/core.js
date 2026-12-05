@@ -85,6 +85,66 @@
     NEXUS.state._inboxSeq = 0;
     NEXUS.state._fuenteCtx = null;
     NEXUS.state._fuenteAllowed = null;
+    NEXUS.state._catMark = false;
+    NEXUS.state._offlineQueue = [];
+
+    // ---- COLA DE SINCRONIZACIÓN OFFLINE ----
+    // Guarda operaciones de tracking pendientes en localStorage y las
+    // procesa al volver online. Cada entrada: {type, cat, id, persona, data, ts}
+    const OFFLINE_QUEUE_KEY = 'nexus_offline_queue';
+    function nexusLoadOfflineQueue() {
+      try {
+        var raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+        if (raw) NEXUS.state._offlineQueue = JSON.parse(raw);
+      } catch (e) { NEXUS.state._offlineQueue = []; }
+    }
+    function nexusSaveOfflineQueue() {
+      try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(NEXUS.state._offlineQueue)); } catch (e) {}
+    }
+    function nexusQueueOfflineWrite(type, cat, id, persona, data) {
+      NEXUS.state._offlineQueue.push({ type: type, cat: cat, id: id, persona: persona, data: data, ts: Date.now() });
+      nexusSaveOfflineQueue();
+    }
+    async function nexusProcessOfflineQueue() {
+      if (!navigator.onLine || NEXUS.state._offlineQueue.length === 0) return;
+      var queue = NEXUS.state._offlineQueue.slice();
+      NEXUS.state._offlineQueue = [];
+      nexusSaveOfflineQueue();
+      for (var i = 0; i < queue.length; i++) {
+        var op = queue[i];
+        try {
+          switch (op.type) {
+            case 'guardarProgresoItem':
+              await nexusApi.guardarProgresoItem(op.cat, op.id, op.persona, op.data.estado, op.data.estrellas, op.data.progreso);
+              break;
+            case 'guardarHorasItem':
+              await nexusApi.guardarHorasItem(op.cat, op.id, op.persona, op.data.horas);
+              break;
+            case 'guardarDeseadoItem':
+              await nexusApi.guardarDeseadoItem(op.cat, op.id, op.persona, op.data.deseado);
+              break;
+            case 'guardarNotaItem':
+              await nexusApi.guardarNotaItem(op.cat, op.id, op.persona, op.data.nota);
+              break;
+            case 'guardarTotalCapitulos':
+              await nexusApi.guardarTotalCapitulos(op.cat, op.id, op.data.total);
+              break;
+          }
+        } catch (err) {
+          // Si falla, re-encolar al principio para reintentar luego
+          NEXUS.state._offlineQueue.unshift(op);
+          nexusSaveOfflineQueue();
+          break;
+        }
+      }
+      if (NEXUS.state._offlineQueue.length === 0 && typeof showToast === 'function') {
+        showToast(t('toast.synced'), 'success');
+      }
+    }
+    // Procesar cola al volver online
+    window.addEventListener('online', nexusProcessOfflineQueue);
+    // Cargar cola al inicio
+    nexusLoadOfflineQueue();
 
     // ---- REGISTRO DE CATEGORÍAS (orden/visibilidad por usuario) ----
     // NEXUS.CATS = metadatos canónicos (orden por defecto + color --pc + icono).
@@ -505,6 +565,10 @@
       });
       var wh = document.getElementById('nt-webhook');
       if (wh) wh.value = ntf.discord_webhook || '';
+      // Privacidad: reportar errores
+      var pr = (p.preferences && p.preferences.privacy) || {};
+      var er = document.getElementById('pr-error-reporting');
+      if (er) er.checked = pr.errorReporting === true;
     }
     async function abrirAjustesModal() {
       var ov = document.getElementById('modal-ajustes');
@@ -520,12 +584,14 @@
         if (ntp && !ntp._bound) { ntp._bound = true; ntp.addEventListener('change', nexusPushToggle); }
         var nte = document.getElementById('nt-enabled');
         if (nte && !nte._bound) { nte._bound = true; nte.addEventListener('change', nexusNtSync); }
+        var er = document.getElementById('pr-error-reporting');
+        if (er && !er._bound) { er._bound = true; er.addEventListener('change', function() { guardarAjustes(); }); }
         nexusNtSync();
         nexusPushRefresh();
       } catch (e) {
         // sin datos no se puede confiar en los defaults del HTML (checked)
         // — desactivar los toggles para no persistir preferencias erroneas
-        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook'].forEach(function(id) {
+        ['nt-enabled', 'nt-releases', 'nt-reminders', 'nt-partner', 'nt-prices', 'nt-push', 'nt-webhook', 'pr-error-reporting'].forEach(function(id) {
           var el = document.getElementById(id); if (el) el.disabled = true;
         });
       }
@@ -660,7 +726,10 @@
           prices: document.getElementById('nt-prices').checked,
           discord_webhook: (document.getElementById('nt-webhook').value || '').trim() || null
         };
-        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf });
+        var pr = {
+          errorReporting: document.getElementById('pr-error-reporting').checked
+        };
+        var prefs = Object.assign({}, (NEXUS.state._nexusProfile && NEXUS.state._nexusProfile.preferences) || {}, { notifications: ntf, privacy: pr });
         var r = await sb.from('profiles').update({ preferences: prefs }).eq('id', NEXUS.state._nexusUser.id);
         if (r.error) throw new Error(r.error.message);
         NEXUS.state._nexusProfile.preferences = prefs;
@@ -2373,20 +2442,48 @@
         showToast && showToast(t('touch.noitem'), 'warning');
         return;
       }
-      if (NEXUS.state.currentCategory !== cat) cambiarCategoria(cat);
+      // Primero buscar en caché local (localStorage) para respuesta instantánea
+      var cached = NEXUS.state.itemsByCategory[cat] || [];
+      if (!cached.length) {
+        try {
+          var raw = localStorage.getItem(nexusMediaKey(cat));
+          if (raw) cached = JSON.parse(raw);
+        } catch (e) {}
+      }
+      var it = cached.find(function(x) { return String(x.id) === String(extId); });
+      if (it) {
+        abrirModal(extId);
+        return;
+      }
+      // Si no está en caché y no es la categoría actual, esperar a que cargue
+      if (NEXUS.state.currentCategory !== cat) {
+        cambiarCategoria(cat);
+        // esperar a que cargarCategoria resuelva (usa nexusApi.getItems que actualiza itemsByCategory)
+        var waitLoad = setInterval(function() {
+          var arr = NEXUS.state.itemsByCategory[cat] || [];
+          var found = arr.find(function(x) { return String(x.id) === String(extId); });
+          if (found) {
+            clearInterval(waitLoad);
+            abrirModal(extId);
+          }
+        }, 200);
+        setTimeout(function() { clearInterval(waitLoad); showToast && showToast(t('touch.noitem'), 'warning'); }, 5000);
+        return;
+      }
+      // Categoría actual pero item no en caché: esperar fetch en curso (máx 3s)
       var tries = 0;
       var iv = setInterval(function() {
         tries++;
         var arr = NEXUS.state.itemsByCategory[cat] || [];
-        var it = arr.find(function(x) { return String(x.id) === String(extId); });
-        if (it) {
+        var found = arr.find(function(x) { return String(x.id) === String(extId); });
+        if (found) {
           clearInterval(iv);
           abrirModal(extId);
-        } else if (tries > 60) {
+        } else if (tries > 15) { // 15 * 200ms = 3s máx
           clearInterval(iv);
           showToast && showToast(t('touch.noitem'), 'warning');
         }
-      }, 150);
+      }, 200);
     }
 
     async function guardarSharePanel(k) {

@@ -1,23 +1,30 @@
 
     // beacon de errores a Supabase (tabla client_errors) — dedup por mensaje,
     // máx 10 reportes por sesión, nunca bloquea ni rompe la app
+    // SOLO se envía si el usuario ha dado consentimiento (profiles.preferences.errorReporting === true)
     NEXUS.state._nexusErrSent = {}, NEXUS.state._nexusErrCount = 0;
-    // PRE-INIT DE ESTADO — todo NEXUS.state._x arriba (ver nota en app.js)
-    // _importCategory vive en js/import.js (extraído)
-    NEXUS.state._cmEditId = null; // external_id del manual en edición (null = alta nueva)
     function nexusReportError(message, source, stack) {
       try {
+        var prof = NEXUS.state._nexusProfile;
+        if (!prof || !prof.preferences || prof.preferences.errorReporting !== true) return;
         if (NEXUS.state._nexusErrCount >= 10) return;
         var key = String(message).slice(0, 120);
         if (NEXUS.state._nexusErrSent[key]) return;
         NEXUS.state._nexusErrSent[key] = 1; NEXUS.state._nexusErrCount++;
+        // Sanitizar stack: solo líneas del propio código (sin vendor/externals)
+        var cleanStack = null;
+        if (stack) {
+          var lines = String(stack).split('\n').filter(function(l) {
+            return l.includes('nexuslib') || l.includes('webpack') || l.includes('localhost') || l.includes('github.io');
+          });
+          cleanStack = lines.slice(0, 10).join('\n');
+        }
         nexusSb().then(function(sb) {
           sb.functions.invoke('client-errors', { body: {
-            message: String(message).slice(0, 1000),
-            source: source || location.href,
-            stack: stack ? String(stack).slice(0, 8000) : null,
-            userAgent: navigator.userAgent,
-            path: location.pathname + location.search
+            message: String(message).slice(0, 500),
+            source: source || location.origin,
+            stack: cleanStack,
+            path: location.pathname // sin search params (pueden tener datos sensibles)
           }}).catch(function() {});
         }).catch(function() {});
       } catch (e) {}
