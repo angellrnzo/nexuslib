@@ -234,31 +234,40 @@ Deno.serve(async (req: Request) => {
     let results: any[] = [];
 
     // Degradacion por proveedor: cada API aporta lo que pueda; si ninguna
-    // esta configurada se devuelve vacio (frontend usara fallback manual)
+    // esta configurada se devuelve vacio (frontend usara fallback manual).
+    // safe() aisla fallos: un provider que lanza (timeout, JSON roto, 5xx
+    // del upstream) no debe tirar la busqueda entera con un 500.
+    const safe = (name: string, fn: () => Promise<any[]>) =>
+      fn().catch(e => { console.error(`[collectibles-search] ${name}:`, e); return [] as any[]; });
     const want = (s: string) => !subtype || subtype === s;
+    const jobs: Promise<any[]>[] = [];
 
     if (want('lego')) {
-      results.push(...await buscarRebrickable(query, lang));
-      results.push(...await buscarVendorTools('lego', query, 'lego'));
+      jobs.push(safe('rebrickable', () => buscarRebrickable(query, lang)));
+      jobs.push(safe('vendortools-lego', () => buscarVendorTools('lego', query, 'lego')));
     }
     if (want('juego_mesa') || want('boardgame')) {
-      results.push(...await buscarBGG(query, lang));
+      jobs.push(safe('bgg', () => buscarBGG(query, lang)));
       // bgdb solo como fallback: con BGG_TOKEN activo es redundante y
       // duplicaba resultados (mismo juego con provider distinto)
-      if (!BGG_TOKEN) results.push(...await buscarBGDB(query));
+      if (!BGG_TOKEN) jobs.push(safe('bgdb', () => buscarBGDB(query)));
     }
     if (want('tcg') || want('magic')) {
-      results.push(...await buscarScryfall(query));
-      results.push(...await buscarVendorTools('pokemon', query, 'tcg'));
+      jobs.push(safe('scryfall', () => buscarScryfall(query)));
+      jobs.push(safe('vendortools-pokemon', () => buscarVendorTools('pokemon', query, 'tcg')));
     }
-    if (want('tcg') || want('pokemon')) results.push(...await buscarPokemonTCG(query));
+    if (want('tcg') || want('pokemon')) jobs.push(safe('pokemontcg', () => buscarPokemonTCG(query)));
     if (want('figura') || want('funko')) {
       // ComicVine devuelve volumenes de comic (resources=volume), no figuras
       // — VendorTools funko-pop ya cubre figuras con datos correctos
-      results.push(...await buscarVendorTools('funko-pop', query, 'funko'));
+      jobs.push(safe('vendortools-funko', () => buscarVendorTools('funko-pop', query, 'funko')));
     }
-    if (want('figura') || want('comic')) results.push(...await buscarVendorTools('comic-books', query, 'figura'));
-    if (want('vinilo')) results.push(...await buscarDiscogs(query));
+    if (want('figura') || want('comic')) jobs.push(safe('vendortools-comic', () => buscarVendorTools('comic-books', query, 'figura')));
+    if (want('vinilo')) jobs.push(safe('discogs', () => buscarDiscogs(query)));
+
+    // en paralelo: los providers son independientes y en serie el peor
+    // timeout (8s c/u) podia comerse el presupuesto de la function
+    for (const batch of await Promise.all(jobs)) results.push(...batch);
 
     return json({ results });
   } catch (e) {

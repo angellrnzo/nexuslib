@@ -224,9 +224,10 @@
     }
     .search-wrapper:focus-within {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 20%, transparent);
     }
-    .search-wrapper .ico { margin-right: 2px; color: var(--muted); flex-shrink: 0; }
+    .search-wrapper:focus-within .ico { color: var(--accent); }
+    .search-wrapper .ico { margin-right: 2px; color: var(--muted); flex-shrink: 0; transition: color var(--t-fast) var(--ease-out); }
     #inputBuscar { width: 100%; min-width: 0; border: none; background: transparent; color: var(--bright); outline: none; font-family: inherit; font-size: 13px; }
     .btn-clear-search {
       background: transparent; border: none; color: var(--muted); cursor: pointer;
@@ -237,6 +238,9 @@
     .btn-clear-search:hover { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 15%, transparent); }
     #search-wrapper-box.has-text .btn-clear-search { display: inline-flex; }
 
+    /* ".add-wrapper" = accion tintada --pcc ("traer dentro"):
+       mismo pozo oscuro legible que .search-wrapper pero con borde/icono
+       y foco en --pcc para diferenciar añadir (categoria) de buscar (neutro) */
     .add-wrapper {
       display: flex;
       align-items: center;
@@ -245,30 +249,259 @@
       border-radius: 14px;
       padding: 0 6px 0 12px;
       height: 34px;
-      border: 1.5px solid color-mix(in srgb, var(--bright) 8%, transparent);
+      border: 1.5px solid color-mix(in srgb, var(--pcc, var(--accent)) 40%, transparent);
       position: relative;
       flex-grow: 1;
       min-width: 0;
       box-sizing: border-box;
       transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
     }
+    .add-wrapper:focus-within,
     .add-wrapper.expanded {
-      background: color-mix(in srgb, var(--bg) 98%, transparent);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 10%, var(--panel-deep));
+      border-color: color-mix(in srgb, var(--pcc, var(--accent)) 68%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--pcc, var(--accent)) 16%, transparent), 0 0 22px color-mix(in srgb, var(--pcc, var(--accent)) 22%, transparent);
     }
+    #inputAgregar::placeholder { color: var(--muted); }
 
     .menu-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; }
 
     .add-wrapper .add-ico {
-      width: 16px; height: 16px; margin-right: 2px; color: var(--muted); flex-shrink: 0;
+      width: 16px; height: 16px; margin-right: 2px; color: var(--pcc, var(--accent)); flex-shrink: 0;
       transition: color var(--t-fast) var(--ease-out);
     }
-    .add-wrapper.expanded .add-ico { color: var(--accent); }
+    .add-wrapper.expanded .add-ico { color: var(--pcc, var(--accent)); }
     .add-wrapper.has-text { padding-left: 10px; }
     .add-wrapper .ico-sm { width: 14px; height: 14px; flex-shrink: 0; }
     .action-bar { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .action-bar .btn-circle { width: 34px; height: 34px; }
+
+    /* CTA "+ Anadir" — vive en #bottom-dock (movil) o en .controls
+       (desktop, spec v3). Mismo lenguaje que .tab-btn.active: superficie
+       tintada --pcc (color de categoria via nexusSyncCatColor), nunca
+       bloque solido que oculte textos (DISENO) */
+    .dock-add-cta {
+      flex-shrink: 0; height: 44px; padding: 0 15px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 60%, transparent);
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 16%, var(--panel-deep));
+      color: var(--bright);
+      font-family: inherit; font-size: 13px; font-weight: 800;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pcc, var(--accent)) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bright) 6%, transparent);
+      transition: transform var(--t-fast) var(--ease-out);
+    }
+    .dock-add-cta .ico { color: var(--pcc, var(--accent)); }
+    .dock-add-cta:active { transform: scale(.96); }
+
+    /* badge unificado de pendientes sobre .menu-wrap — el boton de menu
+       vive en dock (movil), header (desktop) o controls-row (legacy) */
+    .dock-badge {
+      position: absolute; top: -5px; right: -5px; z-index: 2;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 99px; background: var(--wish); color: var(--bright);
+      font-size: 10px; font-weight: 800; line-height: 18px; text-align: center;
+      border: 2px solid var(--bg);
+    }
+
+    /* top-sheets: backdrop propio + panel anclado arriba. En movil el
+       teclado virtual no comprime el viewport (iOS) — el input arriba
+       sigue visible y el dropdown abre hacia abajo de forma natural.
+       En desktop el mismo sheet es el "Add Command Modal" (ver media
+       query >=769 mas abajo). Los nodos los reubica
+       nexusSyncChromeLayout — nunca se duplican. */
+    .top-sheet-overlay {
+      position: fixed; inset: 0; z-index: var(--layer-modal);
+      display: none; opacity: 0; flex-direction: column;
+      background: color-mix(in srgb, var(--bg) 70%, transparent);
+      -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+      transition: opacity var(--t-base) var(--ease-out);
+    }
+    .top-sheet-panel {
+      margin: calc(10px + env(safe-area-inset-top, 0px)) 10px 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 99%, transparent) 0%, color-mix(in srgb, var(--panel-deep) 99%, transparent) 100%);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      border-radius: 16px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 62dvh; overflow-y: auto;
+      box-shadow: var(--shadow-popover);
+    }
+    .top-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .top-sheet-title { font-size: 12px; font-weight: 800; color: var(--bright); display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    #add-sheet .top-sheet-panel { border-color: color-mix(in srgb, var(--pcc, var(--accent)) 38%, transparent); }
+    /* search-sheet con resultados dentro: mas alto que el default 62dvh */
+    #search-sheet .top-sheet-panel { max-height: 78dvh; }
+    .add-cat-chip {
+      font-size: 10px; font-weight: 800; letter-spacing: .02em;
+      color: var(--pcc, var(--accent));
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 16%, var(--panel-deep));
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 48%, transparent);
+      padding: 2px 8px; border-radius: var(--radius-pill);
+    }
+    .top-sheet-close {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid color-mix(in srgb, var(--bright) 12%, transparent);
+      background: transparent; color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
+    .top-sheet-close:hover {
+      background: color-mix(in srgb, var(--danger) 14%, transparent);
+      border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+      color: var(--bright);
+    }
+    .top-sheet-body > * { width: 100%; }
+    .top-sheet-body .search-wrapper, .top-sheet-body .add-wrapper { height: 42px; }
+    /* el dropdown de sugerencias NO puede ser absolute aqui: el panel
+       tiene overflow-y:auto y lo recortaria — fluye en linea dentro del
+       wrapper (wrap) y el panel crece/scrolla si hace falta */
+    .top-sheet-body .add-wrapper { height: auto; min-height: 42px; flex-wrap: wrap; }
+    .top-sheet-body .add-wrapper #inputAgregar { flex: 1 1 auto; width: auto; }
+    /* dropdown de resultados del add-sheet: se reubica como hermano de
+       .add-wrapper (nexusSyncChromeLayout) — tarjeta propia bajo el input,
+       nunca dentro del pozo de escritura */
+    .top-sheet-body .search-results-dropdown {
+      position: static; width: 100%;
+      max-height: 280px; margin-top: 6px;
+    }
+
+    /* resultados del buscador dentro del search-sheet (movil): el grid
+       queda detras del overlay — estas filas permiten abrir la ficha sin
+       cerrar el sheet. Mismo lenguaje que .search-result-item */
+    .search-sheet-results {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-top: 10px; max-height: 46dvh; overflow-y: auto;
+    }
+    .ssr-row {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+      border-radius: 10px; background: color-mix(in srgb, var(--ink) 35%, transparent);
+      color: var(--text); font: inherit; text-align: left; cursor: pointer;
+      transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+    }
+    .ssr-row:hover, .ssr-row:active {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .ssr-row img {
+      width: 34px; height: 48px; object-fit: cover; border-radius: 5px;
+      background: var(--bg); flex-shrink: 0;
+    }
+    .ssr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ssr-title { font-size: 12.5px; font-weight: 700; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ssr-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ssr-go { color: var(--muted); flex-shrink: 0; }
+    .ssr-empty { padding: 14px 6px; text-align: center; color: var(--muted); font-size: 12px; }
+
+    /* atajo "/" dentro del input de busqueda (desktop); se oculta al
+       enfocar/escribir y en movil (sin teclado fisico) */
+    .kbd-hint {
+      flex-shrink: 0; font-family: inherit; font-size: 10px; font-weight: 700;
+      color: var(--muted); background: color-mix(in srgb, var(--bright) 8%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 12%, transparent);
+      border-radius: 5px; padding: 1px 5px; line-height: 1.4;
+    }
+    .search-wrapper:focus-within .kbd-hint,
+    .search-wrapper.has-text .kbd-hint { display: none; }
+    @media (max-width: 768px) { .kbd-hint { display: none; } }
+
+    /* selector de modo del add-sheet (solo Coleccionables): segmentado
+       Search/Manual — activo = superficie tintada --pcc (DISENO: nunca
+       bloque solido), mismo lenguaje que .persona-tab.active */
+    .add-mode-switch {
+      display: flex; gap: 4px; padding: 3px; margin-bottom: 10px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--ink) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+    }
+    .add-mode-btn {
+      flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 6px 10px; border: none; border-radius: 9px;
+      background: transparent; color: var(--muted);
+      font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: background var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+    }
+    .add-mode-btn .ico { width: 14px; height: 14px; }
+    .add-mode-btn:hover { color: var(--text); }
+    .add-mode-btn.is-active {
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 18%, var(--panel-deep));
+      color: var(--bright);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--pcc, var(--accent)) 45%, transparent);
+    }
+    .add-mode-btn.is-active .ico { color: var(--pcc, var(--accent)); }
+
+    /* modo manual del add-sheet: solo por el selector (Coleccionables);
+       el sheet abre siempre en modo busqueda — collectibles-search
+       existe en core.js */
+    #add-manual-slot { display: none; }
+    .add-manual-hint {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 10px; padding: 8px 11px; border-radius: 10px;
+      border: 1px dashed color-mix(in srgb, var(--pcc, var(--accent)) 42%, transparent);
+      background: color-mix(in srgb, var(--pcc, var(--accent)) 8%, transparent);
+      font-size: 11.5px; font-weight: 600; color: var(--text);
+    }
+    .add-sheet--manual #add-wrapper-box,
+    .add-sheet--manual .action-bar,
+    .add-sheet--manual #search-dropdown { display: none; }
+    .add-sheet--manual #add-manual-slot { display: block; }
+    .add-sheet--manual .top-sheet-panel { max-height: 88dvh; padding-bottom: 16px; }
+    /* custom-selects dentro del sheet desplazable fluyen en linea al abrirse para no recortarse */
+    #add-manual-slot .custom-select.open .custom-select-menu {
+      position: static; margin-top: 4px; max-height: 200px;
+    }
+
+    /* utilidades modal import + formulario manual */
+    .cm-form-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+    /* grupos del formulario manual: "aire" — secciones con superficie
+       elevada en vez de una pared plana de inputs (spec v4b) */
+    .cm-group {
+      display: flex; flex-direction: column; gap: 10px;
+      background: color-mix(in srgb, var(--bright) 3.5%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 8%, transparent);
+      border-radius: 12px; padding: 14px;
+    }
+    .cm-group-title {
+      font-size: 10px; font-weight: 800; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .imp-body { margin-top: 14px; }
+    .imp-schema {
+      font-size: 11px; color: var(--muted); margin-bottom: 12px;
+      background: color-mix(in srgb, var(--ink) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--bright) 7%, transparent);
+      padding: 10px 12px; border-radius: 10px; line-height: 1.5;
+    }
+    .imp-example { font-size: 10px; word-break: break-all; }
+    .imp-formats { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+    .imp-dropzone {
+      border: 2px dashed color-mix(in srgb, var(--links) 34%, transparent);
+      border-radius: 12px; padding: 24px; text-align: center; cursor: pointer;
+      background: color-mix(in srgb, var(--links) 5%, transparent);
+      transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+    }
+    .imp-dropzone:hover {
+      border-color: color-mix(in srgb, var(--links) 60%, transparent);
+      background: color-mix(in srgb, var(--links) 9%, transparent);
+    }
+    .imp-drop-ico { color: var(--links); margin-bottom: 8px; }
+    .imp-drop-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .imp-drop-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .imp-preview { margin-top: 12px; display: none; }
+    .imp-preview-info { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .imp-progress {
+      width: 100%; height: 6px;
+      background: color-mix(in srgb, var(--bright) 8%, transparent);
+      border-radius: 3px; overflow: hidden; margin-bottom: 8px;
+    }
+    .imp-progress-bar {
+      width: 100%; height: 100%; background: var(--links);
+      transform: scaleX(0); transform-origin: left center;
+      transition: transform var(--t-fast) var(--ease-out);
+    }
+    .imp-result { font-size: 12px; font-weight: 700; margin-top: 8px; }
+
     .modal-input {
       width: 100%; padding: 0 12px; height: 38px;
       background: color-mix(in srgb, var(--bright) 6%, transparent); border: 1px solid var(--border);
@@ -298,7 +531,7 @@
       max-height: 280px;
       overflow-y: auto;
       background: var(--bg);
-      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 45%, transparent);
       border-radius: 12px;
       box-shadow: var(--shadow-popover);
       z-index: var(--layer-dropdown);
@@ -316,8 +549,8 @@
     .search-result-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px;
+      gap: 12px;
+      padding: 10px 9px;
       border-radius: 8px;
       cursor: pointer;
       transition: background-color var(--t-fast) var(--ease-out);
@@ -329,7 +562,7 @@
     .search-result-info { flex: 1; min-width: 0; }
     .search-result-title { font-size: 12px; font-weight: 800; color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .search-result-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .search-result-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); flex-shrink: 0; }
+    .search-result-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 10px; background: color-mix(in srgb, var(--pcc, var(--accent)) 18%, transparent); color: var(--pcc, var(--accent)); flex-shrink: 0; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -472,9 +705,10 @@
       border-radius: 99px; background: var(--wish); color: var(--bright); font-size: 10px;
       font-weight: 800; line-height: 18px; text-align: center;
     }
+    /* padding unico en el bloque del rediseno "Yo" (mas abajo) — duplicarlo
+       aqui con otro valor creaba colision de cascada */
     .stats-profile-card {
       display: flex; align-items: center; gap: 14px;
-      padding: 12px 16px;
     }
     .stats-profile-avatar {
       width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
@@ -696,22 +930,30 @@
     #grid > .card {
       contain: layout style paint;
       background: var(--panel); border-radius: 12px; overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 22%, transparent);
       box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 45%, transparent);
       cursor: pointer; display: flex; flex-direction: column;
       min-width: 0;
       transition: transform var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
     }
-    #grid > .card:hover {
-      transform: translateY(-4px);
-      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-      box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 65%, transparent), 0 0 20px color-mix(in srgb, var(--accent) 14%, transparent);
+    @media (hover: hover) and (pointer: fine) {
+      #grid > .card:hover {
+        transform: translateY(-4px);
+        border-color: color-mix(in srgb, var(--pcc, var(--accent)) 48%, transparent);
+        box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 65%, transparent), 0 0 20px color-mix(in srgb, var(--pcc, var(--accent)) 14%, transparent);
+      }
+      #grid > .card:hover .img-container img { transform: scale(1.03); }
+      #grid.cat-coleccionables > .card:hover .img-container img { transform: scale(1.02); }
     }
 
     .img-container {
       position: relative; width: 100%; aspect-ratio: 460 / 215;
       background-color: var(--bg); overflow: hidden;
       border-bottom: 1px solid color-mix(in srgb, var(--bright) 6%, transparent);
+    }
+    .img-container:has(> .top-badge, > .wishlist-badge)::after {
+      content: ''; position: absolute; inset: 0 0 auto 0; height: 48px; z-index: 2; pointer-events: none;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 56%, transparent) 0%, transparent 100%);
     }
     #grid.poster-mode .img-container { aspect-ratio: 2 / 3; }
     /* coleccionables: arte mixto (cartas verticales, cajas LEGO cuadradas,
@@ -725,8 +967,8 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       padding: 3px 8px; border-radius: 20px;
       background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(6px);
-      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-      font-size: 10px; font-weight: 800; color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--pcc, var(--accent)) 55%, transparent);
+      font-size: 10px; font-weight: 800; color: var(--pcc, var(--accent));
       display: inline-flex; align-items: center; gap: 4px;
     }
     .wishlist-badge {
@@ -827,7 +1069,7 @@
       transform: translateY(-1px);
     }
     .tab-btn.active .ico { color: var(--pc, var(--accent)); }
-    .match-tab.active .ico { color: var(--on-accent); }
+    .match-tab.active .ico { color: var(--pc, var(--accent)); }
 
     .stat-detail-line { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
 
@@ -865,7 +1107,7 @@
     .br-chip { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--bright) 6%, transparent); color: var(--muted); }
     .br-chip b { color: var(--bright); }
     .br-sub { font-size: 10.5px; color: var(--text); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .br-sub .ico { color: #fbbf24; }
+    .br-sub .ico { color: var(--warning-text); }
     .br-actspark { margin-top: 4px; }
     .br-actspark .spark { height: 26px; }
     .br-actspark .spark-foot { display: none; }
@@ -912,10 +1154,12 @@
     .import-tab .ico { width: 14px; height: 14px; flex-shrink: 0; }
     .import-tab:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--bright); }
     .import-tab.active {
-      background: var(--accent) !important;
-      color: var(--bg) !important;
-      border-color: var(--accent) !important;
+      background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--panel-deep));
+      color: var(--bright);
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pc, var(--accent)) 20%, transparent);
     }
+    .import-tab.active .ico { color: var(--pc, var(--accent)); }
     .modal-content {
       background: var(--panel); padding: 20px; border-radius: 16px; width: 100%; max-width: 620px; min-width: 0;
       max-height: 90dvh; overflow-y: auto; overflow-x: hidden; position: relative;
@@ -1033,6 +1277,10 @@
     .modal-badges-row .version-badges { flex: 1; min-width: 0; }
     .modal-badges-row .modal-price { flex-shrink: 0; margin-top: 0; }
 
+    .modal-bars-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .modal-bars-wrap:not(:has(> .trailer-bar:not([style*="display: none"]):not([style*="display:none"]))) { display: none; }
+    .modal-bars-wrap > .trailer-bar { flex: 1 1 155px; margin-bottom: 0; min-width: 0; }
+    .modal-bars-wrap > .trailer-bar:has(> .btn-trailer.active) { flex: 1 1 100%; order: 2; }
     .trailer-bar { margin-bottom: 14px; display: flex; flex-direction: column; gap: 0; position: relative; width: 100%; }
     .btn-trailer {
       width: 100%; padding: 9px 12px; border-radius: 8px;
@@ -1205,10 +1453,11 @@
     /* ---- OFFLINE READ-ONLY ---- */
     #offline-banner {
       display: none; position: fixed; top: 0; left: 0; right: 0; z-index: var(--layer-toast);
-      background: color-mix(in srgb, var(--warning) 95%, transparent); color: #1b1405; font-size: 12px; font-weight: 700;
+      background: color-mix(in srgb, var(--warning) 95%, transparent); color: var(--on-accent); font-size: 12px; font-weight: 700;
       text-align: center; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; letter-spacing: 0.3px;
     }
     body.offline { padding-top: calc(188px + env(safe-area-inset-top, 0px)); }
+    body.offline.nexus-chrome-v2 { padding-top: calc(92px + env(safe-area-inset-top, 0px)); }
     body.offline.view-stats { padding-top: calc(90px + env(safe-area-inset-top, 0px)); }
     body.offline .top-header { top: calc(38px + env(safe-area-inset-top, 0px)); }
     body.offline .filter-panel { top: calc(184px + env(safe-area-inset-top, 0px)); }
@@ -1217,9 +1466,11 @@
        <summary>), cierre de modales/lightbox, y controles de vista (*.match-tab,
        .carousel-arrow, .import-tab queda deshabilitado por ir dentro de modal). */
     body.offline .action-bar button,
+    body.offline #btn-add-trigger,
+    body.offline #cm-save-btn,
     body.offline #inputAgregar,
     body.offline #search-dropdown,
-    body.offline .menu-item[onclick*="forzarSincronizacion"],
+    body.offline .menu-item[data-args*="forzarSincronizacion"],
     body.offline .modal-content :is(button, input, select, textarea):not(.modal-close):not(.lb-close):not(.lb-nav):not(.carousel-arrow):not(.match-tab),
     body.offline .modal-content .star,
     body.offline .player-details :is(button, input, select, textarea, .star),
@@ -2030,7 +2281,13 @@
     }
     .cal-chip .ico { width: 13px; height: 13px; }
     .cal-chip:hover { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--bright); }
-    .cal-chip.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .cal-chip.active {
+      background: color-mix(in srgb, var(--accent) 16%, var(--panel-deep));
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      color: var(--bright);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .cal-chip.active .ico { color: var(--accent); }
     .cal-wish { color: var(--wish-text); flex-shrink: 0; display: flex; }
     .cal-cat { font-size: 10px; font-weight: 700; color: var(--muted); flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
     .cal-cat .ico { width: 12px; height: 12px; }
@@ -2073,7 +2330,7 @@
     .ch-year { font-size: 10px; font-weight: 800; color: var(--muted); border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 99px; padding: 1px 8px; }
     .ch-total { font-size: 11.5px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
     .ch-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--bright); white-space: nowrap; }
-    .ch-cat .ico { color: var(--mods); flex: none; }
+    .ch-cat .ico { color: var(--pc, var(--mods)); flex: none; }
     .ch-cat-t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .ch-empty { font-size: 11.5px; color: var(--muted); line-height: 1.5; padding: 4px 0 2px; }
     .ch-editbox { display: flex; flex-direction: column; gap: 2px; padding: 12px; background: color-mix(in srgb, var(--ink) 35%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 10px; }
@@ -2095,11 +2352,18 @@
     .match-container { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .match-tabs { display: flex; gap: 5px; border-bottom: 1px solid color-mix(in srgb, var(--bright) 10%, transparent); padding-bottom: 8px; overflow-x: auto; }
     .match-tab {
-      background: color-mix(in srgb, var(--bright) 5%, transparent); border: none; color: var(--muted); padding: 6px 10px;
+      background: color-mix(in srgb, var(--bright) 5%, transparent); border: 1px solid transparent; color: var(--muted); padding: 6px 10px;
       border-radius: 12px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0;
       display: inline-flex; align-items: center; gap: 5px;
+      transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
     }
-    .match-tab.active { background: var(--accent); color: var(--on-accent); }
+    .match-tab:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--bright); }
+    .match-tab.active {
+      background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--panel-deep));
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent);
+      color: var(--bright);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pc, var(--accent)) 20%, transparent);
+    }
     .match-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 48dvh; overflow-y: auto; padding-right: 4px; }
     .match-card {
       background: color-mix(in srgb, var(--ink) 30%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 8px;
@@ -2193,7 +2457,8 @@
          anade un sheet nuevo, solo hay que sumarlo a esta lista. */
       .modal-content::before,
       .menu-panel::before,
-      .touch-inbox-card::before {
+      .touch-inbox-card::before,
+      .filter-panel::before {
         content: ''; display: block; flex-shrink: 0;
         width: 36px; height: 4px; border-radius: 2px;
         background: color-mix(in srgb, var(--bright) 28%, transparent);
@@ -2238,6 +2503,154 @@
       .perfil-edit-inner .na-in, .mods-form input, .mods-form select, .mods-form textarea { font-size: 16px; }
       /* evita auto-zoom de iOS en inputs <16px */
       .modal-input, .progress-input, .status-select, .horas-input, .ns-wrap input { font-size: 16px; }
+
+      /* ===== BOTTOM DOCK + TOP SHEETS (spec v2 — solo <=768px) =====
+         .controls se oculta del todo: sus nodos viven reubicados en el
+         dock/sheets por nexusSyncChromeLayout (mismos IDs, mismos handlers).
+         !important necesario: cambiarCategoria escribe display inline en
+         #main-controls-box y sin el el 'flex' inline ganaria al display:none. */
+      .controls { display: none !important; }
+      .top-header { transition: transform var(--t-base) var(--ease-out); }
+      /* retraccion al scroll: ocultar el header entero (top = 10px+safe,
+         la tabs miden ~54px -> -100% - offset las saca del viewport) */
+      .top-header.is-retracted { transform: translateY(calc(-100% - 10px - env(safe-area-inset-top, 0px))); }
+      body.offline .top-header.is-retracted { transform: translateY(calc(-100% - 48px - env(safe-area-inset-top, 0px))); }
+      body.view-stats .top-header { transform: none !important; }
+      /* hueco inferior del grid para que la ultima fila no quede tras el dock */
+      body:not(.view-stats) { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+      .bottom-dock {
+        display: flex; align-items: center; gap: 8px;
+        position: fixed; left: 10px; right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        height: 60px; padding: 0 8px;
+        background: color-mix(in srgb, var(--panel-deep) 90%, transparent);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid color-mix(in srgb, var(--bright) 10%, transparent);
+        border-radius: 20px;
+        box-shadow: var(--shadow-base);
+        z-index: var(--layer-dropdown);
+      }
+      body.view-stats .bottom-dock,
+      html.modal-open .bottom-dock,
+      body.modal-open .bottom-dock { display: none; }
+
+      /* spec v4: la pill del dock usa la MISMA familia neutra que
+         .search-wrapper (pozo oscuro + --accent en query activa) —
+         el ojo distingue buscar (neutro) de añadir (--pcc) */
+      .dock-search-pill {
+        flex: 1; min-width: 0; height: 42px;
+        display: flex; align-items: center; gap: 8px;
+        padding: 0 6px 0 13px;
+        background: color-mix(in srgb, var(--ink) 50%, transparent);
+        border: 1.5px solid color-mix(in srgb, var(--bright) 10%, transparent);
+        border-radius: 21px;
+        box-shadow: inset 0 1px 2px color-mix(in srgb, var(--bg) 45%, transparent);
+        color: var(--muted); font-size: 13px; font-weight: 700;
+        cursor: pointer; -webkit-tap-highlight-color: transparent;
+        transition: border-color var(--t-base) var(--ease-out), color var(--t-fast) var(--ease-out);
+      }
+      .dock-search-pill.has-query {
+        border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+        color: var(--bright);
+      }
+      .dock-search-pill.has-query .dock-pill-label { color: var(--bright); }
+      .dock-search-pill .ico { color: var(--muted); flex-shrink: 0; transition: color var(--t-fast) var(--ease-out); }
+      .dock-search-pill.has-query .ico { color: var(--accent); }
+      .dock-pill-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+      .dock-pill-slot { display: flex; align-items: center; flex-shrink: 0; }
+      .dock-pill-slot .btn-circle { width: 32px; height: 32px; }
+      .dock-menu-slot { display: flex; align-items: center; flex-shrink: 0; }
+
+      /* filter-panel -> bottom-sheet (mismo patron que .menu-panel;
+         top/max-height inline de posicionarPanelFiltros se anulan con
+         !important y el guard JS los limpia) */
+      .filter-panel {
+        top: auto !important; bottom: 0; left: 0; right: 0; max-width: none; width: 100%;
+        border-radius: 16px 16px 0 0;
+        max-height: 78dvh !important;
+        transform: translateY(105%); transform-origin: bottom center;
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s linear var(--t-slow);
+        z-index: calc(var(--layer-dropdown) + 2);
+      }
+      .filter-panel.open {
+        transform: translateY(0);
+        transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-drawer), visibility 0s;
+      }
+
+      /* el FAB de actividad ya no existe en movil: su funcion pasa al
+         item "Actividad" del menu-panel (con su propio badge).
+         !important: la regla base .touch-fab (mas abajo en el archivo)
+         tambien aplica en movil y ganaria la cascada sin el flag */
+      .touch-fab { display: none !important; }
+    }
+
+    /* ===== CHROME v2 DESKTOP (>=769px, spec v3) =====
+       Gateado en body.nexus-chrome-v2: nexusSyncChromeLayout marca la
+       clase al reubicar los nodos — sin JS el header de 2 filas sigue
+       intacto (progresive enhancement). En >=769 .controls-row queda
+       vacio: sus hijos viven en .controls (fila unica), .top-header
+       (menu) o #add-sheet (input+submit de Anadir). */
+    body.nexus-chrome-v2 .controls-row { display: none; }
+
+    @media (min-width: 769px) {
+      /* el dock entero es solo-movil: sin estilos propios fuera del
+         media <=768 quedaba como div estatico y el pill "Buscar…"
+         (nunca se reubica) se veia sin estilo bajo el header */
+      #bottom-dock { display: none !important; }
+      body.nexus-chrome-v2 .top-header {
+        flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px;
+      }
+      body.nexus-chrome-v2 .category-tabs {
+        flex: 1 1 auto; min-width: 0; min-height: 46px; align-items: center; padding: 4px 6px;
+      }
+      body.nexus-chrome-v2 .tab-btn { height: 36px; padding: 0 11px; }
+      body.nexus-chrome-v2 .controls {
+        flex-direction: row; align-items: center; gap: 6px;
+        min-height: 46px; padding: 4px 6px; border-radius: 23px;
+        width: auto; flex: 0 1 auto;
+      }
+      body.nexus-chrome-v2 .controls .search-wrapper {
+        height: 36px; border-radius: 18px; flex: 1 1 220px; min-width: 160px;
+      }
+      body.nexus-chrome-v2 .controls .dock-add-cta {
+        height: 36px; padding: 0 14px; font-size: 12px; border-radius: 18px;
+      }
+      body.nexus-chrome-v2 .controls .btn-circle { width: 36px; height: 36px; }
+      body.nexus-chrome-v2 .top-header > .menu-wrap .btn-circle {
+        width: 44px; height: 44px;
+        background: color-mix(in srgb, var(--panel-deep) 82%, transparent);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+        box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 50%, transparent);
+      }
+      body.nexus-chrome-v2 .top-header > .menu-wrap .btn-circle:hover {
+        background: color-mix(in srgb, var(--accent) 16%, var(--panel-deep));
+        border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+      }
+      /* vista "Yo": solo tabs + menu — buscar/añadir se ocultan */
+      body.nexus-chrome-v2.view-stats .controls { display: none !important; }
+      /* Add Command Modal: mismo #add-sheet, panel centrado arriba */
+      .top-sheet-panel {
+        margin: 66px auto 0; max-width: 540px; width: calc(100% - 24px);
+        max-height: 70dvh;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      /* fila unica slim: buscador de ancho fijo 310px. nowrap obligatorio:
+         con wrap, tabs+controls superan el max-width 1400 y .controls
+         salta a una 2a linea desalineada (order solo existe en 769-1199) */
+      body.nexus-chrome-v2 .top-header { flex-wrap: nowrap; }
+      body.nexus-chrome-v2 .controls { flex: 0 0 auto; }
+      body.nexus-chrome-v2 .controls .search-wrapper { flex: none; width: 310px; }
+    }
+
+    @media (min-width: 769px) and (max-width: 1199px) {
+      /* laptop / split-screen: fila1 = tabs + menu, fila2 = controles */
+      body.nexus-chrome-v2 .menu-wrap { order: 2; }
+      body.nexus-chrome-v2 .controls { order: 3; flex: 1 1 100%; }
     }
     @media (max-width: 600px) {
       .stats-prof-btn, .stats-cat-btn { font-size: 0; gap: 0; padding: 9px 10px; }
@@ -2258,8 +2671,8 @@
       .tracking-container { grid-template-columns: 1fr; }
       .match-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
       #grid.poster-mode {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
       }
       #grid.poster-mode > .card {
         display: grid;
@@ -2281,7 +2694,17 @@
       }
       #grid.poster-mode .card-content {
         grid-area: body;
+        padding: 9px 10px;
       }
+      #grid.poster-mode .card-title { font-size: 13px; }
+      #grid.poster-mode .card-dev { margin-bottom: 7px; }
+      #grid.poster-mode .status-chip { font-size: 9.5px; padding: 2px 7px; }
+      #grid.poster-mode .top-badge,
+      #grid.poster-mode .wishlist-badge {
+        top: 6px; padding: 2px 6px; font-size: 9px;
+      }
+      #grid.poster-mode .top-badge { left: 6px; max-width: calc(64% - 8px); }
+      #grid.poster-mode .wishlist-badge { right: 6px; }
       .modal-header-grid.poster {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -2343,7 +2766,7 @@
     .touch-fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-popover); z-index: calc(var(--layer-fab) + 1); transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
     .touch-fab:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
     .touch-fab:active { transform: scale(.94); }
-    .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); line-height: 16px; }
+    .touch-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--danger); color: var(--bright); font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid var(--bg); line-height: 16px; }
     /* inbox como overlay modal: backdrop + tarjeta centrada (mismo lenguaje
        que .modal/.modal-content). z-index sobre el FAB -> la campana queda
        debajo del panel */
@@ -2436,7 +2859,7 @@
     .mb-14 { margin-bottom: 14px; }
 
     /* utilidades extraidas de inline styles (deuda css) */
-    .dd-msg { padding: 12px; text-align: center; color: var(--accent); font-size: 12px; }
+    .dd-msg { padding: 12px; text-align: center; color: var(--pcc, var(--accent)); font-size: 12px; }
     .dd-msg-err { color: var(--danger-text); }
     .dd-msg-muted { color: var(--muted); }
     .pa-btn { flex: 1; }
@@ -2488,7 +2911,11 @@
 
     /* ---- MODAL CATEGORÍAS + AYUDA (beta) ---- */
     .cats-desc { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
-    .cat-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; background: var(--bg); }
+    /* cada fila lleva el ritmo de color de su categoria (--pc inline):
+       filo izquierdo + superficie apenas tintada, mismo lenguaje que
+       .tab-btn.active / .add-mode-btn.is-active (nunca bloque solido) */
+    .cat-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 22%, transparent); border-left: 3px solid color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent); border-radius: 10px; margin-bottom: 6px; background: color-mix(in srgb, var(--pc, var(--accent)) 6%, var(--bg)); transition: background-color var(--t-fast) var(--ease-out); }
+    .cat-row:hover { background: color-mix(in srgb, var(--pc, var(--accent)) 12%, var(--bg)); }
     .cat-row .cat-grip { color: var(--muted); flex-shrink: 0; }
     .cat-row .cat-label { flex: 1; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; }
     .cat-row .cat-label .ico { width: 16px; height: 16px; color: var(--pc, var(--accent)); flex-shrink: 0; }
@@ -2512,11 +2939,11 @@
     /* drag & drop de categorías (modal gestión) */
     .cat-grip { cursor: grab; touch-action: none; flex-shrink: 0; }
     .cat-grip:active { cursor: grabbing; }
-    .cat-row { transition: transform var(--t-fast) var(--ease-out); }
+    .cat-row { transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
     .cat-row.cat-dragging {
       position: relative; z-index: 6;
       box-shadow: var(--shadow-popover);
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      border-color: color-mix(in srgb, var(--pc, var(--accent)) 55%, transparent);
       transition: none;
     }
     body.cat-dragging-body { user-select: none; -webkit-user-select: none; }
@@ -2530,7 +2957,7 @@
       border: none; background: transparent; color: var(--muted); cursor: pointer;
       font-size: 13px; line-height: 1; padding: 2px 5px; border-radius: 6px;
     }
-    .cat-preset-del:hover { color: var(--danger, #f87171); background: color-mix(in srgb, var(--danger, #f87171) 12%, transparent); }
+    .cat-preset-del:hover { color: var(--danger-text); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
     /* botón guardar preset — mismo lenguaje que los chips, acento en borde */
     .cat-preset-save {
@@ -2663,7 +3090,7 @@
     .ch-r:last-child { margin-bottom: 0; }
     .ch-rl { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; gap: 8px; }
     .ch-rl-l { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; min-width: 0; }
-    .ch-rl-l .ico { width: 12px; height: 12px; color: var(--mods); flex: none; }
+    .ch-rl-l .ico { width: 12px; height: 12px; color: var(--pc, var(--mods)); flex: none; }
     .ch-rl-v { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .ch-rl-v b { color: var(--bright); }
     #ch-edit:not([hidden]) .ch-editbox { animation: fadeIn var(--t-fast) var(--ease-out); }

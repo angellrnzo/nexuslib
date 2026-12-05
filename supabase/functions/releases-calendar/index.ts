@@ -62,7 +62,7 @@ async function fetchScryfallSets(): Promise<ReleaseRow[]> {
   for (const s of data.data || []) {
     const released = String(s.released_at || '');
     const code = String(s.code || '');
-    if (!released || released <= today || !code) continue;
+    if (!released || released < today || !code) continue;
     rows.push({
       source: 'magic',
       external_key: code,
@@ -103,7 +103,7 @@ async function fetchPokemonSets(): Promise<ReleaseRow[]> {
     // releaseDate viene 'YYYY/MM/DD'
     const raw = String(s.releaseDate || '').replace(/\//g, '-');
     const id = String(s.id || '');
-    if (!raw || raw <= today || !id) continue;
+    if (!raw || raw < today || !id) continue;
     const images = (s.images || {}) as Record<string, unknown>;
     rows.push({
       source: 'pokemon',

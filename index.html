@@ -118,6 +118,7 @@
           <div class="search-wrapper" id="search-wrapper-box">
             <svg class="ico"><use href="#i-search"/></svg>
             <input type="text" id="inputBuscar" data-i18n-ph="cfg.Juegos.search" placeholder="Filtrar juegos por título, dev, género o tag..." data-input="onBuscarInput">
+            <kbd class="kbd-hint" aria-hidden="true">/</kbd>
             <button type="button" class="btn-clear-search" id="btn-clear-search" data-act="limpiarBusquedaFiltro" title="Limpiar" data-i18n-title="tip.limpiar">
               <svg class="ico ico-sm"><use href="#i-x"/></svg>
             </button>
@@ -129,6 +130,7 @@
             <button class="btn btn-circle" id="btn-menu" data-act="toggleMenu" title="Menú" data-i18n-title="tip.menu">
               <svg class="ico"><use href="#i-menu"/></svg>
             </button>
+            <span id="dock-menu-badge" class="menu-badge dock-badge">0</span>
           </div>
         </div>
 
@@ -141,17 +143,71 @@
             </button>
             <div id="search-dropdown" class="search-results-dropdown"></div>
           </div>
-          <div class="action-bar">
-            <button id="btn-add" class="btn-circle" data-act="manejarAgregar" title="Buscar o añadir" data-i18n-title="tip.buscar">
-              <svg class="ico"><use href="#i-add"/></svg>
-            </button>
-            <button id="btn-add-manual" class="btn-circle" data-act="abrirModalCollectibleManual" title="Añadir manualmente" data-i18n-title="tip.manual" style="display:none;">
-              <svg class="ico"><use href="#i-edit"/></svg>
-            </button>
-          </div>
         </div>
 
 
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK (spec v2: solo <=768px por CSS; oculto en >=769px y vista Yo).
+         Los slots reciben los nodos reales reubicados por nexusSyncChromeLayout
+         (search-wrapper / add-wrapper+action-bar / btn-toggle-filtros / menu-wrap)
+         — mismos IDs, mismos handlers, sin duplicar DOM. -->
+    <div id="bottom-dock" class="bottom-dock">
+      <div class="dock-search-pill" id="btn-search-trigger" role="button" tabindex="0" data-act="nexusOpenTopSheet" data-args='["search"]'>
+        <svg class="ico"><use href="#i-search"/></svg>
+        <span class="dock-pill-label" data-i18n="dock.search">Buscar…</span>
+        <span class="dock-pill-slot" id="dock-filter-slot"></span>
+      </div>
+      <button type="button" class="dock-add-cta" id="btn-add-trigger" data-act="nexusOpenTopSheet" data-args='["add"]'>
+        <svg class="ico"><use href="#i-plus"/></svg>
+        <span data-i18n="dock.add">Añadir</span>
+      </button>
+      <span class="dock-menu-slot" id="dock-menu-slot"></span>
+    </div>
+
+    <!-- TOP SHEETS: reciben .search-wrapper y .add-wrapper+.action-bar en movil.
+         Se abren via nexusOverlayOpen ( pila _ovStack + pushState + modal-open ). -->
+    <div id="search-sheet" class="top-sheet-overlay" data-act="nexusCloseTopSheet" data-args='["search"]'>
+      <div class="top-sheet-panel" data-stop="1">
+        <div class="top-sheet-head">
+          <span class="top-sheet-title" data-i18n="dock.search">Buscar</span>
+          <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["search"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="top-sheet-body" id="search-sheet-body">
+          <!-- resultados del filtro en movil: nexusRenderSearchSheetResults
+               los pinta aqui para no tener que cerrar el sheet y tocar
+               el grid borroso de atras -->
+          <div id="search-sheet-results" class="search-sheet-results"></div>
+        </div>
+      </div>
+    </div>
+    <div id="add-sheet" class="top-sheet-overlay" data-act="nexusCloseTopSheet" data-args='["add"]'>
+      <div class="top-sheet-panel" data-stop="1">
+        <div class="top-sheet-head">
+          <span class="top-sheet-title" id="add-sheet-title"></span>
+          <button type="button" class="top-sheet-close" data-act="nexusCloseTopSheet" data-args='["add"]' title="Cerrar" data-i18n-title="btn.cerrar" aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="top-sheet-body" id="add-sheet-body">
+          <!-- selector de modo (solo Coleccionables): buscar en catalogo
+               vs alta manual — el form #cm-form-body se reubica a
+               #add-manual-slot via nexusSyncAddSheetMode -->
+          <div id="add-mode-switch" class="add-mode-switch" role="tablist" style="display:none;">
+            <button type="button" class="add-mode-btn is-active" role="tab" aria-selected="true" data-act="nexusAddSheetModo" data-args='["search"]'>
+              <svg class="ico ico-sm"><use href="#i-search"/></svg>
+              <span data-i18n="addmode.search">Buscar en catálogo</span>
+            </button>
+            <button type="button" class="add-mode-btn" role="tab" aria-selected="false" data-act="nexusAddSheetModo" data-args='["manual"]'>
+              <svg class="ico ico-sm"><use href="#i-edit"/></svg>
+              <span data-i18n="addmode.manual">Alta manual</span>
+            </button>
+          </div>
+          <!-- modo manual (Coleccionables): recibe #cm-form-body reubicado
+               por nexusSyncAddSheetMode — el catálogo externo se oculta -->
+          <div id="add-manual-slot">
+            <p class="add-manual-hint"><svg class="ico ico-sm" style="color:var(--pcc,var(--accent));"><use href="#i-edit"/></svg> <span data-i18n="dock.manualhint">Alta manual — completa los datos de la pieza</span></p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -168,6 +224,10 @@
       </button>
       <button class="menu-item" data-act="menuRun" data-args='["abrirCalendarioLanzamientos"]'>
         <svg class="ico ico-sm txt-links"><use href="#i-calendar"/></svg> <span data-i18n="menu.lanzamientos">Próximos lanzamientos</span>
+      </button>
+      <button class="menu-item" data-act="menuRun" data-args='["toggleTouchInbox"]'>
+        <svg class="ico ico-sm"><use href="#i-bell"/></svg> <span data-i18n="menu.activity">Actividad</span>
+        <span id="touch-menu-badge" class="menu-badge">0</span>
       </button>
       <div class="menu-label" data-i18n="menu.sec.manage">Gestión</div>
       <button class="menu-item" data-act="menuRun" data-args='["abrirPapelera"]'>
@@ -330,32 +390,34 @@
         </div>
       </div>
 
-      <div id="m-trailer-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-trailer" class="btn-trailer" data-act="toggleTrailer">
-          <svg class="ico ico-sm"><use href="#i-play"/></svg> <span data-i18n="trail.show">Ver Tráiler</span>
-        </button>
-        <div id="m-trailer-box" class="trailer-box"></div>
-      </div>
+      <div class="modal-bars-wrap">
+        <div id="m-trailer-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-trailer" class="btn-trailer" data-act="toggleTrailer">
+            <svg class="ico ico-sm"><use href="#i-play"/></svg> <span data-i18n="trail.show">Ver Tráiler</span>
+          </button>
+          <div id="m-trailer-box" class="trailer-box"></div>
+        </div>
 
-      <div id="m-updates-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-updates" class="btn-trailer" data-act="toggleUpdates">
-          <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="upd.hist">Historial de Updates</span>
-        </button>
-        <div id="m-updates-box" class="updates-box"></div>
-      </div>
+        <div id="m-updates-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-updates" class="btn-trailer" data-act="toggleUpdates">
+            <svg class="ico ico-sm"><use href="#i-sync"/></svg> <span data-i18n="upd.hist">Historial de Updates</span>
+          </button>
+          <div id="m-updates-box" class="updates-box"></div>
+        </div>
 
-      <div id="m-editions-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-editions" class="btn btn-trailer" data-act="toggleEditions">
-          <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
-        </button>
-        <div id="m-editions-box" class="updates-box"></div>
-      </div>
+        <div id="m-editions-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-editions" class="btn-trailer" data-act="toggleEditions">
+            <svg class="ico ico-sm"><use href="#i-book"/></svg> <span data-i18n="ed.btn">Ediciones</span>
+          </button>
+          <div id="m-editions-box" class="updates-box"></div>
+        </div>
 
-      <div id="m-reviews-bar" class="trailer-bar" style="display:none;">
-        <button type="button" id="btn-toggle-resenas" class="btn-trailer" data-act="toggleResenas">
-          <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="rv.btn">Reseñas Steam</span>
-        </button>
-        <div id="m-resenas-box" class="updates-box"></div>
+        <div id="m-reviews-bar" class="trailer-bar" style="display:none;">
+          <button type="button" id="btn-toggle-resenas" class="btn-trailer" data-act="toggleResenas">
+            <svg class="ico ico-sm"><use href="#i-star"/></svg> <span data-i18n="rv.btn">Reseñas Steam</span>
+          </button>
+          <div id="m-resenas-box" class="updates-box"></div>
+        </div>
       </div>
 
       <p id="m-desc" class="modal-desc"></p>
@@ -697,36 +759,36 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
       <button class="modal-close" data-act="cerrarModalImport"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-upload"/></svg> <span data-i18n="imp.title">Importar items</span></h2>
-      <div id="import-body" style="margin-top:14px;">
+      <div id="import-body" class="imp-body">
         <!-- TABS DE CATEGORÍA -->
         <div class="import-tabs" id="import-tabs" role="tablist"></div>
         
         <!-- INFO DE CAMPOS POR CATEGORÍA -->
-        <div id="import-schema-info" style="font-size:11px;color:var(--muted);margin-bottom:12px;background:color-mix(in srgb, var(--bright) 3%, transparent);padding:10px;border-radius:8px;">
+        <div id="import-schema-info" class="imp-schema">
           <strong class="txt-text" data-i18n="imp.fields">Campos CSV (en orden):</strong><br>
           <span id="import-fields-list">title, category, provider, external_id, status, rating, progress, notes</span><br><br>
           <strong class="txt-text" data-i18n="imp.example">Ejemplo CSV:</strong><br>
-          <code id="import-example" style="font-size:10px;">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
+          <code id="import-example" class="imp-example">"The Witcher 3",Juegos,steam,292030,completed,10,120,"Juegazo"</code><br><br>
           <strong class="txt-text" data-i18n="imp.states">Estados:</strong> backlog, in_progress, completed
         </div>
         
-        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+        <div class="imp-formats">
           <strong class="txt-text" data-i18n="imp.formats">Formatos soportados:</strong><br>
           • <strong>CSV:</strong> <span data-i18n="imp.fmtcsv">columnas separadas por coma</span><br>
           • <strong>JSON:</strong> <span data-i18n="imp.fmtjson">array de objetos</span>
         </div>
-        <div id="import-dropzone" style="border:2px dashed color-mix(in srgb, var(--links) 30%, transparent);border-radius:12px;padding:24px;text-align:center;cursor:pointer;background:color-mix(in srgb, var(--links) 5%, transparent);">
-          <svg class="ico ico-lg" style="color:var(--links);margin-bottom:8px;"><use href="#i-upload"/></svg>
-          <div style="font-size:13px;font-weight:700;color:var(--text);" data-i18n="imp.drop">Arrastra un archivo CSV/JSON aquí</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;" data-i18n="imp.click">o haz click para seleccionar</div>
+        <div id="import-dropzone" class="imp-dropzone">
+          <svg class="ico ico-lg imp-drop-ico"><use href="#i-upload"/></svg>
+          <div class="imp-drop-title" data-i18n="imp.drop">Arrastra un archivo CSV/JSON aquí</div>
+          <div class="imp-drop-sub" data-i18n="imp.click">o haz click para seleccionar</div>
           <input type="file" id="import-file" accept=".csv,.json" style="display:none;">
         </div>
-        <div id="import-preview" style="margin-top:12px;display:none;">
-          <div id="import-preview-info" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
-          <div id="import-progress" style="width:100%;height:6px;background:color-mix(in srgb, var(--bright) 8%, transparent);border-radius:3px;overflow:hidden;margin-bottom:8px;">
-            <div id="import-progress-bar" style="width:100%;height:100%;background:var(--links);transform:scaleX(0);transform-origin:left center;transition:transform var(--t-fast) var(--ease-out);"></div>
+        <div id="import-preview" class="imp-preview">
+          <div id="import-preview-info" class="imp-preview-info"></div>
+          <div id="import-progress" class="imp-progress">
+            <div id="import-progress-bar" class="imp-progress-bar"></div>
           </div>
-          <div id="import-result" style="font-size:12px;font-weight:700;margin-top:8px;"></div>
+          <div id="import-result" class="imp-result"></div>
         </div>
       </div>
     </div>
@@ -737,78 +799,87 @@
     <div class="modal-content" role="dialog" aria-modal="true" data-stop="1">
       <button class="modal-close" data-act="cerrarModalCollectibleManual"><svg class="ico"><use href="#i-x"/></svg></button>
       <h2 class="modal-title"><svg class="ico ico-lg"><use href="#i-edit"/></svg> <span data-i18n="cm.title">Añadir coleccionable</span></h2>
-      <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
-        <div>
-          <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
-          <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fsubtype">Subtipo</label>
-          <div id="cm-subtype-container"></div>
-        </div>
-        <div class="grid-2">
+      <div id="cm-form-body" class="cm-form-body">
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.ident">Identificación</div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fyear">Año</label>
-            <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input">
+            <label class="fld-lbl" data-i18n="cm.ftitle">Título *</label>
+            <input type="text" id="cm-title" placeholder="Ej: LEGO Star Wars AT-AT" data-i18n-ph="cm.ph.title" class="modal-input">
           </div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fcollection">Colección / Set</label>
-            <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input">
+            <label class="fld-lbl" data-i18n="cm.fsubtype">Subtipo</label>
+            <div id="cm-subtype-container"></div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fnum">Nº colección</label>
-            <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input">
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fyear">Año</label>
+              <input type="number" id="cm-year" placeholder="2024" min="1900" max="2100" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fcollection">Colección / Set</label>
+              <input type="text" id="cm-theme" placeholder="Ej: Marvel, Base Set…" data-i18n-ph="cm.ph.collection" class="modal-input">
+            </div>
           </div>
-          <div>
-            <label class="fld-lbl" data-i18n="cm.frarity">Rareza</label>
-            <div id="cm-rarity-container"></div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fnum">Nº colección</label>
+              <input type="text" id="cm-num" placeholder="Ej: 35, 001/185" data-i18n-ph="cm.ph.num" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.frarity">Rareza</label>
+              <div id="cm-rarity-container"></div>
+            </div>
           </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fpieces">Piezas</label>
-            <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input">
-          </div>
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
-            <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input">
-          </div>
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
-          <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fcover">URL de portada (opcional)</label>
-          <input type="url" id="cm-cover" placeholder="https://…" class="modal-input">
-        </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fdesc">Descripción (opcional)</label>
-          <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input"></textarea>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="fld-lbl" data-i18n="cm.fownership">Estado</label>
-            <div id="cm-ownership-container"></div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fpieces">Piezas</label>
+              <input type="number" id="cm-pieces" placeholder="Ej: 1876" data-i18n-ph="cm.ph.pieces" min="0" class="modal-input">
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fbarcode">Barcode / EAN / UPC</label>
+              <input type="text" id="cm-barcode" placeholder="Ej: 673419357841" data-i18n-ph="cm.ph.barcode" class="modal-input">
+            </div>
           </div>
           <div>
-            <label class="fld-lbl" data-i18n="cm.fcondition">Condición</label>
-            <div id="cm-condition-container"></div>
+            <label class="fld-lbl" data-i18n="cm.fpublisher">Editorial / Fabricante</label>
+            <input type="text" id="cm-publisher" placeholder="Ej: Funko, LEGO, Panini…" data-i18n-ph="cm.ph.publisher" class="modal-input">
           </div>
         </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fvalue">Valor estimado (€)</label>
-          <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input">
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.state">Estado y valor</div>
+          <div class="grid-2">
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fownership">Estado</label>
+              <div id="cm-ownership-container"></div>
+            </div>
+            <div>
+              <label class="fld-lbl" data-i18n="cm.fcondition">Condición</label>
+              <div id="cm-condition-container"></div>
+            </div>
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fvalue">Valor estimado (€)</label>
+            <input type="number" id="cm-value" placeholder="0.00" min="0" step="0.01" class="modal-input">
+          </div>
         </div>
-        <div>
-          <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
-          <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
+        <div class="cm-group">
+          <div class="cm-group-title" data-i18n="cm.g.details">Detalles</div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fcover">URL de portada (opcional)</label>
+            <input type="url" id="cm-cover" placeholder="https://…" class="modal-input">
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fdesc">Descripción (opcional)</label>
+            <textarea id="cm-desc" rows="2" placeholder="Flavor text, notas de diseño…" data-i18n-ph="cm.ph.desc" class="modal-input"></textarea>
+          </div>
+          <div>
+            <label class="fld-lbl" data-i18n="cm.fnotes">Notas (opcional)</label>
+            <textarea id="cm-notes" rows="2" placeholder="Detalles adicionales..." data-i18n-ph="cm.ph.notes" class="modal-input"></textarea>
+          </div>
         </div>
-        <div style="display:flex;gap:10px;margin-top:8px;">
-          <button data-act="cerrarModalCollectibleManual" style="flex:1;padding:10px;background:color-mix(in srgb, var(--bright) 6%, transparent);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.cancel">Cancelar</button>
-          <button data-act="guardarCollectibleManual" id="cm-save-btn" style="flex:1;padding:10px;background:var(--accent);border:none;border-radius:8px;color:var(--on-accent, #0b0e14);font-size:13px;font-weight:700;cursor:pointer;" data-i18n="cm.save">Guardar</button>
+        <div class="pf-actions-row">
+          <button type="button" class="pf-btn pf-btn-ghost" data-act="cerrarModalCollectibleManual" data-i18n="cm.cancel">Cancelar</button>
+          <button type="button" class="pf-btn pf-btn-save" data-act="guardarCollectibleManual" id="cm-save-btn" data-i18n="cm.save">Guardar</button>
         </div>
       </div>
     </div>

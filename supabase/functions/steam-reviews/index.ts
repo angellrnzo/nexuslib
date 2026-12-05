@@ -56,6 +56,7 @@ Deno.serve(async (req: Request) => {
         'User-Agent': 'NexusLib/1.0',
       },
       redirect: 'follow',
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return json({ error: 'steam store ' + res.status }, 502);
     const html = await res.text();

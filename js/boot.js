@@ -93,28 +93,26 @@
       initCustomSelect('cm-rarity-dropdown');
     }
 
-    window.abrirModalCollectibleManual = function(item) {
-      // data-act sin data-args pasa el MouseEvent como item — normalizar
-      if (item instanceof Event) item = null;
+    // Inicializa/resetea (o rellena si hay item) el formulario de coleccionable manual.
+    // Reutilizado tanto en #modal-collectible-manual como dentro de #add-sheet en Coleccionables.
+    window.nexusInitCmForm = function(item) {
       var m = document.getElementById('modal-collectible-manual');
-      nexusOverlayOpen('modal-collectible-manual');
       NEXUS.state._cmEditId = (item && item.provider === 'manual' && /^manual-[a-z0-9-]+$/i.test(String(item.id || ''))) ? String(item.id) : null;
 
-      // Reset form
       ['cm-title','cm-year','cm-theme','cm-num','cm-pieces','cm-barcode','cm-publisher','cm-cover','cm-desc','cm-value','cm-notes'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.value = '';
       });
-      document.getElementById('cm-save-btn').disabled = false;
+      var saveBtn = document.getElementById('cm-save-btn');
+      if (saveBtn) saveBtn.disabled = false;
 
       var editing = !!NEXUS.state._cmEditId;
-      var titleEl = m.querySelector('.modal-title span');
+      var titleEl = m && m.querySelector('.modal-title span');
       if (titleEl) titleEl.textContent = t(editing ? 'cm.edittitle' : 'cm.title');
-      document.getElementById('cm-save-btn').textContent = t(editing ? 'cm.saveedit' : 'cm.save');
+      if (saveBtn) saveBtn.textContent = t(editing ? 'cm.saveedit' : 'cm.save');
 
       if (editing) {
         _cmPrefill(item);
       } else {
-        // Inicializar custom-selects
         document.getElementById('cm-subtype-container').innerHTML = nexusCustomSelectWrap('cm-subtype', _cmSubtypeOpts(), 'lego');
         document.getElementById('cm-ownership-container').innerHTML = nexusCustomSelectWrap('cm-ownership', _cmOwnershipOpts(), 'tengo');
         document.getElementById('cm-condition-container').innerHTML = nexusCustomSelectWrap('cm-condition', _cmConditionOpts(), '');
@@ -124,15 +122,43 @@
         initCustomSelect('cm-condition-dropdown');
         initCustomSelect('cm-rarity-dropdown');
       }
+    };
 
-      setTimeout(function() { document.getElementById('cm-title').focus(); }, 100);
+    window.abrirModalCollectibleManual = function(item) {
+      // data-act sin data-args pasa el MouseEvent como item — normalizar
+      if (item instanceof Event) item = null;
+      // add-sheet de Coleccionables: buscador primero (collectibles-search);
+      // el lapiz conmuta a modo manual DENTRO del sheet (con "volver").
+      // Con item (edicion) o desde otra categoria el formulario va al modal.
+      // Orden: abrir el sheet primero (search mode) y luego conmutar —
+      // nexusOpenTopSheet llama a nexusSyncAddSheetMode() sin args.
+      if (!item && NEXUS.state.currentCategory === 'Coleccionables' &&
+          typeof nexusSyncAddSheetMode === 'function' && typeof nexusOpenTopSheet === 'function') {
+        nexusOpenTopSheet('add');
+        nexusSyncAddSheetMode('sheet');
+        if (typeof window.nexusInitCmForm === 'function') window.nexusInitCmForm(null);
+        setTimeout(function() { var inp = document.getElementById('cm-title'); if (inp) inp.focus(); }, 120);
+        return;
+      }
+      if (typeof nexusSyncAddSheetMode === 'function') nexusSyncAddSheetMode('modal');
+      nexusOverlayOpen('modal-collectible-manual');
+      window.nexusInitCmForm(item);
+      setTimeout(function() { var inp = document.getElementById('cm-title'); if (inp) inp.focus(); }, 100);
     };
 
     window.cerrarModalCollectibleManual = function() {
       NEXUS.state._cmEditId = null;
       var m = document.getElementById('modal-collectible-manual');
-      m.style.opacity = '0';
-      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      if (m) {
+        m.style.opacity = '0';
+        setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      }
+      // si el formulario esta reubicado en #add-sheet (modo manual),
+      // Cancelar/Guardar dentro del sheet tambien lo cierran
+      var fb = document.getElementById('cm-form-body');
+      if (fb && fb.closest('#add-sheet') && typeof nexusCloseTopSheet === 'function') {
+        nexusCloseTopSheet('add');
+      }
     };
 
     window.guardarCollectibleManual = async function() {
@@ -207,7 +233,7 @@
             forzarSincronizacion();
           });
         } else {
-          showToast(r.data.msg || t('cm.erradd'), 'error');
+          showToast((r.data && r.data.msg) || t('cm.erradd'), 'error');
         }
       } catch (err) {
         showToast(t('err.prefix') + err.message, 'error');

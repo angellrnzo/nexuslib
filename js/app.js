@@ -37,8 +37,20 @@
       'modal-ayuda': function() { cerrarAyudaModal(); },
       'modal-perfil': function() { cerrarPerfilModal(); },
       'modal-ajustes': function() { cerrarAjustesModal(); },
+      'search-sheet': function() { nexusCloseTopSheet('search'); },
+      'add-sheet': function() { nexusCloseTopSheet('add'); },
     };
     NEXUS.state._modalCloseMap = [
+      ['search-sheet', function() { nexusCloseTopSheet('search'); }],
+      ['add-sheet', function() { nexusCloseTopSheet('add'); }],
+      // panel-filtros es bottom-sheet en movil (clase .open, no display):
+      // Esc = back — debe cerrarlo igual que el resto de overlays
+      ['panel-filtros', function() {
+        var p = document.getElementById('panel-filtros');
+        if (p) p.classList.remove('open');
+        var b = document.getElementById('btn-toggle-filtros');
+        if (b) b.classList.remove('active');
+      }],
       ['modal-perfil', cerrarPerfilModal],
       ['modal-ajustes', cerrarAjustesModal],
       ['modal-vinculos', cerrarVinculosModal],
@@ -405,7 +417,7 @@
       if (mt) {
         mt.innerHTML = nexusCategories().map(function(c) {
           var label = t('cat.' + c.id);
-          return '<button class="match-tab' + (c.id === curMatch ? ' active' : '') + '" data-matchcat="' + c.id + '" data-act="cambiarMatchCat" data-args=\'["' + c.id + '"]\'>' +
+          return '<button class="match-tab' + (c.id === curMatch ? ' active' : '') + '" style="--pc:' + c.pc + '" data-matchcat="' + c.id + '" data-act="cambiarMatchCat" data-args=\'["' + c.id + '"]\'>' +
             '<svg class="ico ico-sm"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
         }).join('');
       }
@@ -415,7 +427,7 @@
         it.innerHTML = nexusCategories().map(function(c) {
           var label = catText(c.id, 'label');
           var sel = c.id === curImport;
-          return '<button type="button" class="import-tab' + (sel ? ' active' : '') + '" data-cat="' + c.id + '" role="tab" aria-selected="' + sel + '" data-act="importSetCat" data-args=\'["' + c.id + '"]\'>' +
+          return '<button type="button" class="import-tab' + (sel ? ' active' : '') + '" style="--pc:' + c.pc + '" data-cat="' + c.id + '" role="tab" aria-selected="' + sel + '" data-act="importSetCat" data-args=\'["' + c.id + '"]\'>' +
             '<svg class="ico"><use href="#' + c.icon + '"/></svg> <span>' + label + '</span></button>';
         }).join('');
       }
@@ -434,6 +446,8 @@
         cambiarCategoria(vis[0]);
       }
       if (typeof nexusRenderCatsModal === 'function') nexusRenderCatsModal();
+      // reorder/visibilidad tambien afectan nav, stats, match e import tabs
+      if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
     }
     function nexusRenderCatsModal() {
       var body = document.getElementById('cats-body');
@@ -458,7 +472,7 @@
         var names = Object.keys(p.presets || {});
         row.innerHTML = names.length ? names.map(function(nm) {
           return '<span class="cat-preset-wrap"><button type="button" class="cat-preset-chip" data-act="catsApplyPreset" data-args=\'' + nexusJQ([nm]) + '\'>' + escaparHTML(nm) + '</button>' +
-            '<button type="button" class="cat-preset-del" data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\'" title="' + escaparHTML(t('cats.preset.del')) + '" aria-label="' + escaparHTML(t('cats.preset.del')) + '">×</button></span>';
+            '<button type="button" class="cat-preset-del" data-act="catsDeletePreset" data-args=\'' + nexusJQ([nm]) + '\' title="' + escaparHTML(t('cats.preset.del')) + '" aria-label="' + escaparHTML(t('cats.preset.del')) + '">×</button></span>';
         }).join('') : '<span class="cats-presets-empty">' + escaparHTML(t('cats.presets.empty')) + '</span>';
       }
       catsBindDrag();
@@ -775,6 +789,8 @@
       document.addEventListener('touchstart', function(e) {
         if (e.touches.length !== 1) { swipeIgnorado = true; return; }
         const t = e.target;
+        // nexus-lightbox se crea on-demand: puede no existir aun en el DOM
+        var _lbEl = document.getElementById('nexus-lightbox');
         const hayModal =
           document.getElementById('modal').style.display === 'flex' ||
           document.getElementById('modal-papelera').style.display === 'flex' ||
@@ -792,6 +808,9 @@
           document.body.classList.contains('nexus-tour-lock') ||
           document.getElementById('panel-filtros').classList.contains('open') ||
           document.getElementById('touch-inbox').style.display === 'flex' ||
+          document.getElementById('search-sheet').style.display === 'flex' ||
+          document.getElementById('add-sheet').style.display === 'flex' ||
+          (_lbEl && _lbEl.style.display === 'flex') ||
           (document.getElementById('menu-panel') && document.getElementById('menu-panel').classList.contains('open'));
 
         if (hayModal || t.closest('.carousel, .category-tabs, .stats-selectors-row, input, textarea, select')) {
@@ -841,6 +860,9 @@
       configurarFiltrosCategoria(_homeCat);
       applyStaticI18n();
       nexusRenderCatTabs();
+      nexusSyncChromeLayout();
+      nexusSyncCatColor();
+      nexusSyncAddSheetMode();
       cargarCategoria(_homeCat, false);
       // ancla de historial: la categoria inicial es la entrada base del
       // back (los cambios posteriores apilan {nexusCat} en cambiarCategoria)
@@ -881,6 +903,12 @@
     function nexusOverlayOpen(id) {
       var el = document.getElementById(id);
       if (!el) return;
+      // un modal real abierto encima cierra cualquier top-sheet vivo
+      // (los sheets abren via nexusOverlayOpen pero nunca coexisten con modales)
+      if (id !== 'search-sheet' && id !== 'add-sheet') {
+        nexusCloseTopSheet('search');
+        nexusCloseTopSheet('add');
+      }
       var i = NEXUS.state._ovStack.indexOf(id);
       if (i !== -1) NEXUS.state._ovStack.splice(i, 1); // re-apertura: una sola entrada
       NEXUS.state._ovStack.push(id);
@@ -950,17 +978,35 @@
       });
       history.pushState(null, '', window.location.href);
 
+      // bottom-sheets (menu hamburguesa / panel de filtros) en movil: el
+      // primer tap fuera solo debe DESCARTARLOS — sin esto el mismo tap
+      // atravesaba y abria la card/el input que quedaba debajo. Se marca
+      // en pointerdown y el click que lo sigue se traga en capture.
+      function nexusSwallowNextClick() {
+        NEXUS.state._nexusSwallowClick = true;
+        setTimeout(function() { NEXUS.state._nexusSwallowClick = false; }, 350);
+      }
+      document.addEventListener('click', function(e) {
+        if (NEXUS.state._nexusSwallowClick) {
+          NEXUS.state._nexusSwallowClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
       document.addEventListener('pointerdown', function(e) {
         var panel = document.getElementById('panel-filtros');
         var btn = document.getElementById('btn-toggle-filtros');
         if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) {
           panel.classList.remove('open');
           btn.classList.remove('active');
+          if (window.matchMedia('(max-width: 768px)').matches) nexusSwallowNextClick();
         }
         var mPanel = document.getElementById('menu-panel');
         var mBtn = document.getElementById('btn-menu');
         if (mPanel && mPanel.classList.contains('open') && !mPanel.contains(e.target) && !(mBtn && mBtn.contains(e.target))) {
           cerrarMenuPanel();
+          if (window.matchMedia('(max-width: 768px)').matches) nexusSwallowNextClick();
         }
         var tBox = document.getElementById('touch-inbox');
         var tFab = document.getElementById('touch-fab');
@@ -970,9 +1016,12 @@
         var dd = document.getElementById('search-dropdown');
         var addWrap = document.querySelector('.add-wrapper');
         var addBox = document.getElementById('add-wrapper-box');
-        if (addBox && addBox.classList.contains('expanded') && !addWrap.contains(e.target)) {
+        // el dropdown es hermano de .add-wrapper (tarjeta propia en el
+        // sheet): un click dentro cuenta como "dentro" para no cerrarlo
+        var enAdd = addWrap && (addWrap.contains(e.target) || (dd && dd.contains(e.target)));
+        if (addBox && addBox.classList.contains('expanded') && !enAdd) {
           cerrarBusquedaAgregar();
-        } else if (dd && dd.classList.contains('open') && !addWrap.contains(e.target)) {
+        } else if (dd && dd.classList.contains('open') && !enAdd) {
           cerrarBusquedaAgregar();
         }
       });
@@ -1017,6 +1066,16 @@
       var wrap = document.getElementById('search-wrapper-box');
       var inp = document.getElementById('inputBuscar');
       if (wrap && inp) wrap.classList.toggle('has-text', inp.value.trim().length > 0);
+      // spec v4: la pill del dock refleja la query activa (has-query +
+      // texto en la etiqueta) para que se vea por que el grid esta
+      // filtrado aunque el sheet este cerrado
+      var pill = document.getElementById('btn-search-trigger');
+      var lbl = pill && pill.querySelector('.dock-pill-label');
+      if (pill && lbl && inp) {
+        var q = inp.value.trim();
+        pill.classList.toggle('has-query', q.length > 0);
+        lbl.textContent = q || t('dock.search');
+      }
     }
 
     function limpiarBusquedaFiltro() {
@@ -1084,6 +1143,7 @@
       NEXUS.state.paginaActual = 1;
       window._pendingGridDir = _dir;
       window.scrollTo(0, 0);
+      nexusSyncCatColor();
 
       var panel = document.getElementById('panel-filtros');
       if (panel.classList.contains('open')) {
@@ -1153,9 +1213,7 @@
       document.getElementById('inputAgregar').placeholder = catText(cat, 'addPlaceholder');
       cerrarBusquedaAgregar();
       
-      // Mostrar/ocultar botón manual para Coleccionables
-      var btnManual = document.getElementById('btn-add-manual');
-      if (btnManual) btnManual.style.display = (cat === 'Coleccionables') ? 'inline-flex' : 'none';
+      nexusSyncAddSheetMode();
 
       grid.classList.toggle('poster-mode', cfg.poster);
       grid.classList.toggle('cat-coleccionables', cat === 'Coleccionables');
@@ -1204,7 +1262,9 @@
       }
 
       var grid = document.getElementById('grid');
-      if (NEXUS.state.currentCategory === cat) {
+      // con cache stale ya se pintaron los items — no taparlos con skeletons
+      // (si la red falla, el catch los dejaria congelados para siempre)
+      if (NEXUS.state.currentCategory === cat && !_stale) {
         grid.innerHTML = nexusSkeletonGrid(8);
       }
 
@@ -1234,6 +1294,9 @@
             grid.innerHTML = nexusStateBox('err', 'i-x', t('toast.errload'), descTxt, '<button class="sb-action" data-act="cargarCategoria" data-args="[&quot;' + cat + '&quot;,true]">' + t('toast.reintentar') + '</button>');
           }
         } else if (NEXUS.state.currentCategory === cat) {
+          // habia datos (cache fresh o stale en memoria): repintar por si el
+          // skeleton los tapo, y avisar
+          if (_stale) filtrarItems();
           showToast && showToast(off ? t('toast.offline') : (paused ? t('err.pause') : t('toast.offupd')), 'warning');
         }
       });
@@ -1332,6 +1395,13 @@
       var panel = document.getElementById('panel-filtros');
       var box = document.getElementById('main-controls-box');
       if (!panel || !box) return;
+      // <=768px el panel es bottom-sheet (CSS): top/max-height inline
+      // lo romperian — limpiarlos por si quedaron de una apertura desktop
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        panel.style.top = '';
+        panel.style.maxHeight = '';
+        return;
+      }
       var bottom = box.getBoundingClientRect().bottom;
       panel.style.top = Math.max(8, bottom + 8) + 'px';
       panel.style.maxHeight = Math.max(200, window.innerHeight - bottom - 16) + 'px';
@@ -1343,16 +1413,251 @@
     });
 
     // el header fijo puede cambiar de alto — el padding-top del body
-    // debe seguir su borde real o el grid queda tapado por el header
+    // debe seguir su borde real o el grid queda tapado por el header.
+    // Medida transform-independiente (offsetTop/offsetHeight, no
+    // getBoundingClientRect): con .is-retracted el rect del header se
+    // mueve con la animacion y daria un padding-top intermedio erróneo.
     function nexusSyncHeaderSpace() {
       // en vista Perfil el unico elemento común es la barra de categorias —
       // el espacio se mide desde ella, no desde todo el header
       var isStats = document.body.classList.contains('view-stats');
-      var h = isStats ? document.querySelector('.category-tabs') : document.querySelector('.top-header');
-      if (!h) return;
-      var bottom = h.getBoundingClientRect().bottom;
+      var header = document.querySelector('.top-header');
+      var h = isStats ? document.querySelector('.category-tabs') : header;
+      if (!h || !header) return;
+      // en vista Yo las tabs quedan fijas (nunca retráctiles): limpiar el
+      // estado para que el padding-top no quede calculado como si estuvieran
+      // ocultas
+      if (isStats && header.classList.contains('is-retracted')) {
+        header.classList.remove('is-retracted');
+      }
+      var topPx = parseFloat(getComputedStyle(header).top) || 0;
+      var bottom = isStats
+        ? topPx + h.offsetTop + h.offsetHeight
+        : topPx + header.offsetHeight;
       document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 10 : 6)) + 'px';
     }
+
+    // ---- chrome adaptativo (spec v2 movil + v3 desktop) ----
+    // Los controles del header NO se duplican: nexusSyncChromeLayout
+    // REUBICA los mismos nodos (IDs intactos -> handlers intactos).
+    //   <=768px : search-wrapper->#search-sheet, filtros->dock,
+    //             menu->dock, add-wrapper+action-bar->#add-sheet,
+    //             #btn-add-trigger se queda en #bottom-dock.
+    //   >=769px : search-wrapper+filtros+#btn-add-trigger -> .controls
+    //             (fila de controles del header), menu-wrap -> .top-header
+    //             (extremo derecho), add-wrapper -> #add-sheet (Add Command
+    //             Modal — el input de anadir vive en sheet en ambos
+    //             breakpoints; el modo manual de Coleccionables se elige
+    //             con #add-mode-switch dentro del sheet).
+    // Selectores SIN scope a #main-controls-box: tras el primer move
+    // los nodos ya no son descendientes y un query scoped devolveria
+    // null en el siguiente resize.
+    function nexusSyncChromeLayout() {
+      var mobile = window.matchMedia('(max-width: 768px)').matches;
+      var controls = document.getElementById('main-controls-box');
+      var topHeader = document.querySelector('.top-header');
+      var dock = document.getElementById('bottom-dock');
+      var searchWrap = document.getElementById('search-wrapper-box');
+      var addWrap = document.getElementById('add-wrapper-box');
+      var actionBar = document.querySelector('.action-bar');
+      var btnFiltros = document.getElementById('btn-toggle-filtros');
+      var menuWrap = document.querySelector('.menu-wrap');
+      var addTrigger = document.getElementById('btn-add-trigger');
+      var searchBody = document.getElementById('search-sheet-body');
+      var addBody = document.getElementById('add-sheet-body');
+      var filterSlot = document.getElementById('dock-filter-slot');
+      var menuSlot = document.getElementById('dock-menu-slot');
+      if (!controls || !topHeader || !searchWrap || !addWrap || !dock || !addTrigger) return;
+      document.body.classList.add('nexus-chrome-v2');
+
+      // cerrar overlays que contienen nodos a punto de moverse
+      nexusCloseTopSheet('search');
+      nexusCloseTopSheet('add');
+
+      // add-wrapper + action-bar viven SIEMPRE en #add-sheet
+      if (addBody) {
+        addBody.appendChild(addWrap);
+        if (actionBar) addBody.appendChild(actionBar);
+        // dropdown de resultados: hermano del well, no hijo — dentro de
+        // .add-wrapper se veia "apretado" dentro de la zona de escritura;
+        // como tarjeta propia debajo del input respira mejor
+        var dd = document.getElementById('search-dropdown');
+        if (dd) addBody.appendChild(dd);
+      }
+
+      if (mobile) {
+        if (searchBody) {
+          searchBody.appendChild(searchWrap);
+          // resultados del filtro: despues del input, dentro del sheet
+          var ssr = document.getElementById('search-sheet-results');
+          if (ssr) searchBody.appendChild(ssr);
+        }
+        if (filterSlot && btnFiltros) filterSlot.appendChild(btnFiltros);
+        if (menuSlot && menuWrap) menuSlot.appendChild(menuWrap);
+        if (menuSlot) dock.insertBefore(addTrigger, menuSlot);
+        else dock.appendChild(addTrigger);
+      } else {
+        // >=769: controles reales en el header — appendChild ordena
+        // [search][filtros][manual][CTA]; menu-wrap cierra .top-header
+        controls.appendChild(searchWrap);
+        if (btnFiltros) controls.appendChild(btnFiltros);
+        controls.appendChild(addTrigger);
+        topHeader.appendChild(menuWrap);
+      }
+      nexusSyncHeaderSpace();
+    }
+
+    // --pcc = color --pc de la categoria activa, expuesto en #app-screen
+    // para el CTA solido "+ Anadir" (dock movil / controls desktop)
+    function nexusSyncCatColor() {
+      var scr = document.getElementById('app-screen');
+      if (!scr) return;
+      var cur = NEXUS.state.currentCategory;
+      var pc = '';
+      try {
+        var cats = nexusCategories(true);
+        for (var i = 0; i < cats.length; i++) {
+          if (cats[i].id === cur) { pc = cats[i].pc || ''; break; }
+        }
+      } catch (e) {}
+      scr.style.setProperty('--pcc', pc || 'var(--accent)');
+    }
+
+    function nexusOpenTopSheet(which) {
+      var id = which + '-sheet';
+      var el = document.getElementById(id);
+      if (!el || el.style.display === 'flex') return;
+      if (which === 'add') nexusSyncAddSheetMode();
+      // reciprocidad: los paneles transitorios se cierran (mismo patron
+      // que toggleTouchInbox/toggleFiltros)
+      cerrarMenuPanel();
+      var fp = document.getElementById('panel-filtros');
+      if (fp && fp.classList.contains('open')) {
+        fp.classList.remove('open');
+        var fb = document.getElementById('btn-toggle-filtros');
+        if (fb) fb.classList.remove('active');
+      }
+      cerrarBusquedaAgregar();
+      cerrarTouchInbox();
+      nexusOverlayOpen(id);
+      if (which === 'search') nexusRenderSearchSheetResults();
+      if (which === 'add') {
+        var title = document.getElementById('add-sheet-title');
+        if (title) {
+          var catName = t('cat.' + (NEXUS.state.currentCategory || ''));
+          title.innerHTML = escaparHTML(tf('dock.addto', { cat: '__CAT__' }))
+            .replace('__CAT__', '<span class="add-cat-chip">' + escaparHTML(catName) + '</span>');
+        }
+        if (document.getElementById('add-sheet').classList.contains('add-sheet--manual') &&
+            typeof window.nexusInitCmForm === 'function') {
+          window.nexusInitCmForm(null);
+        }
+      }
+      setTimeout(function() {
+        var inp = el.querySelector('input');
+        if (inp) inp.focus();
+      }, 80);
+    }
+
+    function nexusCloseTopSheet(which) {
+      var id = which + '-sheet';
+      var el = document.getElementById(id);
+      if (!el || el.style.display !== 'flex') return;
+      el.style.opacity = '0';
+      setTimeout(function() {
+        if (el.style.opacity === '0') el.style.display = 'none';
+      }, 200);
+      var si = NEXUS.state._ovStack.indexOf(id);
+      if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
+      var inp = el.querySelector('input');
+      if (inp && document.activeElement === inp) inp.blur();
+    }
+
+    // modo manual del add-sheet: solo cuando se fuerza con 'sheet' (lapiz de
+    // Coleccionables). El resto del tiempo —incluida Coleccionables— el sheet
+    // muestra el buscador de catalogo: existe collectibles-search (core.js)
+    // con fallback "manual:<query>" de alta rapida por nombre. El formulario
+    // #cm-form-body se REUBICA entre #modal-collectible-manual y
+    // #add-manual-slot (mismos IDs, custom-selects y guardado intactos).
+    function nexusSyncAddSheetMode(force) {
+      var sheet = document.getElementById('add-sheet');
+      var slot = document.getElementById('add-manual-slot');
+      var form = document.getElementById('cm-form-body');
+      var modalBox = document.querySelector('#modal-collectible-manual .modal-content');
+      if (!sheet || !slot || !form || !modalBox) return;
+      var manual = force === 'sheet';
+      sheet.classList.toggle('add-sheet--manual', manual);
+      if (manual) slot.appendChild(form);
+      else if (form.parentNode !== modalBox) modalBox.appendChild(form);
+      // selector de modo: solo Coleccionables tiene alta manual; el estado
+      // activo refleja el modo real del sheet
+      var sw = document.getElementById('add-mode-switch');
+      if (sw) {
+        sw.style.display = (NEXUS.state.currentCategory === 'Coleccionables') ? 'flex' : 'none';
+        sw.querySelectorAll('.add-mode-btn').forEach(function(b) {
+          var on = (b.dataset.args || '').indexOf('"manual"') !== -1 ? manual : !manual;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+    }
+
+    // selector de modo del add-sheet (solo Coleccionables): 'search' =
+    // catalogo externo (collectibles-search), 'manual' = formulario cm-form
+    window.nexusAddSheetModo = function(mode) {
+      var manual = mode === 'manual';
+      nexusSyncAddSheetMode(manual ? 'sheet' : 'search');
+      var sdd = document.getElementById('search-dropdown');
+      if (sdd) sdd.classList.remove('open');
+      if (manual && typeof window.nexusInitCmForm === 'function') window.nexusInitCmForm(null);
+      setTimeout(function() {
+        var i = manual ? document.getElementById('cm-title') : document.getElementById('inputAgregar');
+        if (i) i.focus();
+      }, 60);
+    };
+
+    // retraccion de .category-tabs al hacer scroll hacia abajo (solo movil,
+    // nunca en vista Yo); al subir o volver arriba reaparecen al instante.
+    var _dockScrollY = 0;
+    window.addEventListener('scroll', function() {
+      if (!window.matchMedia('(max-width: 768px)').matches) return;
+      var header = document.querySelector('.top-header');
+      if (!header) return;
+      if (document.body.classList.contains('view-stats')) {
+        if (header.classList.contains('is-retracted')) {
+          header.classList.remove('is-retracted');
+          nexusSyncHeaderSpace();
+        }
+        return;
+      }
+      var y = window.scrollY || 0;
+      var retracted = header.classList.contains('is-retracted');
+      if (!retracted && y > 28 && y > _dockScrollY + 4) {
+        header.classList.add('is-retracted');
+      } else if (retracted && (y < _dockScrollY - 4 || y <= 12)) {
+        header.classList.remove('is-retracted');
+      }
+      _dockScrollY = y;
+    }, { passive: true });
+
+    // resize/orientacion: reubicar nodos del chrome entre header y dock
+    window.matchMedia('(max-width: 768px)').addEventListener('change', nexusSyncChromeLayout);
+
+    // atajos desktop (spec v4): "/" enfoca el buscador, Esc limpia el
+    // filtro — solo cuando no se esta escribiendo en otro campo ni hay
+    // overlay/modal abierto (Esc sigue cerrando modales via _modalCloseMap)
+    document.addEventListener('keydown', function(e) {
+      if (document.body.classList.contains('modal-open')) return;
+      var tag = (e.target && e.target.tagName) || '';
+      var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+      if (e.key === '/' && !typing) {
+        var inp = document.getElementById('inputBuscar');
+        if (inp && inp.offsetParent !== null) { e.preventDefault(); inp.focus(); inp.select(); }
+      } else if (e.key === 'Escape' && !typing) {
+        var q = document.getElementById('inputBuscar');
+        if (q && q.value.trim()) { e.preventDefault(); limpiarBusquedaFiltro(); }
+      }
+    });
 
     // ---- menu hamburguesa ----
     function toggleMenu(e) {
@@ -1456,7 +1761,10 @@
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       var t = e.target;
-      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act]') : null;
+      // si el foco esta en un control interactivo real (p.ej. el boton de
+      // filtros dentro de .dock-search-pill), su activacion nativa manda
+      if (t && t.closest && t.closest('button, input, select, textarea, a[href], [contenteditable]')) return;
+      var el = t && t.closest ? t.closest('.cal-row[data-act][role="button"], .search-result-item[data-act], .dock-search-pill[role="button"]') : null;
       if (!el) return;
       e.preventDefault();
       var fn = window[el.dataset.act];
@@ -1651,7 +1959,46 @@
 
       actualizarStats(lista.length, NEXUS.state.filteredItems.length);
       renderGrid(NEXUS.state.filteredItems);
+      nexusRenderSearchSheetResults();
     }
+
+    // resultados del buscador en el search-sheet (solo movil: el input
+    // vive dentro del sheet y el grid queda detras del overlay borroso —
+    // sin esto habia que cerrar el sheet para tocar un resultado). Tap en
+    // una fila abre la ficha igual que la card del grid.
+    function nexusRenderSearchSheetResults() {
+      var box = document.getElementById('search-sheet-results');
+      if (!box) return;
+      var q = (document.getElementById('inputBuscar').value || '').trim();
+      if (!q) { box.innerHTML = ''; return; }
+      var items = (NEXUS.state.filteredItems || []).slice(0, 8);
+      if (!items.length) {
+        box.innerHTML = '<div class="ssr-empty">' + escaparHTML(t('toast.noresults')) + '</div>';
+        return;
+      }
+      box.innerHTML = items.map(function(it, i) {
+        var sub = it.creador || it.autor || '';
+        return '<button type="button" class="ssr-row" data-ssr="' + i + '">' +
+          '<img src="' + escaparHTML(it.portada || FALLBACK_SVG) + '" srcset="' + nexusCoverSrcset(it.portada) + '" sizes="56px" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">' +
+          '<span class="ssr-info"><span class="ssr-title">' + escaparHTML(it.titulo) + '</span>' +
+          (sub ? '<span class="ssr-sub">' + escaparHTML(sub) + '</span>' : '') + '</span>' +
+          '<svg class="ico ico-sm ssr-go"><use href="#i-chevron-right"/></svg></button>';
+      }).join('');
+      box._items = items;
+    }
+    // delegacion: un solo listener para todas las filas
+    (function() {
+      var box = document.getElementById('search-sheet-results');
+      if (!box) return;
+      box.addEventListener('click', function(e) {
+        var row = e.target.closest('.ssr-row');
+        if (!row || !box._items) return;
+        var it = box._items[Number(row.dataset.ssr)];
+        if (!it) return;
+        nexusCloseTopSheet('search');
+        abrirModal(it.id);
+      });
+    })();
 
     function actualizarStats(total, mostrados) {
       var bar = document.getElementById('stats-bar');
@@ -1891,9 +2238,9 @@
 
       activarModoBusquedaAgregar(true);
 
-      var btn = document.getElementById('btn-add');
+      var btn = document.getElementById('btn-add'); // null: boton eliminado (live-search basta)
       var dd = document.getElementById('search-dropdown');
-      btn.innerHTML = '...'; btn.disabled = true;
+      if (btn) { btn.innerHTML = '...'; btn.disabled = true; }
       dd.innerHTML = '<div class="dd-msg">' + t('toast.busy') + '</div>';
       dd.classList.add('open');
 
@@ -1903,14 +2250,14 @@
       var timer = setTimeout(function() {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
         finalizado = true;
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         dd.innerHTML = '<div class="dd-msg dd-msg-err">' + t('toast.timeout') + '</div>';
       }, 12000);
 
       nexusApi.buscarCatalogoExterno(NEXUS.state.currentCategory, val).then(function(resultados) {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
           finalizado = true; clearTimeout(timer);
-          btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+          if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
           if (!resultados || resultados.length === 0) {
             dd.innerHTML = '<div class="dd-msg dd-msg-muted">' + t('toast.noresults') + '</div>';
             return;
@@ -1928,7 +2275,7 @@
       }).catch(function(err) {
         if (finalizado || mySeq !== window._nexusSearchSeq) return;
         finalizado = true; clearTimeout(timer);
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         dd.classList.remove('open');
         showToast(err.message, 'error');
       });
@@ -1959,12 +2306,12 @@
     }
 
     function ejecutarAgregarDirecto(idOUrl) {
-      var btn = document.getElementById('btn-add');
+      var btn = document.getElementById('btn-add'); // null: boton eliminado
       document.getElementById('search-dropdown').classList.remove('open');
-      btn.innerHTML = '...'; btn.disabled = true;
+      if (btn) { btn.innerHTML = '...'; btn.disabled = true; }
 
       nexusApi.agregarItem(NEXUS.state.currentCategory, idOUrl).then(function(res) {
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         if (res.success) {
           document.getElementById('inputAgregar').value = '';
           cerrarBusquedaAgregar();
@@ -1981,7 +2328,7 @@
           showToast(res.msg || t('toast.noadd'), 'warning');
         }
       }).catch(function(err) {
-        btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false;
+        if (btn) { btn.innerHTML = svgIcon('i-plus', 'ico-sm'); btn.disabled = false; }
         showToast(t('err.prefix') + err.message, 'error');
       });
     }
@@ -3269,9 +3616,12 @@
       return (d.textContent || '').trim();
     }
 
-    function nexusFuenteCandsHtml(items, srcName) {
+    function nexusFuenteCandsHtml(items, srcName, opts) {
       var box = document.getElementById('fuente-cands');
       if (!box) return;
+      // opts.noSave: el click no hace upsert en item_couple_fields — lo usa
+      // AnkerGames, donde "elegir" solo abre la ficha para verificacion manual
+      var _noSave = !!(opts && opts.noSave);
       if (!items.length) {
         box.innerHTML = '<div class="fuente-cand-empty">' + escaparHTML(t('fuente.nores')) + '</div>';
         return;
@@ -3289,7 +3639,7 @@
           if (input) input.value = url;
           box.innerHTML = '';
           // elegir = guardar directo (un clic menos)
-          if (input) {
+          if (input && !_noSave) {
             var v = input.value.trim();
             var ctx = nexusFuenteCtxValido();
             if (v && ctx) {
@@ -3341,7 +3691,7 @@
             title: title + ' — AnkerGames',
             url: 'https://ankergames.net/game/' + slug,
             date: t('fuente.verify')
-          }], 'AnkerGames');
+          }], 'AnkerGames', { noSave: true });
           // para este candidato "elegir" abre la web en vez de guardar slug
           box.querySelectorAll('.fuente-cand').forEach(function(el) {
             el.addEventListener('click', function() {
@@ -3904,10 +4254,13 @@
 
     // fila del editor de metas: icono+categoria | input | hint "llevas N"
     function nexusChallengeEditRow(cat, goals, counts, isHoras) {
-      var cfg = isHoras ? { icon: 'i-clock' } : (CAT_CONFIG[cat] || {});
+      var cObj = null;
+      (NEXUS.CATS || []).forEach(function(c) { if (c.id === cat) cObj = c; });
+      var cfg = isHoras ? { icon: 'i-clock', pc: 'var(--gold)' } : (cObj || CAT_CONFIG[cat] || {});
       var label = isHoras ? t('ch.horas') : catText(cat, 'label');
+      var color = isHoras ? 'var(--gold)' : (cfg.pc || 'var(--mods)');
       var hint = t('ch.have').replace('{n}', (isHoras ? counts[CH_HORAS] : counts[cat]) || 0) + (isHoras ? ' h' : '');
-      return '<label class="ch-editrow">' +
+      return '<label class="ch-editrow" style="--pc:' + color + ';">' +
         '<span class="ch-cat">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + '<span class="ch-cat-t">' + escaparHTML(label) + '</span></span>' +
         '<span class="ch-edit-r">' +
           '<input type="number" min="0" max="' + (isHoras ? '99999' : '999') + '" step="1" class="na-in ch-input" data-chcat="' + cat + '" value="' + ((isHoras ? goals[CH_HORAS] : goals[cat]) || '') + '" placeholder="0">' +
@@ -3928,7 +4281,7 @@
       var label = isHoras ? t('ch.horas') : catText(cat, 'label');
       var color = isHoras ? 'var(--gold)' : (cfg.pc || 'var(--accent)');
       var unit = isHoras ? ' h' : '';
-      return '<div class="ch-r">' +
+      return '<div class="ch-r" style="--pc:' + color + ';">' +
         '<div class="ch-rl"><span class="ch-rl-l">' + svgIcon(cfg.icon || 'i-tag', 'ico-sm') + escaparHTML(label) + '</span>' +
         '<span class="ch-rl-v"><b>' + Math.round(done * 10) / 10 + unit + '</b> / ' + goal + unit + '</span></div>' +
         '<div class="stat-bar-track"><div class="stat-bar-fill" style="transform:scaleX(' + (pct / 100) + ');background:' + color + ';"></div></div>' +
@@ -4151,11 +4504,17 @@
     // focus trap: Tab cicla solo dentro del .modal-content visible
     document.addEventListener('keydown', function(e) {
       if (e.key !== 'Tab') return;
-      var open = null;
-      ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-perfil','modal-ajustes','modal'].forEach(function(mid) {
-        var el = document.getElementById(mid);
-        if (el && el.style.display === 'flex') open = el;
-      });
+      // el modal activo es la cima del overlay stack — iterar la lista de
+      // IDs dejaba 'modal' (el detalle, siempre al fondo) ganar el foco
+      var _topOv = NEXUS.state._ovStack[NEXUS.state._ovStack.length - 1];
+      var open = _topOv ? document.getElementById(_topOv) : null;
+      if (!open || open.style.display !== 'flex') {
+        open = null;
+        ['modal-vinculos','modal-match','modal-papelera','modal-calendario','modal-import','modal-collectible-manual','modal-install','modal-confirm','modal-cats','modal-ayuda','modal-perfil','modal-ajustes','modal'].forEach(function(mid) {
+          var el = document.getElementById(mid);
+          if (el && el.style.display === 'flex') open = el;
+        });
+      }
       if (!open) return;
       var items = open.querySelectorAll('.modal-content button, .modal-content input, .modal-content select, .modal-content textarea, .modal-content a[href], .modal-content summary, .modal-content [tabindex]');
       var vis = Array.prototype.filter.call(items, function(el) { return el.offsetParent !== null && !el.disabled; });
@@ -4188,7 +4547,7 @@
       nexusCloseLightbox();
     });
     // focus trap ligero: al abrir un modal, foco al primer elemento enfocable; Tab cicla dentro
-    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox'].forEach(function(mid) {
+    ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox', 'search-sheet', 'add-sheet'].forEach(function(mid) {
       var el = document.getElementById(mid);
       if (!el) return;
       new MutationObserver(function() {
@@ -4205,7 +4564,7 @@
           if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
         }
         // bloquear scroll del fondo cuando hay algun modal/lightbox abierto
-        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox']
+        var anyOpen = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox', 'search-sheet', 'add-sheet']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
         var lb = document.getElementById('nexus-lightbox');
         if (lb && lb.style.display === 'flex') anyOpen = true;
@@ -4678,6 +5037,10 @@
       }, 280);
     }
     function nexusCloseLightbox() {
+      // se abre via nexusOverlayOpen (pushState + _ovStack): al cerrar por
+      // UI hay que sacarlo del stack o el siguiente "atras" cierra dos capas
+      var _si = NEXUS.state._ovStack.indexOf('nexus-lightbox');
+      if (_si !== -1) NEXUS.state._ovStack.splice(_si, 1);
       var lb = document.getElementById('nexus-lightbox');
       if (lb) {
         lb.style.opacity = '0';

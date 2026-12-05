@@ -11,7 +11,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const CRON_SECRET = Deno.env.get('CRON_SECRET') || '';
 const DISCORD_BOT_TOKEN = Deno.env.get('DISCORD_BOT_TOKEN') || '';
-const DISCORD_CHANNEL_ID = Deno.env.get('DISCORD_CHANNEL_ID') || '1576782865465745428'; // #anuncios
+const DISCORD_CHANNEL_ID = Deno.env.get('DISCORD_CHANNEL_ID') || '';
 const ANNOUNCE_DAYS = Number(Deno.env.get('ANNOUNCE_DAYS') || 7);
 
 const SOURCE_LABEL: Record<string, string> = { magic: 'Magic: The Gathering', pokemon: 'Pokémon TCG' };
@@ -34,6 +34,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'unauthorized' }, 401);
   }
   if (!DISCORD_BOT_TOKEN) return json({ error: 'DISCORD_BOT_TOKEN no configurado' }, 503);
+  if (!DISCORD_CHANNEL_ID) return json({ error: 'DISCORD_CHANNEL_ID no configurado' }, 503);
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY);
   const from = todayISO();
@@ -88,7 +89,7 @@ Deno.serve(async (req: Request) => {
     };
     for (const it of items) {
       const label = SOURCE_LABEL[it.source] || it.source;
-      const line = `• [${it.title}](${it.url}) — ${label}`;
+      const line = it.url ? `• [${it.title}](${it.url}) — ${label}` : `• **${it.title}** — ${label}`;
       if (len + line.length + 1 > 1900) await flush();
       chunk.push(line); chunkItems.push(it); len += line.length + 1;
     }

@@ -23,7 +23,7 @@
     if (window.NEXUS_ENV === 'standby' && document.body) {
       var _envBadge = document.createElement('div');
       _envBadge.textContent = 'STANDBY';
-      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:color-mix(in srgb,#ffb400 18%,transparent);color:#ffb400;border:1px solid color-mix(in srgb,#ffb400 50%,transparent);pointer-events:none;';
+      _envBadge.style.cssText = 'position:fixed;top:6px;right:6px;z-index:var(--layer-top);font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 7px;border-radius:10px;background:color-mix(in srgb,var(--warning) 18%,transparent);color:var(--warning-text);border:1px solid color-mix(in srgb,var(--warning) 50%,transparent);pointer-events:none;';
       document.body.appendChild(_envBadge);
     }
 
@@ -44,15 +44,23 @@
       return fetch(input, opts).finally(function() { clearTimeout(timer); });
     }
 
+    NEXUS.state._nexusSbPromise = null;
     async function nexusSb() {
-      if (!NEXUS.state._nexusSb) {
-        NEXUS.state._nexusSb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY, {
+      if (NEXUS.state._nexusSb) return NEXUS.state._nexusSb;
+      // llamadas concurrentes comparten la misma promesa: sin esto la segunda
+      // retornaba el cliente antes de que getSession() resolviera y
+      // _nexusUser quedaba null
+      if (NEXUS.state._nexusSbPromise) return NEXUS.state._nexusSbPromise;
+      NEXUS.state._nexusSbPromise = (async function() {
+        var sb = window.supabase.createClient(NEXUS_URL, NEXUS_KEY, {
           global: { fetch: nexusFetchTimeout }
         });
-        var s = await NEXUS.state._nexusSb.auth.getSession();
+        var s = await sb.auth.getSession();
         NEXUS.state._nexusUser = (s.data && s.data.session) ? s.data.session.user : null;
-      }
-      return NEXUS.state._nexusSb;
+        NEXUS.state._nexusSb = sb;
+        return sb;
+      })().finally(function() { NEXUS.state._nexusSbPromise = null; });
+      return NEXUS.state._nexusSbPromise;
     }
 
     NEXUS.state._nexusEnsureProfilePromise = null;
@@ -152,7 +160,7 @@
           sb.from('profiles').update({ preferences: prefs }).eq('id', user.id)
             .then(function(r) {
               try { if (!r || !r.error) localStorage.removeItem('nexus_cat_prefs_dirty'); } catch (e) {}
-            });
+            }).catch(function() {});
         });
       }
       if (typeof nexusRenderCatTabs === 'function') nexusRenderCatTabs();
@@ -218,7 +226,7 @@
           if (_tourWrite !== null) {
             var _prefsT = Object.assign({}, p.data.preferences || {}, { tourAlways: _tourWrite });
             p.data.preferences = _prefsT;
-            sb.from('profiles').update({ preferences: _prefsT }).eq('id', NEXUS.state._nexusUser.id).then(function() {});
+            sb.from('profiles').update({ preferences: _prefsT }).eq('id', NEXUS.state._nexusUser.id).then(function() {}).catch(function() {});
           }
         } catch (e) {}
         // prefs de categorías remotas: refrescar tabs si llegaron después del init
@@ -1086,8 +1094,10 @@
       var r = await sb.rpc('get_my_library_links');
       if (r.error) out.rpcError = r.error.message;
       else out.links = r.data || [];
-      var rs = await sb.rpc('get_my_item_shares');
-      if (!rs.error) out.shares = rs.data || [];
+      try {
+        var rs = await sb.rpc('get_my_item_shares');
+        if (!rs.error) out.shares = rs.data || [];
+      } catch (e) {}
       NEXUS.state._vinculosLinks = out.links || [];
       try { localStorage.setItem('nexus_vinculos_links', JSON.stringify(out.links || [])); } catch (e) {}
       nexusRecolorPersonasByLink();
@@ -1246,6 +1256,13 @@
         porPid[pid].rows[x.direction === 'outgoing' ? 'out' : 'in'] = x;
       });
       window._vincPorPid = porPid;
+      // pendientes entrantes por link_id: _vincPorPid solo tiene accepted,
+      // asi que al aceptar hace falta este mapa para hallar al otro perfil
+      var _pendPorLink = {};
+      pendientesIn.forEach(function(x) {
+        if (x.other && x.other.profile_id) _pendPorLink[x.link_id] = x.other.profile_id;
+      });
+      window._vincPendPorLink = _pendPorLink;
 
       // --- pendientes entrantes ---
       if (pendientesIn.length) {
@@ -1362,6 +1379,21 @@
         b.style.display = n > 0 ? 'flex' : 'none';
         b.textContent = n > 9 ? '9+' : String(n);
       }
+      // el FAB se oculta en movil (dock): el contador pasa al item
+      // "Actividad" del menu-panel
+      var tmb = document.getElementById('touch-menu-badge');
+      if (tmb) {
+        tmb.style.display = n > 0 ? 'block' : 'none';
+        tmb.textContent = n > 9 ? '9+' : String(n);
+      }
+      // badge del propio boton hamburguesa del dock: mismo total n
+      // (antes solo contaba vinculos pendientes — las notificaciones
+      // de actividad eran invisibles hasta abrir el menu)
+      var dmb = document.getElementById('dock-menu-badge');
+      if (dmb) {
+        dmb.style.display = n > 0 ? 'block' : 'none';
+        dmb.textContent = n > 9 ? '9+' : String(n);
+      }
       // badge del icono de la PWA instalada (Badging API, como Gmail/Drive)
       try {
         if (navigator.setAppBadge) {
@@ -1432,13 +1464,7 @@
     async function vinculosResponder(linkId, accept) {
       // pid del vínculo que estoy aceptando (para aplicar mi plantilla a
       // mi fila 'out' que crea respond_library_link con defaults del RPC)
-      var pid = null;
-      if (accept) {
-        Object.keys(window._vincPorPid || {}).forEach(function(k) {
-          var info = window._vincPorPid[k];
-          if (info.rows.in && info.rows.in.link_id === linkId) pid = k;
-        });
-      }
+      var pid = accept ? ((window._vincPendPorLink || {})[linkId] || null) : null;
       try {
         var sb = await nexusSb();
         var r = await sb.rpc('respond_library_link', { p_link_id: linkId, p_accept: accept });
@@ -2195,6 +2221,7 @@
     async function nexusRefreshInbox() {
       var seq = ++NEXUS.state._inboxSeq;
       var list = document.getElementById('touch-inbox-list');
+      if (!list) return;
       list.innerHTML = '<div class="touch-empty">' + t('vinc.loading') + '</div>';
       try {
         var sb = await nexusSb();
@@ -2362,7 +2389,7 @@
       }, 150);
     }
 
-    async function guardarSharePanel(k, persona) {
+    async function guardarSharePanel(k) {
       if (!NEXUS.state._shareCtx || NEXUS.state._shareCtx.k !== k || !NEXUS.state.currentItemId) return;
       var priv = document.getElementById('share-privado-' + k);
       var isPrivate = priv && priv.checked;
