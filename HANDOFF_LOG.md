@@ -213,3 +213,9 @@ Batch grande (~130 commits). Resumen por tema:
 ## 2026-12-01 (noche 3)
 - @Moderador rol creado en Discord (1577252364329680927). Canales nuevos creados via API.
 - ITAD precio historico FASE 1 en prod: ITAD_API_KEY configurada, provider steam enriquece con price_low*, RPC emite precioMin*, ficha muestra min historico. c885623->main c54e689. Funciones catalog-* redeployadas.
+
+## 2026-12-04 (auditoria multi-modelo)
+- Auditoria completa repartida entre Gemini x3 (gemini-api) + Kilo beam (opencode); NIM fallo x2 por permisos de rutas externas en opencode -> para la proxima bateria usar NIM con cwd dentro del repo (anotado en AGENTS.md workspace).
+- 17 hallazgos verificados y corregidos en beta 5b94388 (SW v262): skeleton stale, focus trap _ovStack, lightbox _ovStack, Enter/Espacio en dock pill, AnkerGames noSave, catsSave->renderCatTabs, swipe con sheets, race nexusSb, vinculosResponder pendientes, import guards, notify-users null, releases-calendar dia actual, discord-announce hardcode+null url, steam-reviews timeout, tokens CSS, i18n vis.cat, btn-trailer.
+- Functions deployadas a prod: notify-users, releases-calendar, discord-announce, steam-reviews (--project-ref, SUPABASE_ACCESS_TOKEN de _local/supabase_credentials.env).
+- Descartados como falsos positivos: null-derefs de kilo (IDs estaticos en index.html), nexusSharePanel (existe en core.js), toApiId divergente (mismo resultado), Scryfall <=today (timestamp salva), funciones "muertas" (si se usan).
