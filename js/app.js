@@ -1153,7 +1153,7 @@
       if (!el || el.style.display === 'flex') return;
       // Asegurar color de categoria actual antes de abrir
       if (typeof nexusSyncCatColor === 'function') nexusSyncCatColor();
-      if (which === 'add') nexusSyncAddSheetMode();
+      if (which === 'add') nexusSyncAddSheetMode('search');
       // reciprocidad: los paneles transitorios se cierran (mismo patron
       // que toggleTouchInbox/toggleFiltros)
       cerrarMenuPanel();

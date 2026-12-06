@@ -3080,6 +3080,7 @@
     .nt-bubble.nt-left::before { display: block; right: -6px; top: var(--caret-y, 50%); margin-top: -5px; border-left: none; border-top: none; }
     /* móvil: burbuja tipo bottom-sheet bajo el header spotlightado */
     @media (max-width: 768px) {
+      .top-sheet-close { display: none; }
       .nt-bubble.nt-sheet {
         max-width: none; padding: 16px 18px 18px;
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;

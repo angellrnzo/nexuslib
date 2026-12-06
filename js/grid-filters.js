@@ -245,7 +245,7 @@ function cambiarCategoria(cat, fromPop) {
   document.getElementById('inputAgregar').placeholder = catText(cat, 'addPlaceholder');
   cerrarBusquedaAgregar();
 
-  nexusSyncAddSheetMode();
+  nexusSyncAddSheetMode('search');
 
   grid.classList.toggle('poster-mode', cfg.poster);
   grid.classList.toggle('cat-coleccionables', cat === 'Coleccionables');
