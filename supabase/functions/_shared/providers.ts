@@ -157,9 +157,11 @@ function fetchTO(url: string, init?: RequestInit): Promise<Response> {
 }
 
 async function getJson(url: string, init?: RequestInit): Promise<any> {
-  const res = await fetchTO(url, init);
-  if (!res.ok) return null;
-  try { return await res.json(); } catch { return null; }
+  try {
+    const res = await fetchTO(url, init);
+    if (!res.ok) return null;
+    try { return await res.json(); } catch { return null; }
+  } catch { return null; }
 }
 
 export function decodificarHtml(texto: unknown): string {
