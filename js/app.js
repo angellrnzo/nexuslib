@@ -335,7 +335,7 @@
       var m = document.getElementById('modal-cats');
       if (!m) return;
       m.style.opacity = '0';
-      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 350);
     }
     function nexusCatsRefocusRow(id) {
       setTimeout(function() {
@@ -498,7 +498,7 @@
       var m = document.getElementById('modal-ayuda');
       if (!m) return;
       m.style.opacity = '0';
-      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 350);
     }
 
     // ---- BIENVENIDA (primera vez) + tooltips contextuales de una sola vez ----
@@ -1042,7 +1042,6 @@
         history.pushState(null, '', window.location.href);
         initCustomSelect('filter-deseado-dropdown', filtrarItems);
         initCustomSelect('filter-orden-dropdown', filtrarItems);
-        nexusBindFilterPanelDrag();
       }
     }
 
@@ -1152,6 +1151,8 @@
       var id = which + '-sheet';
       var el = document.getElementById(id);
       if (!el || el.style.display === 'flex') return;
+      // Asegurar color de categoria actual antes de abrir
+      if (typeof nexusSyncCatColor === 'function') nexusSyncCatColor();
       if (which === 'add') nexusSyncAddSheetMode();
       // reciprocidad: los paneles transitorios se cierran (mismo patron
       // que toggleTouchInbox/toggleFiltros)
@@ -1191,7 +1192,7 @@
       el.style.opacity = '0';
       setTimeout(function() {
         if (el.style.opacity === '0') el.style.display = 'none';
-      }, 200);
+      }, 350);
       var si = NEXUS.state._ovStack.indexOf(id);
       if (si !== -1) NEXUS.state._ovStack.splice(si, 1);
       var inp = el.querySelector('input');
@@ -1277,7 +1278,6 @@
           panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
         }
         panel.classList.add('open');
-        nexusBindMenuDrag();
         if (!isSheet) {
           // en viewports bajos el panel no cabe bajo el boton: subirlo hasta
           // que su borde inferior quede dentro del viewport
@@ -1290,33 +1290,9 @@
     }
     function cerrarMenuPanel() {
       var panel = document.getElementById('menu-panel');
-      var btn = document.getElementById('btn-menu');
+var btn = document.getElementById('btn-menu');
       if (panel) panel.classList.remove('open');
       if (btn) btn.classList.remove('active');
-    }
-    // pull-down para cerrar en modo bottom-sheet (usa nexusAttachPullDownClose
-// de nexus-helpers.js para animación fluida 1:1 con el dedo y muelle al soltar)
-    function nexusBindMenuDrag() {
-      var panel = document.getElementById('menu-panel');
-      if (!panel || panel._pullDownAttached) return;
-      window.nexusAttachPullDownClose(panel, cerrarMenuPanel, { threshold: 80, maxDrag: 180 });
-    }
-
-    // pull-down para cerrar filter-panel (bottom-sheet en movil)
-    function nexusBindFilterPanelDrag() {
-      var panel = document.getElementById('panel-filtros');
-      if (!panel || panel._pullDownAttached) return;
-      window.nexusAttachPullDownClose(panel, function() {
-        panel.classList.remove('open');
-        document.getElementById('btn-toggle-filtros').classList.remove('active');
-      }, { threshold: 80, maxDrag: 180 });
-    }
-
-    // pull-down para cerrar touch-inbox (bottom-sheet en movil)
-    function nexusBindTouchInboxDrag() {
-      var card = document.querySelector('.touch-inbox-card');
-      if (!card || card._pullDownAttached) return;
-      window.nexusAttachPullDownClose(card, cerrarTouchInbox, { threshold: 80, maxDrag: 180 });
     }
     function menuRun(fn) {
       cerrarMenuPanel();
@@ -2406,7 +2382,7 @@
       modal.style.opacity = '0';
       setTimeout(function() {
         if (modal.style.opacity === '0') modal.style.display = 'none';
-      }, 220);
+      }, 350);
     }
 
     function togglePlayerAccordion(k) {
@@ -2666,7 +2642,7 @@
     }
     function cerrarConfirmModal() {
       var m = document.getElementById('modal-confirm');
-      if (m) { m.style.opacity = '0'; setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 220); }
+      if (m) { m.style.opacity = '0'; setTimeout(function() { if (m.style.opacity === '0') m.style.display = 'none'; }, 350); }
       if (NEXUS.state._confirmResolve) { var cb = NEXUS.state._confirmResolve; NEXUS.state._confirmResolve = null; cb(false); }
     }
 
@@ -2728,7 +2704,7 @@
     function cerrarPapelera() {
       var m = document.getElementById('modal-papelera');
       m.style.opacity = '0';
-      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 350);
     }
 
 
@@ -2847,7 +2823,15 @@
         'modal-cats': function() { cerrarCatsModal(); },
         'modal-ayuda': function() { cerrarAyudaModal(); },
         'search-sheet': function() { nexusCloseTopSheet('search'); },
-        'add-sheet': function() { nexusCloseTopSheet('add'); }
+        'add-sheet': function() { nexusCloseTopSheet('add'); },
+        'menu-panel': cerrarMenuPanel,
+        'panel-filtros': function() {
+          var fp = document.getElementById('panel-filtros');
+          if (fp) fp.classList.remove('open');
+          var fb = document.getElementById('btn-toggle-filtros');
+          if (fb) fb.classList.remove('active');
+        },
+        'touch-inbox': cerrarTouchInbox
       };
       // modales .modal-content
       document.querySelectorAll('.modal-content').forEach(function(mc) {
@@ -2861,6 +2845,21 @@
         var fn = ov && CLOSERS[ov.id];
         if (fn) window.nexusAttachPullDownClose(panel, fn, { threshold: 80, maxDrag: 180 });
       });
+      // menu-panel (hamburguesa)
+      var menuPanel = document.getElementById('menu-panel');
+      if (menuPanel && CLOSERS['menu-panel']) {
+        window.nexusAttachPullDownClose(menuPanel, CLOSERS['menu-panel'], { threshold: 80, maxDrag: 180 });
+      }
+      // panel-filtros
+      var filterPanel = document.getElementById('panel-filtros');
+      if (filterPanel && CLOSERS['panel-filtros']) {
+        window.nexusAttachPullDownClose(filterPanel, CLOSERS['panel-filtros'], { threshold: 80, maxDrag: 180 });
+      }
+      // touch-inbox
+      var touchInboxCard = document.querySelector('.touch-inbox-card');
+      if (touchInboxCard && CLOSERS['touch-inbox']) {
+        window.nexusAttachPullDownClose(touchInboxCard, CLOSERS['touch-inbox'], { threshold: 80, maxDrag: 180 });
+      }
     })();
 
     // ---- OFFLINE READ-ONLY ----
@@ -3254,7 +3253,7 @@
             .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });
           document.documentElement.classList.toggle('modal-open', anyModal);
           document.body.classList.toggle('modal-open', anyModal);
-        }, 220);
+        }, 350);
       } else {
         var anyModal2 = ['modal-vinculos', 'modal-match', 'modal-papelera', 'modal-calendario', 'modal-import', 'modal-collectible-manual', 'modal-install', 'modal-confirm', 'modal-cats', 'modal-ayuda', 'modal-perfil', 'modal-ajustes', 'modal', 'touch-inbox']
           .some(function(id) { var m = document.getElementById(id); return m && m.style.display === 'flex'; });

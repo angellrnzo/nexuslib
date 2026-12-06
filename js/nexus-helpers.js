@@ -253,8 +253,24 @@ function nexusSyncAddSheetMode(force) {
   
   var isColeccionables = NEXUS.state.currentCategory === 'Coleccionables';
   
+  // Obtener color de la categoria actual para --pc inline
+  var curPc = '';
+  try {
+    var cats = nexusCategories(true);
+    for (var i = 0; i < cats.length; i++) {
+      if (cats[i].id === NEXUS.state.currentCategory) { curPc = cats[i].pc || ''; break; }
+    }
+  } catch (e) {}
+  
   // Mostrar/ocultar el selector de modo según la categoría
   switchEl.style.display = isColeccionables ? 'flex' : 'none';
+  
+  // Aplicar --pc inline a los botones del selector (para color correcto en Coleccionables)
+  if (isColeccionables && curPc) {
+    switchEl.querySelectorAll('.add-mode-btn').forEach(function(btn) {
+      btn.style.setProperty('--pc', curPc);
+    });
+  }
   
   if (!isColeccionables) {
     // No es Coleccionables: forzar modo search y mover form al modal

@@ -601,13 +601,13 @@
       var ov = document.getElementById('modal-perfil');
       if (!ov) return;
       ov.style.opacity = '0';
-      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 350);
     }
     function cerrarAjustesModal() {
       var ov = document.getElementById('modal-ajustes');
       if (!ov) return;
       ov.style.opacity = '0';
-      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 350);
     }
     // alias de compatibilidad (referencias viejas a 'perfil-edit')
     function togglePerfilEdit() { abrirPerfilModal(); }
@@ -1253,7 +1253,7 @@
       var ov = document.getElementById('modal-vinculos');
       if (!ov) return;
       ov.style.opacity = '0';
-      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 220);
+      setTimeout(function() { if (ov.style.opacity === '0') ov.style.display = 'none'; }, 350);
     }
 
     function renderVinculos(d) {

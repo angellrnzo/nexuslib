@@ -90,7 +90,7 @@
     function cerrarCalendario() {
       var m = document.getElementById('modal-calendario');
       m.style.opacity = '0';
-      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 350);
     }
 
     // ---- MODAL INSTALAR APP (PWA) ----
@@ -147,7 +147,7 @@
     function cerrarModalInstall() {
       var m = document.getElementById('modal-install');
       m.style.opacity = '0';
-      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 220);
+      setTimeout(() => { if (m.style.opacity === '0') m.style.display = 'none'; }, 350);
     }
 
     function instalarApp() {

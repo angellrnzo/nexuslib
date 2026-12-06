@@ -225,7 +225,7 @@ function abrirMatchModal() {
 function cerrarMatchModal() {
   var modal = document.getElementById('modal-match');
   modal.style.opacity = '0';
-  setTimeout(() => { if (modal.style.opacity === '0') modal.style.display = 'none'; }, 220);
+  setTimeout(() => { if (modal.style.opacity === '0') modal.style.display = 'none'; }, 350);
 }
 
 function cambiarMatchCat(cat) {
