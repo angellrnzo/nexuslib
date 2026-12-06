@@ -239,7 +239,7 @@ function nexusSyncHeaderSpace() {
   var bottom = isStats
     ? topPx + h.offsetTop + h.offsetHeight
     : topPx + header.offsetHeight;
-  document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 10 : 6)) + 'px';
+  document.body.style.paddingTop = Math.max(40, bottom + (isStats ? 20 : 16)) + 'px';
 }
 
 // modo manual del add-sheet: solo cuando se fuerza con 'sheet'
