@@ -863,40 +863,54 @@
           if (_st !== NEXUS.state.currentCategory) cambiarCategoria(_st, true);
         }
         else {
-          // back sin transitorios ni marcador: desde cualquier vista que no
-          // sea home -> home; ya en home -> history.back() para salir de la app
+          // back sin transitorios ni marcador: nueva logica de navegacion
           NEXUS.state._catMark = false;
-          var _homeCat = nexusHistHomeCat();
-          if (NEXUS.state.currentCategory !== _homeCat) {
+          var _homeCat = NEXUS.state._homeCategory || nexusHistHomeCat();
+          var _curCat = NEXUS.state.currentCategory;
+          
+          if (_curCat === _homeCat) {
+            // En home: doble back para salir con toast
+            var now = Date.now();
+            if (NEXUS.state._lastBackTs && (now - NEXUS.state._lastBackTs < 2000)) {
+              history.back(); // sale de la app
+            } else {
+              NEXUS.state._lastBackTs = now;
+              showToast && showToast(t('toast.double_back_exit') || 'Pulsa atrás otra vez para salir', 'info');
+            }
+          } else if (_curCat === 'Estadisticas') {
+            // Desde Estadisticas -> home
             cambiarCategoria(_homeCat, true);
           } else {
-            history.back();
+            // Desde cualquier otra categoria -> home
+            // _lastCategory se usa para overlays (filtros, hamburguesa, perfil)
+            // pero aqui venimos sin overlays abiertos, asi que vamos a home
+            cambiarCategoria(_homeCat, true);
           }
         }
       });
 
-      // bottom-sheets (menu hamburguesa / panel de filtros) en movil: el
-      // primer tap fuera solo debe DESCARTARLOS — sin esto el mismo tap
-      // atravesaba y abria la card/el input que quedaba debajo. Se marca
-      // en pointerdown y el click que lo sigue se traga en capture.
-      function nexusSwallowNextClick() {
-        NEXUS.state._nexusSwallowClick = true;
-        setTimeout(function() { NEXUS.state._nexusSwallowClick = false; }, 350);
+    // bottom-sheets (menu hamburguesa / panel de filtros) en movil: el
+    // primer tap fuera solo debe DESCARTARLOS — sin esto el mismo tap
+    // atravesaba y abria la card/el input que quedaba debajo. Se marca
+    // en pointerdown y el click que lo sigue se traga en capture.
+    function nexusSwallowNextClick() {
+      NEXUS.state._nexusSwallowClick = true;
+      setTimeout(function() { NEXUS.state._nexusSwallowClick = false; }, 350);
+    }
+    document.addEventListener('click', function(e) {
+      if (NEXUS.state._nexusSwallowClick) {
+        NEXUS.state._nexusSwallowClick = false;
+        e.preventDefault();
+        e.stopPropagation();
       }
-      document.addEventListener('click', function(e) {
-        if (NEXUS.state._nexusSwallowClick) {
-          NEXUS.state._nexusSwallowClick = false;
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }, true);
+    }, true);
 
-      document.addEventListener('pointerdown', function(e) {
-        var panel = document.getElementById('panel-filtros');
-        var btn = document.getElementById('btn-toggle-filtros');
-        if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) {
-          panel.classList.remove('open');
-          btn.classList.remove('active');
+    document.addEventListener('pointerdown', function(e) {
+      var panel = document.getElementById('panel-filtros');
+      var btn = document.getElementById('btn-toggle-filtros');
+      if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) {
+        panel.classList.remove('open');
+        btn.classList.remove('active');
           if (window.matchMedia('(max-width: 768px)').matches) nexusSwallowNextClick();
         }
         var mPanel = document.getElementById('menu-panel');

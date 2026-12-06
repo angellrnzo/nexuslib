@@ -163,6 +163,18 @@ function cambiarCategoria(cat, fromPop) {
   var _prevIdx = _catOrder.indexOf(NEXUS.state.currentCategory);
   var _newIdx = _catOrder.indexOf(cat);
   var _dir = (_prevIdx !== -1 && _newIdx > _prevIdx) ? 'next' : (_prevIdx !== -1 ? 'prev' : '');
+  
+  // Track navigation history for back behavior
+  var _prevCat = NEXUS.state.currentCategory;
+  if (!fromPop && _prevCat && _prevCat !== 'Estadisticas') {
+    // Initialize home category on first real category visit
+    if (!NEXUS.state._homeCategory) {
+      NEXUS.state._homeCategory = _prevCat;
+    }
+    // Track where we came from for back navigation
+    NEXUS.state._lastCategory = _prevCat;
+  }
+  
   NEXUS.state.currentCategory = cat;
   NEXUS.state.paginaActual = 1;
   window._pendingGridDir = _dir;
