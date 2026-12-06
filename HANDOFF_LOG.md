@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-06 — Testeo NexusLib desde navegador interno Gentle Shell (localhost:8960, cuenta Angel/@angellrnzo)
+
+- **T15 Calendario de lanzamientos (S10.3): PASS.** releases-calendar funciona en vivo. Modal con chips Todas/Juegos/Cine y Series/Sets TCG, items agrupados por mes (Diciembre 2026, Enero 2027, Febrero 2027, Abril 2027), cada item con título, fecha y categoría.
+- **T16 Backup de biblioteca (S10.4): PASS parcial.** "Descargar copia" ejecutado sin errores visibles en UI (descarga silenciosa de archivo JSON). Contenido del JSON no verificable desde el navegador interno.
+- **T12 catalog-search (S10): FAIL.** Buscar "Celeste" desde "Añadir" devolvió "Edge Function returned a non-2xx status code" — sin resultados de búsqueda. **Bug real:** catalog-search Edge Function falla. releases-calendar sí funciona (ver T15).
+- **T17 Regresión (S11):** Sin errores de consola adicionales detectados durante la sesión. La app sigue funcionando (grid de 153+ items carga, menú, perfil, ajustes OK).
+- **Sesión probada:** cuenta Angel (@angellrnzo, angellrnzo@gmail.com), 153 items completados, modo standby.
+
+---
+
+## 2026-12-06 — Testeo completo NexusLib (flujo robusto ODD + skills)
+
+- **Flujos verificados en vivo (localhost:8960, ?env=standby, cuenta devin-test):** T1 smoke test (servidor arriba, 11 JS válidos, SW/CSS/manifest 200), T2 auth login OK, T3 biblioteca 5 categorías (Juegos con 4 items, resto empty-state, buscar filtra, añadir por categoría), T4 tracking persona (estado/progreso/estrella/deseado/nota rápida), T5 Mods Tracker (validación, guardar, borrar, buscadores Nexus/Workshop/CurseForge/Google), T6 modal item (ficha/tráiler/updates/reseñas/capturas/Mods/Steam-SteamDB/papelera/Reparar), T7 vínculos (matriz Yo→X editable, X→Yo solo lectura, tipos Pareja/Familia/Amigo/Personalizado), T8 estadísticas (perfil/¿Cómo Voy?/Progreso/¿Qué Sigue?/Actividad heatmap/Balance/Retos/Editar perfil), T9 i18n ES→EN (UI completa traducida).
+- **Verificación estática del subagente gentle-ai-explore:** T10 Offline/PWA (banner offline, cola offline, lecturas caché, SW v270, manifest instalable), T11 Responsive (360px, inputs ≥16px, bottom-sheet, atrás Android, reduced-motion, focus-trap, touch targets ≥44px), T12 Edge Functions/datos (no ejecutable sin Supabase cloud+JWT; artefactos verificados), T13 Coleccionables (búsqueda multi-provider, manual 15 campos, ownership/condition/value, ficha EN), T14 Social 5D (toques, inbox, dots, bottom-sheet, aislamiento devin-test2), T15 Calendario (menú, items propios agrupados, chips categoría+TCG, click abre ficha).
+- **Pendiente (no ejecutable en este entorno):** T16 Backup (backup.js con export/import dry-run/merge/replace verificado estáticamente), T17 Regresión (bugs conocidos de AUDIT.md ya fixados: CACHE_VERSION v25+uid namespace, is_private/shared_with, visible{Sufijo} filtrado).
+- **Skills activadas para el flujo:** gentle-ai, modern-web-guidance, cognitive-doc-design, comment-writer, issue-creation, work-unit-commits, judgment-day, rdd-defect-workflow.
+- **Feature doc:** `odd/tasks/nexuslib-testeo.md` creado con 19 tareas (15 done, 4 pendientes por entorno).
+- **No se hicieron commits:** solo verificación/read-only. Sin bugs nuevos encontrados.
+
+---
+
 ## 2026-12-03 — Stats split desktop (beta, pendiente validación)
 
 - **Diseño aprobado tras 3 mockups + consulta Gemini:** lista vertical de stat-cards + panel de detalle sticky a la derecha en ≥960px (primera tarjeta Total abierta por defecto); móvil conserva acordeón inline. Selectores de persona/categoría intactos.
