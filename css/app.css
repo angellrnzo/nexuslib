@@ -135,9 +135,9 @@
 
     .top-header {
       position: fixed;
-      top: calc(10px + env(safe-area-inset-top, 0px));
-      left: 10px;
-      right: 10px;
+      top: calc(20px + env(safe-area-inset-top, 0px));
+      left: 20px;
+      right: 20px;
       width: auto;
       max-width: 1400px;
       margin: 0 auto;
@@ -1478,10 +1478,10 @@
       background: color-mix(in srgb, var(--warning) 95%, transparent); color: var(--on-accent); font-size: 12px; font-weight: 700;
       text-align: center; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; letter-spacing: 0.3px;
     }
-    body.offline { padding-top: calc(188px + env(safe-area-inset-top, 0px)); }
+    body.offline { padding-top: calc(198px + env(safe-area-inset-top, 0px)); }
     body.offline.nexus-chrome-v2 { padding-top: calc(92px + env(safe-area-inset-top, 0px)); }
     body.offline.view-stats { padding-top: calc(90px + env(safe-area-inset-top, 0px)); }
-    body.offline .top-header { top: calc(38px + env(safe-area-inset-top, 0px)); }
+    body.offline .top-header { top: calc(48px + env(safe-area-inset-top, 0px)); }
     body.offline .filter-panel { top: calc(184px + env(safe-area-inset-top, 0px)); }
     /* modo solo lectura: deshabilitar mutaciones/red en superficies de datos.
        Se salvan: navegación (tabs, búsqueda local, filtros, menús, acordeones
@@ -2545,8 +2545,8 @@
       .top-header { transition: transform var(--t-base) var(--ease-out); }
       /* retraccion al scroll: ocultar el header entero (top = 10px+safe,
          la tabs miden ~54px -> -100% - offset las saca del viewport) */
-      .top-header.is-retracted { transform: translateY(calc(-100% - 10px - env(safe-area-inset-top, 0px))); }
-      body.offline .top-header.is-retracted { transform: translateY(calc(-100% - 48px - env(safe-area-inset-top, 0px))); }
+       .top-header.is-retracted { transform: translateY(calc(-100% - 20px - env(safe-area-inset-top, 0px))); }
+       body.offline .top-header.is-retracted { transform: translateY(calc(-100% - 58px - env(safe-area-inset-top, 0px))); }
       body.view-stats .top-header { transform: none !important; }
       /* hueco inferior del grid para que la ultima fila no quede tras el dock */
       body:not(.view-stats) { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
