@@ -10,7 +10,7 @@ function nexusScanItemPersonas(it, set) {
   if (!it) return;
   for (var k in it) {
     var m = k.match(/^(?:estado|estrellas|deseado|progreso|horas|nota|viendo|username|visible|presente|privado)([A-Z][A-Za-zÀ-ÿ0-9_]*)$/);
-    if (m) set[m[1]] = true;
+    if (m && m[1] !== 'Emision' && m[1] !== 'Parche' && m[1] !== 'Zona') set[m[1]] = true;
   }
 }
 
@@ -248,16 +248,51 @@ function nexusSyncAddSheetMode(force) {
   var slot = document.getElementById('add-manual-slot');
   var form = document.getElementById('cm-form-body');
   var modalBox = document.querySelector('#modal-collectible-manual .modal-content');
-  if (!sheet || !slot || !form || !modalBox) return;
-  var manual = force === 'sheet';
+  var switchEl = document.getElementById('add-mode-switch');
+  if (!sheet || !slot || !form || !modalBox || !switchEl) return;
+  
+  var isColeccionables = NEXUS.state.currentCategory === 'Coleccionables';
+  
+  // Mostrar/ocultar el selector de modo según la categoría
+  switchEl.style.display = isColeccionables ? 'flex' : 'none';
+  
+  if (!isColeccionables) {
+    // No es Coleccionables: forzar modo search y mover form al modal
+    if (modalBox.contains(form)) return;
+    modalBox.appendChild(form);
+    sheet.classList.remove('add-sheet--manual');
+    return;
+  }
+  
+  // Es Coleccionables: decidir modo según force o preferencia guardada
+  var manual = force === 'sheet' || force === 'modal';
+  if (force === undefined) {
+    // Sin force explícito: mantener estado actual o default a search
+    manual = sheet.classList.contains('add-sheet--manual');
+  }
+  
   if (manual) {
     if (slot.contains(form)) return;
     slot.appendChild(form);
     sheet.classList.add('add-sheet--manual');
+    // Actualizar tabs
+    var tabs = switchEl.querySelectorAll('.add-mode-btn');
+    tabs.forEach(function(btn) {
+      var isManual = btn.getAttribute('data-act') && btn.getAttribute('data-args') && btn.getAttribute('data-args').includes('manual');
+      btn.classList.toggle('is-active', isManual);
+      btn.setAttribute('aria-selected', isManual ? 'true' : 'false');
+    });
   } else {
     if (modalBox.contains(form)) return;
     modalBox.appendChild(form);
     sheet.classList.remove('add-sheet--manual');
+    // Actualizar tabs
+    var tabs = switchEl.querySelectorAll('.add-mode-btn');
+    tabs.forEach(function(btn) {
+      var isManual = btn.getAttribute('data-act') && btn.getAttribute('data-args') && btn.getAttribute('data-args').includes('manual');
+      btn.classList.toggle('is-active', isManual);
+      btn.setAttribute('aria-selected', isManual ? 'true' : 'false');
+    });
   }
 }
 

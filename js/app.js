@@ -956,6 +956,17 @@
       if (box && inp) box.classList.toggle('has-text', inp.value.trim().length > 0);
     }
 
+    function activarModoBusquedaAgregar(activar) {
+      var box = document.getElementById('add-wrapper-box');
+      if (!box) return;
+      if (activar) {
+        box.classList.add('expanded');
+        history.pushState(null, '', window.location.href);
+      } else {
+        box.classList.remove('expanded');
+      }
+    }
+
     function cerrarBusquedaAgregar(soloLimpiar) {
       var input = document.getElementById('inputAgregar');
       input.value = '';
