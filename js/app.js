@@ -864,11 +864,14 @@
         }
         else {
           // back sin transitorios ni marcador: desde cualquier vista que no
-          // sea home -> home; ya en home NO se re-empuja nada, el back sigue
-          // su curso y sale de la app (comportamiento nativo)
+          // sea home -> home; ya en home -> history.back() para salir de la app
           NEXUS.state._catMark = false;
           var _homeCat = nexusHistHomeCat();
-          if (NEXUS.state.currentCategory !== _homeCat) cambiarCategoria(_homeCat, true);
+          if (NEXUS.state.currentCategory !== _homeCat) {
+            cambiarCategoria(_homeCat, true);
+          } else {
+            history.back();
+          }
         }
       });
 
@@ -1025,6 +1028,7 @@
         history.pushState(null, '', window.location.href);
         initCustomSelect('filter-deseado-dropdown', filtrarItems);
         initCustomSelect('filter-orden-dropdown', filtrarItems);
+        nexusBindFilterPanelDrag();
       }
     }
 
@@ -1276,38 +1280,29 @@
       if (panel) panel.classList.remove('open');
       if (btn) btn.classList.remove('active');
     }
-    // pull-down para cerrar en modo bottom-sheet (mismo patron que
-    // .modal-content): solo si el panel esta scrolleado arriba; >90px cierra
+    // pull-down para cerrar en modo bottom-sheet (usa nexusAttachPullDownClose
+// de nexus-helpers.js para animación fluida 1:1 con el dedo y muelle al soltar)
     function nexusBindMenuDrag() {
       var panel = document.getElementById('menu-panel');
-      if (!panel || panel._dragBound) return;
-      panel._dragBound = true;
-      var sy = 0, dragging = false;
-      function resetDrag() {
-        dragging = false;
-        panel.style.transition = '';
-        panel.style.transform = '';
-      }
-      panel.addEventListener('touchstart', function(e) {
-        dragging = false;
-        if (!window.matchMedia('(max-width: 768px)').matches) return;
-        if (e.touches.length === 1 && panel.scrollTop <= 0) {
-          sy = e.touches[0].clientY; dragging = true;
-          panel.style.transition = 'none';
-        }
-      }, { passive: true });
-      panel.addEventListener('touchmove', function(e) {
-        if (!dragging || e.touches.length !== 1) return;
-        var dy = e.touches[0].clientY - sy;
-        if (dy > 0) panel.style.transform = 'translateY(' + Math.min(dy, 260) + 'px)';
-      }, { passive: true });
-      panel.addEventListener('touchend', function() {
-        if (!dragging) return;
-        var m = (panel.style.transform || '').match(/translateY\((\d+)px\)/);
-        resetDrag();
-        if (m && Number(m[1]) > 90) cerrarMenuPanel();
-      }, { passive: true });
-      panel.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
+      if (!panel || panel._pullDownAttached) return;
+      window.nexusAttachPullDownClose(panel, cerrarMenuPanel, { threshold: 80, maxDrag: 180 });
+    }
+
+    // pull-down para cerrar filter-panel (bottom-sheet en movil)
+    function nexusBindFilterPanelDrag() {
+      var panel = document.getElementById('panel-filtros');
+      if (!panel || panel._pullDownAttached) return;
+      window.nexusAttachPullDownClose(panel, function() {
+        panel.classList.remove('open');
+        document.getElementById('btn-toggle-filtros').classList.remove('active');
+      }, { threshold: 80, maxDrag: 180 });
+    }
+
+    // pull-down para cerrar touch-inbox (bottom-sheet en movil)
+    function nexusBindTouchInboxDrag() {
+      var card = document.querySelector('.touch-inbox-card');
+      if (!card || card._pullDownAttached) return;
+      window.nexusAttachPullDownClose(card, cerrarTouchInbox, { threshold: 80, maxDrag: 180 });
     }
     function menuRun(fn) {
       cerrarMenuPanel();
@@ -2825,6 +2820,8 @@
     });
 
     // ---- BOTTOM SHEET: pull-down para cerrar (solo <=768px) ----
+    // Usa nexusAttachPullDownClose de nexus-helpers.js para animación
+    // fluida 1:1 con el dedo y muelle al soltar/snap-back.
     (function() {
       var mq = window.matchMedia('(max-width: 768px)');
       if (!mq.matches) return;
@@ -2835,42 +2832,20 @@
         'modal-install': function() { cerrarModalInstall(); }, 'modal-confirm': cerrarConfirmModal,
         'modal-cats': function() { cerrarCatsModal(); },
         'modal-ayuda': function() { cerrarAyudaModal(); },
-        };
+        'search-sheet': function() { nexusCloseTopSheet('search'); },
+        'add-sheet': function() { nexusCloseTopSheet('add'); }
+      };
+      // modales .modal-content
       document.querySelectorAll('.modal-content').forEach(function(mc) {
-        var sy = 0, dragging = false;
-        // no interferir con drags internos (p.ej. grip de categorias):
-        // el touch que empieza en .cat-grip es para reordenar, no para cerrar
-        function esDragInterno(t) { return !!(t && t.closest && t.closest('.cat-grip')); }
-        function resetDrag() {
-          dragging = false;
-          mc.style.transition = '';
-          mc.style.transform = '';
-        }
-        mc.addEventListener('touchstart', function(e) {
-          dragging = false;
-          if (esDragInterno(e.target)) return;
-          if (document.body.classList.contains('cat-dragging-body')) return;
-          if (mc.scrollTop <= 0 && e.touches.length === 1) {
-            sy = e.touches[0].clientY; dragging = true;
-            mc.style.transition = 'none'; // drag 1:1 con el dedo
-          }
-        }, { passive: true });
-        mc.addEventListener('touchmove', function(e) {
-          if (!dragging || e.touches.length !== 1 || document.body.classList.contains('cat-dragging-body')) return;
-          var dy = e.touches[0].clientY - sy;
-          if (dy > 0) mc.style.transform = 'translateY(' + Math.min(dy, 220) + 'px)';
-        }, { passive: true });
-        mc.addEventListener('touchend', function(e) {
-          if (!dragging) return;
-          var m = (mc.style.transform || '').match(/translateY\((\d+)px\)/);
-          resetDrag();
-          if (m && Number(m[1]) > 90) {
-            var ov = mc.parentElement;
-            var fn = ov && CLOSERS[ov.id];
-            if (fn) fn();
-          }
-        }, { passive: true });
-        mc.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
+        var ov = mc.parentElement;
+        var fn = ov && CLOSERS[ov.id];
+        if (fn) window.nexusAttachPullDownClose(mc, fn, { threshold: 80, maxDrag: 180 });
+      });
+      // top-sheets (search-sheet, add-sheet) — el panel interno es .top-sheet-panel
+      document.querySelectorAll('.top-sheet-panel').forEach(function(panel) {
+        var ov = panel.closest('.top-sheet-overlay');
+        var fn = ov && CLOSERS[ov.id];
+        if (fn) window.nexusAttachPullDownClose(panel, fn, { threshold: 80, maxDrag: 180 });
       });
     })();
 

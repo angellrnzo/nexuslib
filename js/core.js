@@ -2251,40 +2251,44 @@
       history.pushState(null, '', window.location.href);
     }
 
-    // gesto pull-down para cerrar (mismo patron que .modal-content en app.js):
-    // solo bottom-sheet (<=768px), solo si la lista esta arriba del todo;
-    // >90px suelta = cierra. transition:none durante el drag = 1:1 con el dedo.
+    // gesto pull-down para cerrar (usa nexusAttachPullDownClose de nexus-helpers.js
+// para animación fluida 1:1 con el dedo y muelle al soltar/snap-back)
     function nexusBindInboxDrag() {
       var card = document.querySelector('.touch-inbox-card');
-      if (!card || card._dragBound) return;
-      card._dragBound = true;
-      var list = card.querySelector('.touch-inbox-list');
-      var sy = 0, dragging = false;
-      function resetDrag() {
-        dragging = false;
-        card.style.transition = '';
-        card.style.transform = '';
-      }
-      card.addEventListener('touchstart', function(e) {
-        dragging = false;
-        if (!window.matchMedia('(max-width: 768px)').matches) return;
-        if (e.touches.length === 1 && (!list || list.scrollTop <= 0)) {
-          sy = e.touches[0].clientY; dragging = true;
-          card.style.transition = 'none';
+      if (!card || card._pullDownAttached) return;
+      if (typeof window.nexusAttachPullDownClose === 'function') {
+        window.nexusAttachPullDownClose(card, cerrarTouchInbox, { threshold: 80, maxDrag: 180 });
+      } else {
+        // fallback: implementación antigua si nexus-helpers no ha cargado aún
+        card._dragBound = true;
+        var list = card.querySelector('.touch-inbox-list');
+        var sy = 0, dragging = false;
+        function resetDrag() {
+          dragging = false;
+          card.style.transition = '';
+          card.style.transform = '';
         }
-      }, { passive: true });
-      card.addEventListener('touchmove', function(e) {
-        if (!dragging || e.touches.length !== 1) return;
-        var dy = e.touches[0].clientY - sy;
-        if (dy > 0) card.style.transform = 'translateY(' + Math.min(dy, 220) + 'px)';
-      }, { passive: true });
-      card.addEventListener('touchend', function() {
-        if (!dragging) return;
-        var m = (card.style.transform || '').match(/translateY\((\d+)px\)/);
-        resetDrag();
-        if (m && Number(m[1]) > 90) cerrarTouchInbox();
-      }, { passive: true });
-      card.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
+        card.addEventListener('touchstart', function(e) {
+          dragging = false;
+          if (!window.matchMedia('(max-width: 768px)').matches) return;
+          if (e.touches.length === 1 && (!list || list.scrollTop <= 0)) {
+            sy = e.touches[0].clientY; dragging = true;
+            card.style.transition = 'none';
+          }
+        }, { passive: true });
+        card.addEventListener('touchmove', function(e) {
+          if (!dragging || e.touches.length !== 1) return;
+          var dy = e.touches[0].clientY - sy;
+          if (dy > 0) card.style.transform = 'translateY(' + Math.min(dy, 220) + 'px)';
+        }, { passive: true });
+        card.addEventListener('touchend', function() {
+          if (!dragging) return;
+          var m = (card.style.transform || '').match(/translateY\((\d+)px\)/);
+          resetDrag();
+          if (m && Number(m[1]) > 90) cerrarTouchInbox();
+        }, { passive: true });
+        card.addEventListener('touchcancel', function() { if (dragging) resetDrag(); }, { passive: true });
+      }
     }
 
     async function nexusRefreshInbox() {

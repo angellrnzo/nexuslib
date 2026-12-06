@@ -543,4 +543,7 @@ function filtrarItems() {
 
   NEXUS.state.filteredItems = filtrados;
   renderGrid(filtrados);
+  if (typeof window.nexusRenderSearchSheetResults === 'function') {
+    window.nexusRenderSearchSheetResults();
+  }
 }

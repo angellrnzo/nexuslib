@@ -2451,19 +2451,21 @@
         transform: translateY(48px) scale(0.98); opacity: 0;
         transition: transform var(--t-slow) var(--ease-drawer), opacity var(--t-base) var(--ease-out);
       }
-      /* NORMA GLOBAL — handle de arrastre: UN solo estilo para todos los
-         bottom-sheets de la app (.modal-content cubre los 11 modales,
-         .menu-panel el hamburguesa, .touch-inbox-card el inbox). Si se
-         anade un sheet nuevo, solo hay que sumarlo a esta lista. */
-      .modal-content::before,
-      .menu-panel::before,
-      .touch-inbox-card::before,
-      .filter-panel::before {
-        content: ''; display: block; flex-shrink: 0;
-        width: 36px; height: 4px; border-radius: 2px;
-        background: color-mix(in srgb, var(--bright) 28%, transparent);
-        margin: 0 auto 8px; position: sticky; top: 0; z-index: 2;
-      }
+/* NORMA GLOBAL — handle de arrastre: UN solo estilo para todos los
+   bottom-sheets de la app (.modal-content cubre los 11 modales,
+   .menu-panel el hamburguesa, .touch-inbox-card el inbox,
+   .filter-panel filtros, .top-sheet-panel search/add sheets).
+   Si se anade un sheet nuevo, solo hay que sumarlo a esta lista. */
+  .modal-content::before,
+  .menu-panel::before,
+  .touch-inbox-card::before,
+  .filter-panel::before,
+  .top-sheet-panel::before {
+    content: ''; display: block; flex-shrink: 0;
+    width: 36px; height: 4px; border-radius: 2px;
+    background: color-mix(in srgb, var(--bright) 28%, transparent);
+    margin: 0 auto 8px; position: sticky; top: 0; z-index: 2;
+  }
       /* en bottom-sheet el cierre es gesto (pull-down) + tap en backdrop: ocultar X */
       .modal-content .modal-close { display: none; }
       .modal-content .modal-title { padding-right: 8px; }

@@ -718,3 +718,70 @@ function detenerTrailer() {
   if (box) { box.innerHTML = ''; box.style.display = 'none'; }
   if (btn) { btn.classList.remove('active'); btn.innerHTML = svgIcon('i-play', 'ico-sm') + ' ' + t('trail.show'); }
 }
+
+// attach pull-down-to-close gesture to a bottom-sheet element
+// el: the scrollable content element (e.g., .modal-content, .top-sheet-panel)
+// closeFn: function to call when close threshold is reached
+// options: { threshold: number (default 80), maxDrag: number (default 180), onDrag: function(dy) }
+function nexusAttachPullDownClose(el, closeFn, options) {
+  if (!el || el._pullDownAttached) return;
+  el._pullDownAttached = true;
+  var opts = Object.assign({ threshold: 80, maxDrag: 180 }, options);
+  var startY = 0, dragging = false, currentDy = 0;
+  var isInternalDrag = function(t) { return !!(t && t.closest && t.closest('.cat-grip')); };
+
+  function animateTo(y, duration, easing, done) {
+    var start = currentDy;
+    var startTime = performance.now();
+    function step(now) {
+      var t = Math.min(1, (now - startTime) / duration);
+      var eased = easing ? easing(t) : t;
+      currentDy = start + (y - start) * eased;
+      el.style.transform = 'translateY(' + currentDy + 'px)';
+      if (t < 1) requestAnimationFrame(step);
+      else { currentDy = y; el.style.transform = 'translateY(' + y + 'px)'; if (done) done(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+
+  el.addEventListener('touchstart', function(e) {
+    if (dragging || isInternalDrag(e.target)) return;
+    if (el.scrollTop > 0) return;
+    if (e.touches.length !== 1) return;
+    startY = e.touches[0].clientY;
+    dragging = true;
+    currentDy = 0;
+    el.style.transition = 'none';
+  }, { passive: true });
+
+  el.addEventListener('touchmove', function(e) {
+    if (!dragging || e.touches.length !== 1) return;
+    var dy = e.touches[0].clientY - startY;
+    if (dy <= 0) { currentDy = 0; el.style.transform = ''; return; }
+    currentDy = Math.min(dy, opts.maxDrag);
+    el.style.transform = 'translateY(' + currentDy + 'px)';
+    if (opts.onDrag) opts.onDrag(currentDy);
+  }, { passive: true });
+
+  el.addEventListener('touchend', function() {
+    if (!dragging) return;
+    dragging = false;
+    el.style.transition = '';
+    if (currentDy >= opts.threshold) {
+      // close with spring animation
+      animateTo(opts.maxDrag, 180, easeOutCubic, function() {
+        closeFn && closeFn();
+      });
+    } else {
+      // snap back with spring
+      animateTo(0, 300, easeOutBack);
+    }
+  }, { passive: true });
+
+  el.addEventListener('touchcancel', function() {
+    if (dragging) { dragging = false; el.style.transition = ''; animateTo(0, 200, easeOutCubic); }
+  }, { passive: true });
+}
