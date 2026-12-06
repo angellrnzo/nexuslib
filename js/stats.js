@@ -156,7 +156,7 @@
       // 3. "¿Qué sigue?" — solo si hay items en curso/deseados
       var nextInner = nexusStatsNextHtml(catsToProcess, selPers);
       var nextCard = nextInner ?
-        '<section class="yo-card">' + yoSec('st.next', catTitulo) + nextInner + '</section>' : '';
+        '<section class="yo-card yo-span2">' + yoSec('st.next', catTitulo) + nextInner + '</section>' : '';
 
       // 4. Actividad — siempre visible (feed global; con categoria
       //    filtrada se avisa en el pie del heatmap)
@@ -172,7 +172,7 @@
 
       // 5. Balance — personas lado a lado + diferencia + progreso
       var balCard =
-        '<section class="yo-card">' +
+        '<section class="yo-card yo-span2">' +
           yoSec('yo.balance', anioActual + ' · ' + profTitulo) +
           '<div class="br-pgrid">' + balance.lineas + '</div>' + balance.vs + balance.prog +
         '</section>';
